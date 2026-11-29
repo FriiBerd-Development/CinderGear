@@ -1,0 +1,36 @@
+name: Check game
+
+on:
+  pull_request:
+    branches: [dev-testing, main]
+  push:
+    branches: [dev-testing]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Syntax check the game script
+        run: |
+          python3 - <<'PY'
+          import re,sys
+          s=open('index.html',encoding='utf-8').read()
+          m=re.search(r'<script>(.*)</script>',s,re.S)
+          if not m: sys.exit('No <script> block found in index.html')
+          open('/tmp/game.js','w',encoding='utf-8').write(m.group(1))
+          PY
+          node --check /tmp/game.js
+
+      - name: No external network calls or libraries
+        run: |
+          if grep -nE '<script[^>]+src=|<link[^>]+href=["'"'"']https?:|fetch\(|XMLHttpRequest|WebSocket\(' index.html; then
+            echo "External resources or network calls found. The game must be one offline file."
+            exit 1
+          fi
+
+      - name: Single file size report
+        run: |
+          ls -l index.html
+          test $(stat -c%s index.html) -lt 2000000

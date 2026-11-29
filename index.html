@@ -13,6 +13,13 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 #dbgBtn{right:8px;bottom:8px;padding:2px 8px;background:#e8e8e8;border:1px solid #666;cursor:pointer}
 #dbgPins{left:8px;top:8px;display:none;max-width:320px;padding:4px 6px;background:#f4f4f4;border:1px solid #666}
 #dbgDrawer{right:8px;bottom:36px;display:none;width:400px;max-height:calc(100% - 48px);overflow:auto;padding:6px;background:#f4f4f4;border:1px solid #666}
+#saveBtn,#savePanel{position:fixed;z-index:20;box-sizing:border-box;font:12px Arial,Helvetica,sans-serif;color:#222}
+#saveBtn{left:8px;bottom:8px;padding:2px 8px;background:#e8e8e8;border:1px solid #666;cursor:pointer}
+#savePanel{left:8px;bottom:36px;display:none;width:360px;max-width:calc(100% - 16px);padding:8px;background:#f4f4f4;border:1px solid #666}
+#savePanel *{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;box-sizing:border-box}
+#savePanel textarea{width:100%;height:90px;margin:6px 0;user-select:text;-webkit-user-select:text;font-family:monospace;font-size:11px}
+#savePanel button{background:#e8e8e8;border:1px solid #999;padding:2px 8px;cursor:pointer;margin-right:4px}
+#savePanel p{margin:4px 0}
 #dbgPins button,#dbgDrawer button{background:#e8e8e8;border:1px solid #999;padding:1px 6px;cursor:pointer}
 #dbgPins input,#dbgDrawer input{border:1px solid #999;background:#fff;padding:1px 3px;user-select:text;-webkit-user-select:text}
 #dbgPins input[type=checkbox],#dbgDrawer input[type=checkbox]{margin:0}
@@ -32,6 +39,12 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 <body>
 <canvas id="c" width="256" height="224" tabindex="0" aria-label="Cindergear 50-Floor Edition"></canvas>
 <button id="dbgBtn" type="button">Debug</button>
+<button id="saveBtn" type="button">Save</button>
+<div id="savePanel"><b>Save backup</b>
+<p>Your progress is stored in this browser. Copy the code to keep a backup or move to another device, then paste it back and press Import.</p>
+<textarea id="saveText" spellcheck="false" placeholder="Save code appears here. Paste a code to import."></textarea>
+<div><button id="saveExport" type="button">Export</button><button id="saveCopy" type="button">Copy</button><button id="saveImport" type="button">Import</button><button id="saveClose" type="button">Close</button></div>
+<p id="saveMsg"></p></div>
 <div id="dbgPins"></div>
 <div id="dbgDrawer"><div class="dbgRow"><b class="dbgLabel">Debug panel (F1)</b><button id="dbgClose" type="button">Close</button></div><div id="dbgBody"></div></div>
 <script>
@@ -2253,10 +2266,18 @@ function renderWorld(){
   if(showAStar){
     for(const e of F.enemies){
       if(e.hp<=0||!e.path||!e.path.length||!vis(e.x,e.y,200))continue;
-      let lx=e.x,ly=e.y;
-      for(const wp of e.path){const wx=wp.cx*16+8,wy=wp.cy*16+8;line(lx,ly,wx,wy,12);lx=wx;ly=wy;}
-      e.path.forEach((wp,k)=>rect(wp.cx*16+7,wp.cy*16+7,3,3,k===0?10:11));
-      rect(lx-2,ly-2,5,5,8);
+      // real continuous polyline: dark outline underneath, bright core on top, arrowhead at the goal
+      const pts=[[e.x,e.y]];for(const wp of e.path)pts.push([wp.cx*16+8,wp.cy*16+8]);
+      ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+      for(const [w,c] of [[3.5,0],[1.6,e.elite?14:10]]){
+        ctx.strokeStyle=PAL[c];ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+        for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.stroke();
+      }
+      const n=pts.length;
+      if(n>1){const [ax,ay]=pts[n-1],[bx,by]=pts[n-2],a=Math.atan2(ay-by,ax-bx);
+        ctx.fillStyle=PAL[0];ctx.beginPath();ctx.moveTo(ax+Math.cos(a)*5,ay+Math.sin(a)*5);ctx.lineTo(ax+Math.cos(a+2.5)*5,ay+Math.sin(a+2.5)*5);ctx.lineTo(ax+Math.cos(a-2.5)*5,ay+Math.sin(a-2.5)*5);ctx.fill();
+        ctx.fillStyle=PAL[e.elite?14:10];ctx.beginPath();ctx.moveTo(ax+Math.cos(a)*3.6,ay+Math.sin(a)*3.6);ctx.lineTo(ax+Math.cos(a+2.5)*3.6,ay+Math.sin(a+2.5)*3.6);ctx.lineTo(ax+Math.cos(a-2.5)*3.6,ay+Math.sin(a-2.5)*3.6);ctx.fill();}
+      ctx.restore();
     }
   }
   if(!P.dead&&mouse.inBounds&&mouse.y>=HUD){
@@ -2590,6 +2611,51 @@ function render(){
   }
 }
 
+// ================= SAVE EXPORT / IMPORT (plain HTML panel, no backend) =================
+const SAVE_PREFIX='CG1:';
+function saveEncode(){
+  const j=JSON.stringify(SAVE);
+  return SAVE_PREFIX+btoa(unescape(encodeURIComponent(j)));
+}
+function saveDecode(code){
+  code=String(code||'').trim();
+  if(!code.startsWith(SAVE_PREFIX))throw new Error('Not a CinderGear save code.');
+  let o;try{o=JSON.parse(decodeURIComponent(escape(atob(code.slice(SAVE_PREFIX.length)))));}catch(e){throw new Error('The code is damaged or incomplete.');}
+  if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('The code has no save data.');
+  const ids=new Set(FLAMES.map(f=>f.id)),out={};
+  out.bank=Math.max(0,Math.min(1e9,Math.floor(+o.bank||0)));
+  out.unlocked=Array.isArray(o.unlocked)?[...new Set(o.unlocked.filter(x=>ids.has(x)))]:['amber'];
+  if(!out.unlocked.includes('amber'))out.unlocked.unshift('amber');
+  out.selected=ids.has(o.selected)&&out.unlocked.includes(o.selected)?o.selected:'amber';
+  out.bestFloor=Math.max(1,Math.min(50,Math.floor(+o.bestFloor||1)));
+  out.lore=Array.isArray(o.lore)?o.lore.filter(x=>Number.isInteger(x)&&x>=0&&x<1000).slice(0,200):[];
+  out.checkpoints=Array.isArray(o.checkpoints)?[...new Set(o.checkpoints.filter(x=>Number.isInteger(x)&&x>=1&&x<=50))].sort((a,b)=>a-b):[1];
+  if(!out.checkpoints.includes(1))out.checkpoints.unshift(1);
+  // keep any other (newer) fields that already exist in the current save shape
+  for(const k of Object.keys(SAVE))if(!(k in out)&&typeof o[k]===typeof SAVE[k]&&!Array.isArray(SAVE[k])&&typeof SAVE[k]!=='object')out[k]=o[k];
+  return out;
+}
+(function(){
+  const $=id=>document.getElementById(id),panel=$('savePanel'),txt=$('saveText'),msg=$('saveMsg');
+  const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'#a00':'#060';};
+  $('saveBtn').addEventListener('click',()=>{panel.style.display=panel.style.display==='block'?'none':'block';msg.textContent='';});
+  $('saveClose').addEventListener('click',()=>{panel.style.display='none';});
+  $('saveExport').addEventListener('click',()=>{try{saveGame();txt.value=saveEncode();txt.select();say('Code created. Press Copy and keep it somewhere safe.');}catch(e){say('Could not create a code.',true);}});
+  $('saveCopy').addEventListener('click',()=>{
+    if(!txt.value){say('Press Export first.',true);return;}
+    txt.select();
+    (navigator.clipboard?navigator.clipboard.writeText(txt.value):Promise.reject()).then(()=>say('Copied.'),()=>{try{document.execCommand('copy');say('Copied.');}catch(e){say('Select the text and copy it by hand.',true);}});
+  });
+  $('saveImport').addEventListener('click',()=>{
+    try{
+      const o=saveDecode(txt.value);
+      if(!confirm('Importing replaces your current progress in this browser. Continue?'))return;
+      try{localStorage.setItem('cindergear_save_v50',JSON.stringify(o));}catch(e){throw new Error('This browser blocked saving.');}
+      say('Imported. Reloading...');setTimeout(()=>location.reload(),600);
+    }catch(e){say(e.message,true);}
+  });
+})();
+
 // ================= BLAND ARIAL DEBUG PANEL (plain HTML overlay: type DEBUG in the console, F1, or the Debug button) =================
 // ---- metrics sampler (called once per animation frame from the main loop) ----
 const MET={fps:0,frameMs:16.7,upMs:0,rnMs:0,busy:0,worstMs:0,low1:0,steps:0,lag:0,longTasks:0,frames:0,
@@ -2623,7 +2689,7 @@ let dbgPinned=[],dbgOpen=false,dbgLive=[];const dbgOpenG={};
 try{const r=JSON.parse(localStorage.getItem(DBG_PIN_KEY)||'[]');if(Array.isArray(r))dbgPinned=r.filter(x=>typeof x==='string');}catch(e){}
 const dbgVals={jump:'10'};
 function dbgSavePins(){try{localStorage.setItem(DBG_PIN_KEY,JSON.stringify(dbgPinned));}catch(e){}}
-function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn'));}
+function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel'));}
 function dbgFocused(el){return dbgInside(el);}
 function dbgPlaying(){return !!(G&&F&&P&&state==='play');}
 function dbgRelease(){const a=document.activeElement;if(a&&a!==cv&&dbgInside(a)&&a.blur)a.blur();cv.focus();}
