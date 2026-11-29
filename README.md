@@ -74,9 +74,11 @@ Any recent desktop browser (Chrome, Edge, Firefox, Safari) with HTML5 canvas and
 
 This is an open-source project and contributions are welcome.
 
-1. Fork the repo and make your change in `index.html`
-2. Open the game in a browser and test it, including the `DEBUG` panel for performance
-3. Open a pull request describing what you changed and why
+**Workflow:** `main` is the stable, live version (GitHub Pages is served from it). All pull requests go to the **`dev-testing`** branch. Changes are tested there, then merged into `main` by a maintainer.
+
+1. Fork the repo and create a branch from `dev-testing`
+2. Make your change in `index.html` and test it in a browser, using the `DEBUG` panel for performance
+3. Open a pull request **targeting `dev-testing`**, describing what you changed and why
 
 Bug reports and balance feedback are welcome as issues. If you report a bug, include the floor number and the seed (shown in the `DEBUG` panel) so it can be reproduced.
 
