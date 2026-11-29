@@ -1,2 +1,85 @@
-# CinderGear
-CinderGear, the open source HTML game.
+# CINDERGEAR: ABYSSAL DESCENT
+
+A retro action-roguelite in a single HTML file. You are **Unit-09**, the last living spark in a frozen citadel. Descend 50 floors, burn through the Council's machines and rekindle the world.
+
+**Play it:** `https://YOURUSERNAME.github.io/cindergear/`
+
+No install, no build step, no backend. Everything is in `index.html`.
+
+## Features
+
+- **50 floors**, each a 100x100 tile open world with rooms, corridors, vaults, water and hazards
+- **Missions on every floor**, such as "defeat 9 monsters", light the beacons, collect gems, blow up barrels or burn things. Finish them to unlock the key, then reach the exit
+- **Boss every 5 floors**, each with an anime-style intro cutscene
+- **Anime cutscenes:** speed lines, flashes, screen shake and sound-effect lettering
+- **Fire-based combat:** charged shots, elemental tiles, explosive barrels, steam and arc-water
+- **Enemies that think:** A* pathfinding, patrol / hunt / lunge behaviours, telegraphed attacks, elites and reinforcement waves
+- **Difficulty that climbs:** enemy count, speed, aggression and damage all grow with depth
+- **Shops, shrines and upgrades** between floors, plus a scout radar and a fog-of-war minimap
+- **Seeded floors:** the same seed always generates the same floors
+- **Chiptune audio and a PICO-8 style palette**, all generated in code. There are no external assets
+
+## Controls
+
+| Key | Action |
+|---|---|
+| `WASD` / arrow keys | Move |
+| Mouse | Aim |
+| Click / hold | Shoot (hold to charge a stronger shot) |
+| `E` | Interact |
+| `N` | Toggle minimap |
+| `T` | Toggle mission list |
+| `Esc` | Pause |
+| `F1` | Debug panel |
+
+## Debug panel
+
+Type `DEBUG` in the in-game console (or press `F1`) to open a plain-text diagnostics panel:
+
+- FPS, 1% lows, frame time, update and render time
+- Main-thread busy % (an estimate; browsers can't read true CPU use), event-loop lag and JS heap
+- Live graphs of the last 30 seconds
+- Entity counts, A* stats, world and run info, and browser details
+- Cheat toggles and instant actions
+- Any row can be pinned so it stays on screen
+
+## Saves
+
+Progress is stored in your browser's `localStorage`, so it stays on the device and browser you play on. Clearing site data, or changing the site's address, erases it.
+
+## Run locally
+
+1. Download `index.html`
+2. Double-click it, or open it in any modern browser
+
+## Host your own copy
+
+1. Fork or create a public repo and upload `index.html` to the top level
+2. Go to **Settings > Pages**, set the source to the `main` branch and `/ (root)`, then save
+3. Visit `https://YOURUSERNAME.github.io/REPONAME/`
+
+## Browser support
+
+Any recent desktop browser (Chrome, Edge, Firefox, Safari) with HTML5 canvas and WebAudio. Keyboard and mouse are required.
+
+## Tech notes
+
+- Single self-contained file with no dependencies
+- 256x224 canvas scaled up with pixelated rendering
+- Fixed-timestep game loop
+- Procedural sprites and a bitmap font
+- Windowed tile updates and enemy dormancy keep the 100x100 maps fast
+
+## Contributing
+
+This is an open-source project and contributions are welcome.
+
+1. Fork the repo and make your change in `index.html`
+2. Open the game in a browser and test it, including the `DEBUG` panel for performance
+3. Open a pull request describing what you changed and why
+
+Bug reports and balance feedback are welcome as issues. If you report a bug, include the floor number and the seed (shown in the `DEBUG` panel) so it can be reproduced.
+
+## License
+
+Released under the [MIT License](LICENSE). You can use, modify and share the game freely, as long as the license notice stays with it.
