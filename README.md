@@ -80,6 +80,8 @@ This is an open-source project and contributions are welcome.
 2. Make your change in `index.html` and test it in a browser, using the `DEBUG` panel for performance
 3. Open a pull request **targeting `dev-testing`**, describing what you changed and why
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide.
+
 Bug reports and balance feedback are welcome as issues. If you report a bug, include the floor number and the seed (shown in the `DEBUG` panel) so it can be reproduced.
 
 ## License
