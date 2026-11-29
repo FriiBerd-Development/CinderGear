@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in the game is broken
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Tell us what went wrong and what you expected instead.
+    validations:
+      required: true
+  - type: input
+    id: floor
+    attributes:
+      label: Floor number
+      placeholder: e.g. 12
+  - type: input
+    id: seed
+    attributes:
+      label: Run seed
+      description: Shown in the DEBUG panel (type DEBUG in the console, or press F1).
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to floor 12
+        2. Walk into the water
+        3. ...
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: e.g. Chrome 130 on Windows 11
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or console errors
+      description: Drag images in here. For errors, press F12 and copy anything red from the Console tab.

@@ -1,0 +1,11 @@
+name: Feature request
+description: Suggest a new idea for the game
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What would you like to see, and why?
+    validations:
+      required: true

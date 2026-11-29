@@ -1,0 +1,28 @@
+name: Balance feedback
+description: A floor, boss or enemy feels too hard, too easy or unfair
+labels: ["balance"]
+body:
+  - type: input
+    id: floor
+    attributes:
+      label: Floor number
+    validations:
+      required: true
+  - type: dropdown
+    id: feel
+    attributes:
+      label: How does it feel?
+      options:
+        - Too hard
+        - Too easy
+        - Unfair or frustrating
+        - Boring or too long
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Which enemy, boss, mission or upgrade? What would you change?
+    validations:
+      required: true

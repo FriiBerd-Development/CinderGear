@@ -2,7 +2,7 @@
 
 A retro action-roguelite in a single HTML file. You are **Unit-09**, the last living spark in a frozen citadel. Descend 50 floors, burn through the Council's machines and rekindle the world.
 
-**Play it:** `https://YOURUSERNAME.github.io/cindergear/`
+**Play it:** `https://friiberd-development.github.io/cindergear/`
 
 No install, no build step, no backend. Everything is in `index.html`.
 
@@ -56,7 +56,7 @@ Progress is stored in your browser's `localStorage`, so it stays on the device a
 
 1. Fork or create a public repo and upload `index.html` to the top level
 2. Go to **Settings > Pages**, set the source to the `main` branch and `/ (root)`, then save
-3. Visit `https://YOURUSERNAME.github.io/REPONAME/`
+3. Visit `https://YOURORG.github.io/REPONAME/`
 
 ## Browser support
 
@@ -82,4 +82,4 @@ Bug reports and balance feedback are welcome as issues. If you report a bug, inc
 
 ## License
 
-Released under the [MIT License](LICENSE). You can use, modify and share the game freely, as long as the license notice stays with it.
+Released under the [MIT License](LICENCE.md). You can use, modify and share the game freely, as long as the license notice stays with it.
