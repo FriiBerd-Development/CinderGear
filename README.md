@@ -2,9 +2,21 @@
 
 A retro action-roguelite in a single HTML file. You are **Unit-09**, the last living spark in a frozen citadel. Descend 50 floors, burn through the Council's machines and rekindle the world.
 
-**Play it:** `https://friiberd-development.github.io/CinderGear/`
+**Play it:** [Press Here](https://friiberd-development.github.io/CinderGear/)
 
 No install, no build step, no backend. Everything is in `index.html`.
+
+# Current Version: CinderGear 6.57
+Patch notes:
+1. Enemies: the sapper (a bomb-walker that explodes) and the summoner (a caster that spawns clockwork minions).
+2. Missions: elite hunts and a ritual circle you must hold while waves come.
+3. Settings button (bottom left): volume sliders, screen shake and cutscene-flash toggles, and touch mode.
+4. Touch controls: a stick plus Fire, Dash, Use, OK, Map and Pause buttons. I checked how they look, but haven't used them on a real phone.
+5. .cindergear files: the Save panel downloads and loads them for saves, and the format already has room for maps.
+6. General bug fixes, such as FPS counter always showing 60 FPS
+
+## NEXT VERSION: CinderGear 7
+(possible earlier versions are possible in case bugs are found)
 
 ## Features
 
@@ -45,7 +57,8 @@ Type `DEBUG` in the in-game console (or press `F1`) to open a plain-text diagnos
 
 ## Saves
 
-Progress is stored in your browser's `localStorage`, so it stays on the device and browser you play on. Clearing site data, or changing the site's address, erases it.
+Progress is saved by default in `localStorage` but now allows **exporting your saves to a `.cindergear` file**
+
 
 ## Map Lab
 
@@ -70,7 +83,8 @@ Press the **Map Lab** button (bottom left) or type `LAB` in the console. You can
 
 ## Browser support
 
-Any recent desktop browser (Chrome, Edge, Firefox, Safari) with HTML5 canvas and WebAudio. Keyboard and mouse are required.
+Any recent desktop browser (Chrome, Edge, Firefox, Safari) with HTML5 canvas and WebAudio. 
+**Mobile support has been introduced!**
 
 ## Tech notes
 
