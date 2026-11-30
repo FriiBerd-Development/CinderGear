@@ -47,6 +47,16 @@ Type `DEBUG` in the in-game console (or press `F1`) to open a plain-text diagnos
 
 Progress is stored in your browser's `localStorage`, so it stays on the device and browser you play on. Clearing site data, or changing the site's address, erases it.
 
+## Map Lab
+
+Press the **Map Lab** button (bottom left) or type `LAB` in the console. You can:
+
+- tweak the generator: seed, floor (biome and enemy strength), rooms, water, clutter, enemy density, danger, boss arena, shrines and which missions appear;
+- hand-edit the result: paint tiles, move the spawn and exit, place or erase enemies (including elites), gems, beacons and the ritual circle;
+- see a live check that the exit is reachable and every mission can be done;
+- keep up to 30 maps, share one as a short `CGM1:` code, or download them as a `.cindergear` file and import them elsewhere;
+- **Play-test** a map. Play-tests never touch your shards, checkpoints or best floor. Press `B` on the pause or end screen to return to the Lab.
+
 ## Run locally
 
 1. Download `index.html`

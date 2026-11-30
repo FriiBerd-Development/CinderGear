@@ -25,6 +25,24 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 #touchUI .tKnob{position:absolute;left:44px;top:44px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.45)}
 #touchUI .tBtn{position:fixed;width:62px;height:62px;border-radius:50%;background:rgba(255,160,40,.28);border:2px solid rgba(255,200,100,.65);color:#fff;font:bold 13px Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;touch-action:none}
 #touchUI .tSmall{position:fixed;width:46px;height:34px;border-radius:6px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;font:12px Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;touch-action:none}
+#labBtn,#labPanel{position:fixed;z-index:21;box-sizing:border-box;font:12px Arial,Helvetica,sans-serif;color:#222}
+#labBtn{left:132px;bottom:8px;padding:2px 8px;background:#e8e8e8;border:1px solid #666;cursor:pointer}
+#labPanel{left:50%;top:50%;transform:translate(-50%,-50%);display:none;width:min(940px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:8px;background:#f4f4f4;border:1px solid #666}
+#labPanel *{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;box-sizing:border-box}
+#labPanel button{background:#e8e8e8;border:1px solid #999;padding:2px 8px;cursor:pointer;margin:1px 3px 1px 0}
+#labPanel button.on{background:#ffd27a;border-color:#a60}
+#labPanel button:disabled{opacity:.5;cursor:default}
+#labPanel .labCols{display:flex;flex-wrap:wrap;gap:10px}
+#labPanel .labL{flex:1 1 300px;min-width:280px}
+#labPanel .labR{flex:0 1 500px;min-width:260px}
+#labPanel label{display:flex;align-items:center;justify-content:space-between;margin:3px 0;gap:6px}
+#labPanel input[type=range]{width:130px}
+#labPanel input[type=number],#labPanel input[type=text]{width:130px}
+#labPanel canvas{width:100%;max-width:500px;height:auto;aspect-ratio:1;image-rendering:pixelated;border:1px solid #666;background:#000;touch-action:none;cursor:crosshair;display:block}
+#labPanel textarea{width:100%;height:56px;margin:4px 0;user-select:text;-webkit-user-select:text;font-family:monospace;font-size:11px}
+#labPanel .labInfo{max-height:170px;overflow:auto;margin-top:4px;padding:4px;background:#fff;border:1px solid #bbb;line-height:1.35}
+#labPanel .bad{color:#a00}#labPanel .warn{color:#8a5a00}#labPanel .good{color:#060}
+#labPanel hr{border:0;border-top:1px solid #ccc;margin:6px 0}
 #saveBtn,#savePanel{position:fixed;z-index:20;box-sizing:border-box;font:12px Arial,Helvetica,sans-serif;color:#222}
 #saveBtn{left:8px;bottom:8px;padding:2px 8px;background:#e8e8e8;border:1px solid #666;cursor:pointer}
 #savePanel{left:8px;bottom:36px;display:none;width:360px;max-width:calc(100% - 16px);padding:8px;background:#f4f4f4;border:1px solid #666}
@@ -53,6 +71,8 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 <button id="dbgBtn" type="button">Debug</button>
 <button id="saveBtn" type="button">Save</button>
 <button id="setBtn" type="button">Settings</button>
+<button id="labBtn" type="button">Map Lab</button>
+<div id="labPanel"></div>
 <div id="setPanel"><b>Settings</b>
 <label>Master volume <input id="setVol" type="range" min="0" max="100"></label>
 <label>Music <input id="setMusic" type="range" min="0" max="100"></label>
@@ -131,7 +151,9 @@ try{
 let previewFlameId=SAVE.selected;
 let selectedCheckpoint=SAVE.checkpoints[SAVE.checkpoints.length-1]||1;
 if(!SAVE.unlocked.includes(SAVE.selected))SAVE.selected='amber';
+let CUSTOM=null; // play-test of a Map Lab map: never writes progress
 function saveGame(){
+  if(CUSTOM)return;
   SAVE.checkpoints=[...new Set(SAVE.checkpoints)].sort((a,b)=>a-b);
   try{localStorage.setItem('cindergear_save_v50',JSON.stringify(SAVE));}catch(e){}
 }
@@ -852,12 +874,15 @@ function runConsoleCmd(raw){
     case'DEBUG':
       if(dbgOpen){dbgSetOpen(false);res='DEBUG PANEL CLOSED';}else{dbgSetOpen(true);res='DEBUG PANEL OPENED (PIN ITEMS WITH THE PIN BUTTON)';}
       break;
+    case'LAB':
+      labOpen();res='MAP LAB OPENED';
+      break;
     case'HELP2':
       conPrint('GEMS999 / ALLUPG / GIVEUPG <ID>',12);
       conPrint('SUMMON <CLOCK|DRONE|BEETLE|KNIGHT|BOSS>',12);
       conPrint('SPAWNBARREL / SPAWNSHRINE / KEY',12);
       conPrint('CHECKPOINT / UNLOCKALL / FLAME <ID>',12);
-      conPrint('PATHS / SEED <N>',12);
+      conPrint('PATHS / SEED <N> / LAB',12);
       CON.buf='';sfx('blip');return;
     case'CLEAR':case'CLS':
       CON.log=[];CON.buf='';sfx('blip');return;
@@ -1148,7 +1173,7 @@ function camFollow(dt){
   const tx=clamp(P.x-W/2,0,WW-W),ty=clamp(P.y-VH/2,0,WH-VH),k=1-Math.pow(0.0004,dt);
   cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
-function dmgScale(){return 1+(G.floor-1)*0.025;}   // incoming damage grows with depth
+function dmgScale(){return (1+(G.floor-1)*0.025)*(CUSTOM?0.5+CUSTOM.map.danger/100:1);}   // incoming damage grows with depth
 function enemyTypes(n){
   let t=['clock','drone'];
   if(n>=2)t.push('beetle');
@@ -1307,16 +1332,78 @@ function renderBossBar(){
 }
 
 // ================= FLOOR GENERATION (100 x 100) =================
-function genFloor(n){
-  // Deterministic per (RUN_SEED, floor): swap the global RNG for a seeded one while generating.
-  const saved=R;R=rng((RUN_SEED+Math.imul(n,0x9E3779B1))|0);
-  try{return genFloorInner(n);}finally{R=saved;}
+// ---- Map Lab data: sanitised map records + the edit overlay applied on top of the procedural floor ----
+const MAP_KEYS={rooms:[8,32,20],water:[0,100,50],clutter:[0,100,50],enemies:[50,220,100],danger:[0,100,50]};
+const MAP_MS=['gem','relay','barrel','burn','ritual','elite'];
+const PAINT_TILES=[T.FLOOR,T.WALL,T.CRACK,T.VINE,T.CRATE,T.BARREL,T.ICE,T.WATER,T.GRATE,T.ASH,T.BRAZ,T.VWALL,T.CAMP,T.STEAM];
+const LAB_ENEMIES=['clock','drone','beetle','turret','knight','sapper','summoner','boss'];
+const MAP_MAX={t:8000,e:150,k:300,g:100,b:8};
+function mapCell(v){v=Math.floor(+v);if(!(v>=0&&v<N))return -1;const x=v%GW,y=(v/GW)|0;return(x>=1&&x<=GW-2&&y>=1&&y<=GH-2)?v:-1;}
+function sanitizeMap(m){
+  if(!m||typeof m!=='object')return null;
+  const cl=(v,lo,hi,df)=>{v=+v;return Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):df;};
+  const o={name:String(m.name||'MAP').replace(/[^A-Za-z0-9 _\-]/g,'').slice(0,24)||'MAP',seed:cl(m.seed,0,2147483647,1),floor:cl(m.floor,1,50,1)};
+  for(const k in MAP_KEYS){const [lo,hi,df]=MAP_KEYS[k];o[k]=cl(m[k],lo,hi,df);}
+  o.boss=(m.boss===undefined?o.floor%5===0:!!m.boss)&&o.floor%5===0?1:0;
+  o.shrines=(m.shrines===0||m.shrines===false)?0:1;
+  o.ms=Array.isArray(m.ms)?MAP_MS.filter(x=>m.ms.includes(x)):MAP_MS.slice();
+  const e=(m.edits&&typeof m.edits==='object')?m.edits:{},ed={t:[],e:[],k:[],g:[],b:[],r:mapCell(e.r),spawn:mapCell(e.spawn),exit:mapCell(e.exit)};
+  const tm=new Map();
+  if(Array.isArray(e.t))for(let i=0;i+1<e.t.length;i+=2){const c=mapCell(e.t[i]);if(c>=0&&PAINT_TILES.includes(e.t[i+1])&&(tm.has(c)||tm.size<MAP_MAX.t))tm.set(c,e.t[i+1]);}
+  for(const [c,v] of tm)ed.t.push(c,v);
+  const em=new Map();
+  if(Array.isArray(e.e))for(let i=0;i+2<e.e.length;i+=3){const c=mapCell(e.e[i]),ty=Math.floor(+e.e[i+1]);if(c>=0&&ty>=0&&ty<LAB_ENEMIES.length&&(em.has(c)||em.size<MAP_MAX.e))em.set(c,[ty,e.e[i+2]?1:0]);}
+  for(const [c,v] of em)ed.e.push(c,v[0],v[1]);
+  for(const k of ['k','g','b']){const set=new Set();if(Array.isArray(e[k]))for(const v of e[k]){const c=mapCell(v);if(c>=0&&set.size<MAP_MAX[k])set.add(c);}ed[k]=[...set];}
+  o.edits=ed;
+  return o;
 }
-function genFloorInner(n){
+function sanitizeMaps(a){
+  if(!Array.isArray(a))return [];
+  const out=[];
+  for(const m of a.slice(0,30)){const o=sanitizeMap(m);if(o)out.push(o);}
+  return out;
+}
+function applyMapEdits(f,p,n,boss){
+  const e=p.edits,m=f.map,id=(x,y)=>y*GW+x;
+  const sv=R;R=rng((p.seed^0x5bd1e995)|0); // edits use their own RNG so they never shift the generated layout
+  try{
+    for(let i=0;i+1<e.t.length;i+=2){const c=e.t[i];m[c]=e.t[i+1];if(m[c]!==T.WALL)f.torch[c]=0;}
+    const flat=(c)=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const j=c+dy*GW+dx;if(m[j]!==T.CAMP&&j>GW&&j<N-GW)m[j]=T.FLOOR;}};
+    if(e.spawn>=0)f.spawn={x:e.spawn%GW,y:(e.spawn/GW)|0};
+    flat(id(f.spawn.x,f.spawn.y));
+    if(e.exit>=0&&e.exit!==id(f.spawn.x,f.spawn.y)){m[f.exitIdx]=T.FLOOR;f.exitIdx=e.exit;flat(e.exit);}
+    m[f.exitIdx]=T.EXIT;
+    // enemies: drop erased ones and anything now standing inside solid rock, then add the hand-placed ones
+    const kill=new Set(e.k),sx=f.spawn.x,sy=f.spawn.y;
+    f.enemies=f.enemies.filter(o=>{
+      if(o.boss)return true;
+      const cx=o.x>>4,cy=o.y>>4;
+      if(kill.has(cy*GW+cx)||SOLID[m[cy*GW+cx]]===1)return false;
+      return !(e.spawn>=0&&Math.hypot(cx-sx,cy-sy)<9);
+    });
+    for(let i=0;i+2<e.e.length;i+=3){
+      const c=e.e[i],ty=LAB_ENEMIES[e.e[i+1]];
+      if(ty==='boss'&&!boss)continue;
+      if(SOLID[m[c]]===1)continue;
+      f.enemies.push(mkEnemy(ty,c%GW,(c/GW)|0,n,ty!=='boss'&&e.e[i+2]===1));
+    }
+    for(const c of e.g)if(SOLID[m[c]]!==1)f.items.push({type:'gem',x:(c%GW)*16+8,y:((c/GW)|0)*16+8,vx:0,vy:0,t:R()*6});
+    for(const c of e.b)if(f.beacons.length<8&&SOLID[m[c]]!==1)f.beacons.push({x:(c%GW)*16+8,y:((c/GW)|0)*16+8,on:false});
+    if(e.r>=0&&SOLID[m[e.r]]!==1&&!boss)f.ritual={x:(e.r%GW)*16+8,y:((e.r/GW)|0)*16+8,r:34,spawnT:3};
+  }finally{R=sv;}
+}
+function genFloor(n,p){
+  // Deterministic per (seed, floor): swap the global RNG for a seeded one while generating.
+  // p is an optional Map Lab record; without it the run seed and the stock settings are used.
+  const saved=R;R=rng((((p?p.seed:RUN_SEED))+Math.imul(n,0x9E3779B1))|0);
+  try{return genFloorInner(n,p);}finally{R=saved;}
+}
+function genFloorInner(n,p){
   const m=new Uint8Array(N).fill(T.WALL),prot=new Uint8Array(N);
   const f={map:m,burn:new Float32Array(N),bAge:new Float32Array(N),spread:new Uint8Array(N),heat:new Float32Array(N),iceHot:new Float32Array(N),fuse:new Float32Array(N),steamT:new Float32Array(N),fv:new Uint8Array(N),torch:new Uint8Array(N),
     enemies:[],items:[],projs:[],trails:[],arcs:[],flashes:[],keyHeld:false,exitOpen:false,msg:'',msgT:0,spawn:null,tabletLore:(n-1)%STORY_CHRONICLES.length,
-    missions:[],beacons:[],barrels:[],seen:new Uint8Array(N),waveT:34,exitIdx:-1,banner:null,allDone:false,boss:(n%5===0),roomCount:0};
+    missions:[],beacons:[],barrels:[],seen:new Uint8Array(N),waveT:34,exitIdx:-1,banner:null,allDone:false,boss:(p?!!p.boss&&n%5===0:n%5===0),roomCount:0};
   const id=(x,y)=>y*GW+x,inb=(x,y)=>x>=1&&x<=GW-2&&y>=1&&y<=GH-2;
   for(let i=0;i<N;i++)f.fv[i]=ri(0,2);
   const boss=f.boss,biomeIdx=Math.floor((n-1)/10);
@@ -1325,7 +1412,7 @@ function genFloorInner(n){
   const rooms=[];
   const addRoom=(x,y,w,h,extra)=>{const r=Object.assign({x,y,w,h,cx:x+(w>>1),cy:y+(h>>1)},extra||{});rooms.push(r);return r;};
   if(boss)addRoom(40,43,20,14,{arena:true});
-  for(let tries=0;tries<1600&&rooms.length<(boss?24:32);tries++){
+  for(let tries=0;tries<1600&&rooms.length<(p?Math.min(p.rooms,boss?24:32):(boss?24:32));tries++){
     const w=ri(7,17),h=ri(7,14),x=ri(3,GW-w-4),y=ri(3,GH-h-4);
     if(rooms.every(r=>x>=r.x+r.w+4||x+w+4<=r.x||y>=r.y+r.h+4||y+h+4<=r.y))addRoom(x,y,w,h);
   }
@@ -1363,7 +1450,7 @@ function genFloorInner(n){
 
   // --- water / ice / clutter ---
   if(n>=2&&biomeIdx!==3){
-    const pools=6+biomeIdx*2+Math.floor(n/8);
+    const pools=Math.round((6+biomeIdx*2+Math.floor(n/8))*(p?p.water/50:1));
     for(let k=0;k<pools;k++){
       const r=cand[ri(0,cand.length-1)],cx=ri(r.x+2,r.x+r.w-3),cy=ri(r.y+2,r.y+r.h-3),rad=R()<.5?1.2:2.4;
       for(let y=cy-3;y<=cy+3;y++)for(let x=cx-3;x<=cx+3;x++){
@@ -1372,14 +1459,14 @@ function genFloorInner(n){
       }
     }
   }
-  const pb=0.035+Math.min(0.045,n*0.0009),pi=(n>=2&&biomeIdx!==3)?(biomeIdx===1?0.07:0.035):0,pg=n>=3?0.03:0;
+  const pb=0.035+Math.min(0.045,n*0.0009),pi=(n>=2&&biomeIdx!==3)?(biomeIdx===1?0.07:0.035):0,pg=n>=3?0.03:0,cm=p?p.clutter/50:1;
   for(const r of rooms){
     if(r.arena||r.spawn)continue;
     for(let y=r.y+1;y<r.y+r.h-1;y++)for(let x=r.x+1;x<r.x+r.w-1;x++){
       const j=id(x,y);if(prot[j]||m[j]!==T.FLOOR)continue;
       const q=R();let a=0;
-      if(q<(a+=0.045))m[j]=T.VINE;else if(q<(a+=0.045))m[j]=T.CRATE;else if(q<(a+=pb))m[j]=T.BARREL;
-      else if(q<(a+=pi))m[j]=T.ICE;else if(q<(a+=pg))m[j]=T.GRATE;else if(q<(a+=0.025))m[j]=T.CRACK;else if(q<(a+=0.03))m[j]=T.WALL;
+      if(q<(a+=0.045*cm))m[j]=T.VINE;else if(q<(a+=0.045*cm))m[j]=T.CRATE;else if(q<(a+=pb*cm))m[j]=T.BARREL;
+      else if(q<(a+=pi*cm))m[j]=T.ICE;else if(q<(a+=pg*cm))m[j]=T.GRATE;else if(q<(a+=0.025*cm))m[j]=T.CRACK;else if(q<(a+=0.03*cm))m[j]=T.WALL;
     }
   }
   const pick=(r,allowProt)=>{
@@ -1414,7 +1501,7 @@ function genFloorInner(n){
   }
   // --- tablet + shrines ---
   {const r=cand.filter(c=>!c.spawn)[ri(0,cand.length-2)]||sr;const p=pick(r,false)||pick(r,true);if(p){m[id(p[0],p[1])]=T.TABLET;prot[id(p[0],p[1])]=3;}}
-  if(n>=3){
+  if(n>=3&&(!p||p.shrines)){
     const ns=1+(R()<.5?1:0)+(n>=20?1:0);
     for(let k=0;k<ns;k++){const r=cand[ri(0,cand.length-1)];if(r.spawn)continue;const p=pick(r,false);if(p){m[id(p[0],p[1])]=T.SHRINE;prot[id(p[0],p[1])]=3;}}
   }
@@ -1444,7 +1531,7 @@ function genFloorInner(n){
 
   // --- enemies: far more of them, tougher, and elites from floor 4 ---
   const types=enemyTypes(n);
-  const total=Math.min(Math.round((28+n*1.8)*(boss?0.6:1)),105);
+  const total=Math.min(Math.round((28+n*1.8)*(boss?0.6:1)*(p?p.enemies/100:1)),p?230:105);
   const spots=[];
   for(let i=0;i<N;i++){
     const t=m[i];if(t!==T.FLOOR&&t!==T.WATER)continue;
@@ -1454,20 +1541,24 @@ function genFloorInner(n){
   }
   shuffle(spots);
   for(let k=0;k<total&&k<spots.length;k++){
-    const j=spots[k],elite=n>=4&&R()<0.05+n*0.0035;
+    const j=spots[k],elite=n>=4&&R()<0.05+n*0.0035+(p?(p.danger-50)/1000:0);
     f.enemies.push(mkEnemy(types[ri(0,types.length-1)],j%GW,(j/GW)|0,n,elite));
   }
   if(boss)f.enemies.push(mkEnemy('boss',rooms[0].cx,rooms[0].cy,n));
 
+  if(p&&p.edits)applyMapEdits(f,p,n,boss);
+  if(p)for(const o of f.enemies)if(!o.boss&&typeof o.spd==='number')o.spd*=0.85+p.danger*0.0015;
   // --- missions: complete them all and the key appears ---
   let barrels=0,flam=0;
   for(let i=0;i<N;i++){const t=m[i];if(t===T.BARREL){barrels++;f.barrels.push(i);}else if(t===T.VINE||t===T.CRATE||t===T.VWALL)flam++;}
-  const killNeed=Math.min(18,5+Math.floor(n/3));
+  let killNeed=Math.min(18,5+Math.floor(n/3));
+  const nonBoss=f.enemies.filter(o=>!o.boss).length;
+  if(p)killNeed=Math.min(killNeed,nonBoss);
   if(boss){
     f.missions.push({type:'boss',need:1,have:0,done:false,short:'BOSS'});
-    f.missions.push({type:'kill',need:3+Math.floor(n/5),have:0,done:false,short:'KILL'});
+    {const kn=p?Math.min(3+Math.floor(n/5),nonBoss):3+Math.floor(n/5);if(kn>0)f.missions.push({type:'kill',need:kn,have:0,done:false,short:'KILL'});}
   }else{
-    f.missions.push({type:'kill',need:killNeed,have:0,done:false,short:'KILL'});
+    if(killNeed>0)f.missions.push({type:'kill',need:killNeed,have:0,done:false,short:'KILL'});
     const pool=[];
     if(n>=4&&f.enemies.length>=10){const en=Math.min(5,1+Math.floor(n/9));let c=0;for(let q=0;q<f.enemies.length&&c<en;q++){const o=f.enemies[q];if(o.boss||o.elite)continue;f.enemies[q]=mkEnemy(o.type,o.x>>4,o.y>>4,n,true);c++;}pool.push({type:'elite',need:c,have:0,done:false,short:'ELITES'});}
     if(f.ritual)pool.push({type:'ritual',need:Math.min(30,16+Math.floor(n/3)),have:0,done:false,short:'RITUAL'});
@@ -1475,10 +1566,12 @@ function genFloorInner(n){
     pool.push({type:'gem',need:Math.min(14,4+Math.floor(n/4)),have:0,done:false,short:'GEMS'});
     if(barrels>=3)pool.push({type:'barrel',need:Math.min(barrels-1,2+Math.floor(n/10)),have:0,done:false,short:'BARRELS'});
     if(flam>=24)pool.push({type:'burn',need:Math.min(14,6+Math.floor(n/4)),have:0,done:false,short:'BURN'});
+    if(p)for(let q=pool.length-1;q>=0;q--)if(!p.ms.includes(pool[q].type))pool.splice(q,1);
     shuffle(pool);
-    const extra=n>=6?2:1;
+    const extra=p?pool.length:(n>=6?2:1);
     for(let k=0;k<extra&&k<pool.length;k++)f.missions.push(pool[k]);
   }
+  if(p&&!f.missions.length)f.missions.push({type:'gem',need:3,have:0,done:false,short:'GEMS'});
   const bd=BOSS_DATA[n];
   f.msg=bd?('BOSS: '+bd.name):(BIOME_INTROS[n]||('FLR '+pad2(n)+' - '+getBiome(n).name));
   f.msgT=2.6;
@@ -1495,7 +1588,7 @@ function newRun(skipIntro=false,startFlr=1){
   const baseFuel=Math.max(40,100+fl.fuelMod+tierBonus*15);
   G={floor:startFlr,maxFuel:baseFuel,fuel:baseFuel,gems:tierBonus*4,phoenixUsed:false,dynamoCharge:0,
     upg:{core:tierBonus,blue:startFlr>=11,trail:startFlr>=16,siphon:startFlr>=6,magnet:startFlr>=6,veil:false,split:startFlr>=26,arc:startFlr>=21,phoenix:false,pierce:fl.pierce,cryo:startFlr>=31,alchemy:false,dynamo:false,greed:false},
-    stats:{kills:0,barrels:0,gems:0},time:0,seed:RUN_SEED};
+    stats:{kills:0,barrels:0,gems:0},time:0,seed:CUSTOM?CUSTOM.map.seed:RUN_SEED};
   loadFloor();
   clearInputEdge();
   if(skipIntro){
@@ -1508,8 +1601,8 @@ function newRun(skipIntro=false,startFlr=1){
   }
 }
 function loadFloor(){
-  if(G.floor>SAVE.bestFloor){SAVE.bestFloor=G.floor;saveGame();}
-  F=genFloor(G.floor);parts=[];texts=[];shake=0;hitstop=0;shrineMenu=null;paused=false;
+  if(!CUSTOM&&G.floor>SAVE.bestFloor){SAVE.bestFloor=G.floor;saveGame();}
+  F=genFloor(G.floor,CUSTOM?CUSTOM.map:null);parts=[];texts=[];shake=0;hitstop=0;shrineMenu=null;paused=false;
   P={x:F.spawn.x*16+8,y:F.spawn.y*16+8,hw:5,hh:5,fx:0,fy:-1,kx:0,ky:0,dashT:0,dashCd:0,shootCd:0,inv:0,hurtT:0,invis:0,boost:0,anim:0,dead:false,charging:false,ddx:0,ddy:0,lastTrail:null,moving:false,waterT:0,chg:0,chgOn:false,chgReady:false};
   camSnap();mmInit();
 }
@@ -2171,7 +2264,7 @@ function update(dt){
   if(shrineMenu){if(state!=='play')shrineMenu=null;else{updateShrineMenu();return;}}
   if(paused&&state!=='play')paused=false;
   if(state==='play'&&hit('KeyP','Escape')){paused=!paused;sfx('blip');if(paused)return;}
-  if(paused){if(hit('KeyR')){paused=false;restartRun();}return;}
+  if(paused){if(CUSTOM&&hit('KeyB')){paused=false;labReturn();return;}if(hit('KeyR')){paused=false;restartRun();}return;}
   if(state==='title'){
     if(hit('KeyR')){seedLocked=false;RUN_SEED=randSeed();sfx('blip');}
     if(hit('KeyA','ArrowLeft'))cycleFlame(-1);
@@ -2211,14 +2304,15 @@ function update(dt){
   else if(state==='clear'){
     clearT-=dt;updateFx(dt);
     if(clearT<=0){
-      if(G.floor>=50){
+      if(CUSTOM){state='win';sfx('unlock');}
+      else if(G.floor>=50){
         if(!SAVE.unlocked.includes('solar')){SAVE.unlocked.push('solar');saveGame();}
         playCutscene('finale',()=>{clearInputEdge();state='win';sfx('unlock');});
       }else openShop();
     }
   }
   else if(state==='shop')updateShop();
-  else if(state==='over'||state==='win'){updateFx(dt);if(state==='win'&&R()<.3)part(R()*W,H,(R()-.5)*10,-40-R()*40,[10,9,7][ri(0,2)],1.5,0);if(hit('KeyR'))restartRun();}
+  else if(state==='over'||state==='win'){updateFx(dt);if(state==='win'&&R()<.3)part(R()*W,H,(R()-.5)*10,-40-R()*40,[10,9,7][ri(0,2)],1.5,0);if(hit('KeyR'))restartRun();if(CUSTOM&&hit('KeyB'))labReturn();}
 }
 
 // ================= LIGHTING (palette-safe ordered dither) =================
@@ -2599,12 +2693,12 @@ function renderTitle(){
 }
 function renderEnd(){
   ctx.drawImage(SP.dither,0,0);
-  const win=state==='win';rect(24,40,208,150,0);rect(24,40,208,1,win?10:8);rect(24,189,208,1,win?10:8);rect(24,40,1,150,win?10:8);rect(231,40,1,150,win?10:8);
-  if(win){blit(SP.crown,112,48,32,32);drawTextC('CROWN RECLAIMED!',86,10,2,9);}
+  const win=state==='win';const cu=!!CUSTOM;rect(24,40,208,150,0);rect(24,40,208,1,win?10:8);rect(24,189,208,1,win?10:8);rect(24,40,1,150,win?10:8);rect(231,40,1,150,win?10:8);
+  if(win){blit(SP.crown,112,48,32,32);drawTextC(cu?'MAP CLEARED!':'CROWN RECLAIMED!',86,10,2,9);}
   else{blit(SP.playerSets.amber.w[0],112,48,32,32);drawTextC('THE FLAME FADES',86,8,2,2);}
   const lines=[['FLOOR REACHED',pad2(G.floor)+'/50'],['ENEMIES MELTED',String(G.stats.kills)],['BARRELS DETONATED',String(G.stats.barrels)],['GEMS COLLECTED',String(G.stats.gems)],['RUN TIME',fmtTime(G.time)],['SEED',String(G.seed)]];
   lines.forEach(([a,b],k)=>{drawText(a,40,104+k*11,6);drawText(b,216-textW(b),104+k*11,10);});
-  if(Math.floor(time*2.5)%2===0)drawTextC('[PRESS R TO RETRY FLR '+pad2(selectedCheckpoint)+']',174,win?10:9);
+  if(Math.floor(time*2.5)%2===0)drawTextC(cu?'[R] RETRY MAP   [B] BACK TO LAB':'[PRESS R TO RETRY FLR '+pad2(selectedCheckpoint)+']',174,win?10:9);
 }
 
 function renderConsoleOverlay(){
@@ -2675,14 +2769,16 @@ function renderShrineMenu(){
 }
 function renderPause(){
   ctx.drawImage(SP.dither,0,0);
-  rect(48,78,160,62,0);rect(48,78,160,1,10);rect(48,139,160,1,10);rect(48,78,1,62,10);rect(207,78,1,62,10);
+  const bh=CUSTOM?72:62;rect(48,78,160,bh,0);rect(48,78,160,1,10);rect(48,77+bh,160,1,10);rect(48,78,1,bh,10);rect(207,78,1,bh,10);
   drawTextC('PAUSED',86,10,2,8);
   drawTextC('TIME '+fmtTime(G.time)+'  FLR '+pad2(G.floor),106,6);
   drawTextC('[P / ESC] RESUME',118,7);
-  drawTextC('[R] RESTART RUN',128,9);
+  drawTextC(CUSTOM?'[R] RETRY MAP':'[R] RESTART RUN',128,9);
+  if(CUSTOM)drawTextC('[B] BACK TO LAB',138,11);
 }
 function restartRun(){
   sfx('unlock');
+  if(CUSTOM){newRun(true,CUSTOM.map.floor);return;}
   if(!seedLocked)RUN_SEED=randSeed();
   newRun(true,selectedCheckpoint);
 }
@@ -2696,8 +2792,8 @@ function render(){
   else{
     renderWorld();renderMinimap();renderMissions();renderHUD();
     if(state==='clear'){const w=164,x=(W-w)/2;rect(x,94,w,38,0);rect(x,94,w,1,10);rect(x,131,w,1,10);
-      drawTextC(G.floor>=50?'SOLAR CROWN YOURS!':(G.floor%5===0?'CHECKPOINT SAVED!':'FLOOR CLEARED!'),102,10);
-      drawTextC(G.floor>=50?'ASCENDING...':'DESCENDING...',116,6);}
+      drawTextC(CUSTOM?'MAP CLEARED!':G.floor>=50?'SOLAR CROWN YOURS!':(G.floor%5===0?'CHECKPOINT SAVED!':'FLOOR CLEARED!'),102,10);
+      drawTextC(CUSTOM?'PLAY-TEST OVER':G.floor>=50?'ASCENDING...':'DESCENDING...',116,6);}
     if(state==='over'||state==='win')renderEnd();
   }
   if(shrineMenu&&state==='play')renderShrineMenu();
@@ -2715,18 +2811,6 @@ function render(){
 
 // ================= SAVE EXPORT / IMPORT (plain HTML panel, no backend) =================
 const SAVE_PREFIX='CG1:';
-const MAP_KEYS={rooms:[8,32],water:[0,100],clutter:[0,100],enemies:[50,220],danger:[0,100]};
-function sanitizeMaps(a){
-  if(!Array.isArray(a))return [];
-  const out=[];
-  for(const m of a.slice(0,30)){
-    if(!m||typeof m!=='object')continue;
-    const o={name:String(m.name||'MAP').replace(/[^A-Za-z0-9 _\-]/g,'').slice(0,24)||'MAP',seed:Math.max(0,Math.min(2147483647,Math.floor(+m.seed||0)))};
-    for(const k in MAP_KEYS){const [lo,hi]=MAP_KEYS[k];o[k]=Math.max(lo,Math.min(hi,Math.round(+m[k]||lo)));}
-    out.push(o);
-  }
-  return out;
-}
 function saveSanitize(o){
   if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('The file has no save data.');
   const ids=new Set(FLAMES.map(f=>f.id)),out={};
@@ -2747,6 +2831,7 @@ function bundleMake(){saveGame();return{game:'cindergear',version:1,exported:new
 function bundleRead(text){
   if(typeof text!=='string'||text.length>2000000)throw new Error('The file is too large to be a CinderGear file.');
   let o;try{o=JSON.parse(text);}catch(e){throw new Error('This is not a valid CinderGear file.');}
+  if(o&&o.kind==='maps')throw new Error('This file only holds maps. Import it from the Map Lab, not here.');
   if(o&&o.game==='cindergear'&&o.save)return saveSanitize(o.save);
   if(o&&typeof o==='object'&&('bank' in o||'unlocked' in o||'checkpoints' in o))return saveSanitize(o);
   throw new Error('This is not a CinderGear file.');
@@ -2845,6 +2930,340 @@ function saveDecode(code){
   pad.addEventListener('pointerup',end);pad.addEventListener('pointercancel',end);
 })();
 
+// ================= MAP LAB (plain HTML editor: tweak the generator, hand-paint, validate, share, play-test) =================
+const LAB_TC=[];
+LAB_TC[T.FLOOR]='#3b3a4f';LAB_TC[T.WALL]='#0b0b12';LAB_TC[T.CRACK]='#7E2553';LAB_TC[T.VINE]='#008751';LAB_TC[T.CRATE]='#AB5236';LAB_TC[T.BARREL]='#FF004D';
+LAB_TC[T.ICE]='#bfeaff';LAB_TC[T.WATER]='#29ADFF';LAB_TC[T.GRATE]='#83769C';LAB_TC[T.ASH]='#5F574F';LAB_TC[T.BRAZ]='#FFA300';LAB_TC[T.EXIT]='#FFEC27';
+LAB_TC[T.VWALL]='#4a2a3a';LAB_TC[T.CAMP]='#FF77A8';LAB_TC[T.STEAM]='#C2C3C7';LAB_TC[T.SHRINE]='#b79cff';LAB_TC[T.SHRINE_USED]='#6a5a8a';LAB_TC[T.TABLET]='#FFF1E8';
+const LAB_TN={[T.FLOOR]:'Floor',[T.WALL]:'Wall',[T.CRACK]:'Cracked wall',[T.VINE]:'Vines',[T.CRATE]:'Crate',[T.BARREL]:'Oil barrel',[T.ICE]:'Ice block',[T.WATER]:'Water',[T.GRATE]:'Iron grate',[T.ASH]:'Ash',[T.BRAZ]:'Brazier',[T.EXIT]:'Exit',[T.VWALL]:'Vault wall',[T.CAMP]:'Campfire',[T.STEAM]:'Steam',[T.SHRINE]:'Shrine',[T.SHRINE_USED]:'Used shrine',[T.TABLET]:'Tablet'};
+const LAB_EC={clock:'#FFA300',drone:'#29ADFF',beetle:'#00E436',turret:'#C2C3C7',knight:'#FF77A8',sapper:'#FF004D',summoner:'#b79cff',boss:'#ffffff'};
+const lab={cur:null,idx:-1,dirty:false,E:null,undo:[],tool:'paint',tile:T.WALL,brush:1,en:0,elite:false,zoom:1,vx:0,vy:0,reach:false,f:null,base:null,baseKey:'',p:null,v:null,ms:0,raf:0,deb:0,drag:null,last:-1,msgT:0};
+
+function labEdEmpty(){return{t:new Map(),e:new Map(),k:new Set(),g:new Set(),b:new Set(),r:-1,spawn:-1,exit:-1};}
+function labEdFrom(ed){
+  const E=labEdEmpty();if(!ed)return E;
+  for(let i=0;i+1<ed.t.length;i+=2)E.t.set(ed.t[i],ed.t[i+1]);
+  for(let i=0;i+2<ed.e.length;i+=3)E.e.set(ed.e[i],[ed.e[i+1],ed.e[i+2]]);
+  ed.k.forEach(c=>E.k.add(c));ed.g.forEach(c=>E.g.add(c));ed.b.forEach(c=>E.b.add(c));E.r=ed.r;E.spawn=ed.spawn;E.exit=ed.exit;
+  return E;
+}
+function labEdArr(E){
+  E=E||lab.E;const o={t:[],e:[],k:[...E.k],g:[...E.g],b:[...E.b],r:E.r,spawn:E.spawn,exit:E.exit};
+  for(const [c,v] of E.t)o.t.push(c,v);
+  for(const [c,v] of E.e)o.e.push(c,v[0],v[1]);
+  return o;
+}
+function labEdCount(E){E=E||lab.E;return E.t.size+E.e.size+E.k.size+E.g.size+E.b.size+(E.r>=0?1:0)+(E.spawn>=0?1:0)+(E.exit>=0?1:0);}
+function labParams(){return sanitizeMap(Object.assign({},lab.cur,{edits:labEdArr()}));}
+
+// --- reachability: "open" = walkable as is, "brk" = also through things the player can burn, blast or melt ---
+const LAB_BRK=new Uint8Array(22);[T.VINE,T.CRATE,T.BARREL,T.CRACK,T.VWALL,T.ICE,T.GRATE].forEach(t=>LAB_BRK[t]=1);
+function labReach(f){
+  const run=(canBreak)=>{
+    const seen=new Uint8Array(N),q=new Int32Array(N);let h=0,tl=0;
+    const s=f.spawn.y*GW+f.spawn.x;seen[s]=1;q[tl++]=s;
+    while(h<tl){
+      const c=q[h++],x=c%GW,y=(c/GW)|0;
+      for(let d=0;d<4;d++){
+        const nx=x+DIR4[d][0],ny=y+DIR4[d][1];if(nx<1||ny<1||nx>GW-2||ny>GH-2)continue;
+        const j=ny*GW+nx;if(seen[j])continue;const t=f.map[j];
+        if(SOLID[t]===1&&!(canBreak&&LAB_BRK[t]))continue;
+        if(t===T.EXIT)continue;
+        seen[j]=1;q[tl++]=j;
+      }
+    }
+    return seen;
+  };
+  return{open:run(false),brk:run(true)};
+}
+function labValidate(f,p){
+  const errors=[],warns=[],r=labReach(f),ex=f.exitIdx;
+  const near=(set,i)=>[i-1,i+1,i-GW,i+GW].some(j=>j>=0&&j<N&&set[j]);
+  if(!near(r.open,ex)){if(near(r.brk,ex))warns.push('The exit can only be reached by burning, blasting or melting something on the way.');else errors.push('The exit cannot be reached from the spawn. Open a path or move the exit.');}
+  const cellOf=o=>(o.y>>4)*GW+(o.x>>4);
+  let gemsOut=0,gems=0;for(const it of f.items)if(it.type==='gem'){gems++;if(!r.brk[cellOf(it)])gemsOut++;}
+  if(gemsOut)warns.push(gemsOut+' of '+gems+' gems sit in places you cannot reach.');
+  const bOk=f.beacons.filter(b=>r.brk[cellOf(b)]).length;
+  const types=f.missions.map(m=>m.type);
+  if(types.includes('relay')&&bOk<f.missions.find(m=>m.type==='relay').need)errors.push('The beacon mission needs '+f.missions.find(m=>m.type==='relay').need+' reachable beacons, but only '+bOk+' can be reached.');
+  if(f.ritual&&types.includes('ritual')&&!r.brk[cellOf(f.ritual)])errors.push('The ritual circle cannot be reached.');
+  let nearSp=0;for(const o of f.enemies)if(!o.boss&&Math.hypot((o.x>>4)-f.spawn.x,(o.y>>4)-f.spawn.y)<6)nearSp++;
+  if(nearSp)warns.push(nearSp+' enemies start within 6 tiles of the spawn.');
+  const skipped=p.ms.filter(x=>!types.includes(x));
+  if(skipped.length)warns.push('Skipped missions (not enough of the right objects, or the floor is too low): '+skipped.join(', ')+'.');
+  const nonBoss=f.enemies.filter(o=>!o.boss).length;
+  if(nonBoss===0)warns.push('There are no enemies. Place some or raise the enemy density.');
+  const st={rooms:f.roomCount,floorPct:0,waterPct:0,reachPct:0,types:{},elites:0,barrels:0,beacons:f.beacons.length,missions:f.missions.map(m=>m.short+' '+m.need)};
+  let fl=0,wa=0,rc=0,open=0;
+  for(let i=0;i<N;i++){const t=f.map[i];if(t!==T.WALL&&t!==T.VWALL)open++;if(t===T.WATER)wa++;if(t===T.BARREL)st.barrels++;if(r.brk[i])rc++;}
+  st.floorPct=Math.round(open/N*100);st.waterPct=Math.round(wa/N*100);st.reachPct=open?Math.round(rc/open*100):0;
+  for(const o of f.enemies){st.types[o.type]=(st.types[o.type]||0)+1;if(o.elite)st.elites++;}
+  return{errors,warns,st,reach:r};
+}
+
+function labMsg(t,bad){const m=document.getElementById('labMsg');if(!m)return;m.textContent=t;m.style.color=bad?'#a00':'#060';}
+function labFresh(){const m=sanitizeMap({name:'NEW MAP',seed:1+Math.floor(Math.random()*2147483000),floor:1});return m;}
+function labLoad(m,idx){lab.cur=sanitizeMap(m)||labFresh();lab.E=labEdFrom(lab.cur.edits);lab.idx=idx;lab.dirty=false;lab.undo=[];lab.baseKey='';lab.vx=0;lab.vy=0;lab.zoom=1;labSync();labRegen();}
+function labDirty(){lab.dirty=true;const d=document.getElementById('labDirty');if(d)d.textContent='(unsaved changes)';}
+function labSlots(){
+  const sel=document.getElementById('labSlot');if(!sel)return;
+  let h='<option value="-1">(new, not saved)</option>';
+  SAVE.maps.forEach((m,i)=>{h+='<option value="'+i+'">'+(i+1)+'. '+m.name+' (floor '+m.floor+')</option>';});
+  sel.innerHTML=h;sel.value=String(lab.idx);
+}
+function labSync(){
+  const $=id=>document.getElementById(id),c=lab.cur;
+  labSlots();
+  $('labName').value=c.name;$('labSeed').value=c.seed;$('labFloor').value=c.floor;
+  for(const k in MAP_KEYS){$('lab_'+k).value=c[k];$('lab_'+k+'V').textContent=c[k]+(k==='enemies'?'%':'');}
+  $('labBoss').checked=!!c.boss;$('labBoss').disabled=c.floor%5!==0;$('labShr').checked=!!c.shrines;
+  for(const m of MAP_MS)$('labMs_'+m).checked=c.ms.includes(m);
+  $('labDirty').textContent=lab.dirty?'(unsaved changes)':'';
+  labTools();
+}
+function labTools(){
+  for(const b of document.querySelectorAll('[data-tool]'))b.className=b.dataset.tool===lab.tool?'on':'';
+}
+function labRegen(){
+  const t0=performance.now();
+  const p=labParams();lab.p=p;
+  const key=JSON.stringify([p.seed,p.floor,p.rooms,p.water,p.clutter,p.enemies,p.danger,p.boss,p.shrines,p.ms]);
+  if(key!==lab.baseKey||!lab.base){lab.baseKey=key;lab.base=genFloor(p.floor,Object.assign({},p,{edits:null}));}
+  lab.f=labEdCount()?genFloor(p.floor,p):lab.base;
+  lab.v=labValidate(lab.f,p);lab.ms=Math.round(performance.now()-t0);
+  labDraw();labInfo();
+  const pl=document.getElementById('labPlay');if(pl)pl.disabled=lab.v.errors.length>0;
+}
+function labQueue(){if(lab.raf)return;lab.raf=1;const go=()=>{lab.raf=0;labRegen();};(typeof requestAnimationFrame==='function'?requestAnimationFrame:setTimeout)(go);}
+function labParamChanged(){labDirty();clearTimeout(lab.deb);lab.deb=setTimeout(()=>{labSync2();labRegen();},90);}
+function labSync2(){const c=lab.cur,b=document.getElementById('labBoss');if(b){b.disabled=c.floor%5!==0;if(b.disabled){b.checked=false;c.boss=0;}}}
+function labDraw(){
+  const cv2=document.getElementById('labCv'),f=lab.f;if(!cv2||!f||!cv2.getContext)return;
+  const c=cv2.getContext('2d'),z=lab.zoom,ps=5*z,vis=100/z,v=lab.v;
+  lab.vx=Math.max(0,Math.min(100-vis,lab.vx));lab.vy=Math.max(0,Math.min(100-vis,lab.vy));
+  c.fillStyle='#000';c.fillRect(0,0,500,500);
+  for(let y=0;y<vis;y++)for(let x=0;x<vis;x++){
+    const i=(lab.vy+y)*GW+lab.vx+x,t=f.map[i];
+    c.fillStyle=LAB_TC[t]||'#f0f';c.fillRect(x*ps,y*ps,ps,ps);
+    if(lab.reach&&v&&t!==T.WALL&&t!==T.VWALL&&!v.reach.brk[i]){c.fillStyle='rgba(255,0,0,.45)';c.fillRect(x*ps,y*ps,ps,ps);}
+  }
+  if(z>=2){c.strokeStyle='rgba(255,255,255,.07)';c.beginPath();for(let k=0;k<=vis;k++){c.moveTo(k*ps+.5,0);c.lineTo(k*ps+.5,500);c.moveTo(0,k*ps+.5);c.lineTo(500,k*ps+.5);}c.stroke();}
+  const sx=(tx)=>(tx-lab.vx)*ps,inV=(tx,ty)=>tx>=lab.vx&&ty>=lab.vy&&tx<lab.vx+vis&&ty<lab.vy+vis;
+  for(const it of f.items)if(it.type==='gem'){const tx=it.x/16,ty=it.y/16;if(inV(tx|0,ty|0)){c.fillStyle='#FFEC27';c.fillRect(sx(tx)-1,sx(ty)-1,Math.max(2,z*1.5),Math.max(2,z*1.5));}}
+  for(const o of f.enemies){const tx=o.x/16,ty=o.y/16;if(!inV(tx|0,ty|0))continue;
+    c.fillStyle=LAB_EC[o.type]||'#fff';c.beginPath();c.arc(sx(tx),sx(ty),Math.max(2,ps*(o.boss?.9:.38)),0,6.3);c.fill();
+    if(o.elite||o.boss){c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();}}
+  c.lineWidth=2;
+  for(const b of f.beacons){const tx=b.x/16,ty=b.y/16;if(inV(tx|0,ty|0)){c.strokeStyle='#00ffff';c.strokeRect(sx(tx)-ps*.4,sx(ty)-ps*.4,ps*.8,ps*.8);}}
+  if(f.ritual){const tx=f.ritual.x/16,ty=f.ritual.y/16;if(inV(tx|0,ty|0)){c.strokeStyle='#FF77A8';c.beginPath();c.arc(sx(tx),sx(ty),ps*.9,0,6.3);c.stroke();}}
+  if(inV(f.spawn.x,f.spawn.y)){c.strokeStyle='#00E436';c.beginPath();c.arc(sx(f.spawn.x+.5),sx(f.spawn.y+.5),Math.max(4,ps*.9),0,6.3);c.stroke();}
+  const ex=f.exitIdx%GW,ey=(f.exitIdx/GW)|0;if(inV(ex,ey)){c.strokeStyle='#fff';c.strokeRect(sx(ex)-1,sx(ey)-1,ps+2,ps+2);}
+}
+function labInfo(){
+  const el=document.getElementById('labInfo'),v=lab.v;if(!el||!v)return;
+  let h='';
+  if(!v.errors.length&&!v.warns.length)h+='<div class="good"><b>Valid.</b> The exit is reachable and every mission can be done.</div>';
+  for(const e of v.errors)h+='<div class="bad"><b>Error:</b> '+e+'</div>';
+  for(const w of v.warns)h+='<div class="warn"><b>Warning:</b> '+w+'</div>';
+  const s=v.st,ty=Object.keys(s.types).map(k=>k+' '+s.types[k]).join(', ')||'none';
+  h+='<div>Rooms '+s.rooms+' | open ground '+s.floorPct+'% | water '+s.waterPct+'% | reachable '+s.reachPct+'% | barrels '+s.barrels+' | beacons '+s.beacons+'</div>';
+  h+='<div>Enemies: '+ty+(s.elites?' ('+s.elites+' elite)':'')+'</div><div>Missions: '+(s.missions.join(', ')||'none')+'</div>';
+  h+='<div>Hand edits: '+labEdCount()+' | built in '+lab.ms+' ms</div>';
+  el.innerHTML=h;
+}
+function labTileAt(ev){
+  const cv2=document.getElementById('labCv'),r=cv2.getBoundingClientRect(),ps=5*lab.zoom;
+  const x=(ev.clientX-r.left)*(500/(r.width||500)),y=(ev.clientY-r.top)*(500/(r.height||500));
+  return{x:Math.max(0,Math.min(99,lab.vx+Math.floor(x/ps))),y:Math.max(0,Math.min(99,lab.vy+Math.floor(y/ps)))};
+}
+function labPush(){lab.undo.push(JSON.stringify(labEdArr()));if(lab.undo.length>40)lab.undo.shift();}
+function labUndo(){const s=lab.undo.pop();if(!s){labMsg('Nothing to undo.',true);return;}lab.E=labEdFrom(sanitizeMap({edits:JSON.parse(s)}).edits);labDirty();labRegen();}
+function labApply(tx,ty){
+  const E=lab.E,c0=ty*GW+tx,inner=(x,y)=>x>=1&&y>=1&&x<=GW-2&&y<=GH-2;
+  if(!inner(tx,ty))return;
+  const tool=lab.tool;
+  if(tool==='paint'||tool==='erase'){
+    const b=lab.brush,o=Math.floor((b-1)/2);
+    for(let dy=0;dy<b;dy++)for(let dx=0;dx<b;dx++){
+      const x=tx-o+dx,y=ty-o+dy;if(!inner(x,y))continue;const c=y*GW+x;
+      if(tool==='paint'){
+        if(c===lab.f.exitIdx||c===lab.f.spawn.y*GW+lab.f.spawn.x)continue;
+        if(lab.base.map[c]===lab.tile)E.t.delete(c);else if(E.t.has(c)||E.t.size<MAP_MAX.t)E.t.set(c,lab.tile);
+      }else{
+        E.t.delete(c);E.g.delete(c);E.b.delete(c);if(E.r===c)E.r=-1;
+        if(E.e.has(c))E.e.delete(c);
+        else if(lab.f.enemies.some(en=>!en.boss&&((en.y>>4)*GW+(en.x>>4))===c))E.k.add(c);
+        if(E.spawn===c)E.spawn=-1;if(E.exit===c)E.exit=-1;
+      }
+    }
+  }else if(tool==='spawn')E.spawn=c0;
+  else if(tool==='exit')E.exit=c0;
+  else if(tool==='enemy'){
+    if(LAB_ENEMIES[lab.en]==='boss'&&!lab.f.boss){labMsg('Boss only works when the Boss arena box is ticked (floor 5, 10, 15 ...).',true);return;}
+    if(E.e.has(c0)||E.e.size<MAP_MAX.e){E.e.set(c0,[lab.en,lab.elite?1:0]);E.k.delete(c0);}else labMsg('Enemy limit reached ('+MAP_MAX.e+').',true);
+  }
+  else if(tool==='gem'){if(E.g.size<MAP_MAX.g)E.g.add(c0);else labMsg('Gem limit reached.',true);}
+  else if(tool==='beacon'){if(E.b.size<MAP_MAX.b)E.b.add(c0);else labMsg('Beacon limit reached.',true);}
+  else if(tool==='ritual'){if(lab.f.boss)labMsg('Boss floors have no ritual.',true);else E.r=c0;}
+}
+function labPointer(ev,phase){
+  if(!lab.f)return;
+  const t=labTileAt(ev);
+  if(phase==='down'){
+    if(ev.button===2||ev.shiftKey||ev.button===1){lab.drag={pan:1,x:ev.clientX,y:ev.clientY,vx:lab.vx,vy:lab.vy};}
+    else{labPush();lab.drag={pan:0};labApply(t.x,t.y);labDirty();labQueue();}
+    try{ev.target.setPointerCapture(ev.pointerId);}catch(e){}
+    ev.preventDefault();return;
+  }
+  const h=document.getElementById('labHover');
+  if(h){const i=t.y*GW+t.x;h.textContent='Tile '+t.x+', '+t.y+': '+(LAB_TN[lab.f.map[i]]||'?');}
+  if(phase==='move'&&lab.drag){
+    if(lab.drag.pan){const r=document.getElementById('labCv').getBoundingClientRect(),ps=5*lab.zoom*((r.width||500)/500);
+      lab.vx=lab.drag.vx-Math.round((ev.clientX-lab.drag.x)/ps);lab.vy=lab.drag.vy-Math.round((ev.clientY-lab.drag.y)/ps);labDraw();}
+    else if(lab.tool==='paint'||lab.tool==='erase'){labApply(t.x,t.y);labQueue();}
+  }
+  if(phase==='up')lab.drag=null;
+}
+function labOpen(){
+  if(CUSTOM)labRestore();
+  if(state==='play')paused=true;
+  const p=document.getElementById('labPanel');p.style.display='block';
+  if(!lab.cur)labLoad(SAVE.maps[0]||null,SAVE.maps[0]?0:-1);else{labSync();labRegen();}
+}
+function labClose(){document.getElementById('labPanel').style.display='none';}
+function labRestore(){
+  if(!CUSTOM)return;
+  try{SAVE=JSON.parse(CUSTOM.snap);}catch(e){}
+  selectedCheckpoint=CUSTOM.cp;CUSTOM=null;paused=false;state='title';clearInputEdge();
+  if(!SAVE.unlocked.includes(SAVE.selected))SAVE.selected='amber';
+  previewFlameId=SAVE.selected;
+}
+function labReturn(){labRestore();labOpen();}
+function labPlay(){
+  labRegen();
+  if(lab.v.errors.length){labMsg('Fix the errors first: '+lab.v.errors[0],true);return;}
+  if(!CUSTOM&&G&&(state==='play'||state==='clear'||state==='shop')&&typeof confirm==='function'&&!confirm('A play-test ends your current run (your saved progress is not touched). Continue?'))return;
+  const snap=CUSTOM?CUSTOM.snap:JSON.stringify(SAVE),cp=CUSTOM?CUSTOM.cp:selectedCheckpoint;
+  CUSTOM={map:lab.p,snap,cp};
+  labClose();newRun(true,lab.p.floor);
+}
+function labPersist(){saveGame();labSlots();}
+function labSave(){
+  const p=labParams();
+  if(lab.idx<0){if(SAVE.maps.length>=30){labMsg('All 30 slots are full. Delete one first.',true);return;}SAVE.maps.push(p);lab.idx=SAVE.maps.length-1;}
+  else SAVE.maps[lab.idx]=p;
+  lab.cur=p;lab.dirty=false;labPersist();labSync();labMsg('Saved to slot '+(lab.idx+1)+'.');
+}
+function labB64(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
+function labUnb64(t){return JSON.parse(decodeURIComponent(escape(atob(t))));}
+function labMapCode(){return 'CGM1:'+labB64(labParams());}
+function labReadCode(code){
+  code=String(code||'').trim();if(!code.startsWith('CGM1:'))throw new Error('That is not a CinderGear map code.');
+  let o;try{o=labUnb64(code.slice(5));}catch(e){throw new Error('The code is damaged or incomplete.');}
+  const m=sanitizeMap(o);if(!m)throw new Error('The code holds no map.');return m;
+}
+function labMapsFromFile(text){
+  if(typeof text!=='string'||text.length>4000000)throw new Error('That file is too large.');
+  let o;try{o=JSON.parse(text);}catch(e){throw new Error('That is not a valid CinderGear file.');}
+  const arr=(o&&o.save&&o.save.maps)||(o&&o.maps)||(o&&o.map?[o.map]:null);
+  if(!Array.isArray(arr))throw new Error('That file holds no maps.');
+  return sanitizeMaps(arr);
+}
+function labAddMaps(list){
+  let add=0;const have=new Set(SAVE.maps.map(m=>JSON.stringify(m)));
+  for(const m of list){if(SAVE.maps.length>=30)break;const k=JSON.stringify(m);if(have.has(k))continue;have.add(k);SAVE.maps.push(m);add++;}
+  if(add)labPersist();return add;
+}
+(function(){
+  const panel=document.getElementById('labPanel'),btn=document.getElementById('labBtn');if(!panel||!btn)return;
+  const sl=(k,l)=>'<label>'+l+' <span><input type="range" id="lab_'+k+'" min="'+MAP_KEYS[k][0]+'" max="'+MAP_KEYS[k][1]+'"> <b id="lab_'+k+'V" style="display:inline-block;width:36px;text-align:right"></b></span></label>';
+  const tileOpts=PAINT_TILES.map(t=>'<option value="'+t+'">'+LAB_TN[t]+'</option>').join('');
+  const enOpts=LAB_ENEMIES.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
+  const msL={gem:'Gems',relay:'Beacons',barrel:'Barrels',burn:'Burn',ritual:'Ritual',elite:'Elites'};
+  panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">Map Lab</b><span id="labDirty"></span><button id="labClose" type="button">Close</button></div>'+
+  '<div class="labCols"><div class="labL">'+
+  '<label>Slot <select id="labSlot" style="width:190px"></select></label>'+
+  '<div><button id="labNew" type="button">New</button><button id="labSaveB" type="button">Save</button><button id="labDup" type="button">Duplicate</button><button id="labDel" type="button">Delete</button></div>'+
+  '<hr><label>Name <input type="text" id="labName" maxlength="24"></label>'+
+  '<label>Seed <span><input type="number" id="labSeed" min="0" max="2147483647" style="width:100px"> <button id="labRnd" type="button">Random</button></span></label>'+
+  '<label>Floor (biome and enemy strength) <input type="number" id="labFloor" min="1" max="50" style="width:60px"></label>'+
+  sl('rooms','Rooms')+sl('water','Water')+sl('clutter','Clutter')+sl('enemies','Enemy density')+sl('danger','Danger')+
+  '<label>Boss arena (floors 5, 10, 15 ...) <input type="checkbox" id="labBoss"></label><label>Shrines <input type="checkbox" id="labShr"></label>'+
+  '<div>Missions (kill is always on):</div><div>'+MAP_MS.map(m=>'<label style="display:inline-flex;margin-right:8px;gap:3px"><input type="checkbox" id="labMs_'+m+'">'+msL[m]+'</label>').join('')+'</div>'+
+  '<hr><div><b>Hand editing</b></div><div>'+
+  [['paint','Paint'],['erase','Erase'],['spawn','Spawn'],['exit','Exit'],['enemy','Enemy'],['gem','Gem'],['beacon','Beacon'],['ritual','Ritual']].map(a=>'<button type="button" data-tool="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>'+
+  '<label>Tile <select id="labTile">'+tileOpts+'</select></label><label>Brush size <select id="labBrush"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option></select></label>'+
+  '<label>Enemy <span><select id="labEn">'+enOpts+'</select> <label style="display:inline-flex;gap:3px"><input type="checkbox" id="labElite">elite</label></span></label>'+
+  '<div><button id="labUndoB" type="button">Undo</button><button id="labClr" type="button">Clear all edits</button></div>'+
+  '<p style="margin:4px 0;color:#555">Left-drag paints. Right-drag or Shift-drag pans. Erase also removes generated enemies.</p>'+
+  '</div><div class="labR"><canvas id="labCv" width="500" height="500"></canvas>'+
+  '<div id="labHover" style="margin:3px 0;color:#555">&nbsp;</div>'+
+  '<div><label style="display:inline-flex;gap:4px">Zoom <select id="labZoom"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select></label> '+
+  '<button type="button" data-pan="-1,0">&larr;</button><button type="button" data-pan="0,-1">&uarr;</button><button type="button" data-pan="0,1">&darr;</button><button type="button" data-pan="1,0">&rarr;</button> '+
+  '<label style="display:inline-flex;gap:4px">Unreachable in red <input type="checkbox" id="labReach"></label></div>'+
+  '<div id="labInfo" class="labInfo"></div></div></div><hr>'+
+  '<div><button id="labPlay" type="button"><b>Play-test</b></button><button id="labCode" type="button">Share code</button><button id="labImpCode" type="button">Import code</button><button id="labFileB" type="button">Download maps (.cindergear)</button><button id="labLoadB" type="button">Import file</button><input type="file" id="labIn" accept=".cindergear,.json,application/json" style="display:none"></div>'+
+  '<textarea id="labText" spellcheck="false" placeholder="A map share code appears here. Paste one and press Import code."></textarea><p id="labMsg" style="margin:2px 0"></p>'+
+  '<p style="margin:2px 0;color:#555">Play-tests never change your progress, shards or checkpoints. Press B on the pause or end screen to come back here.</p>';
+  const $=id=>document.getElementById(id);
+  btn.addEventListener('click',()=>{if(panel.style.display==='block')labClose();else labOpen();});
+  $('labClose').addEventListener('click',labClose);
+  const confirmLose=()=>!lab.dirty||typeof confirm!=='function'||confirm('Discard your unsaved changes?');
+  $('labSlot').addEventListener('change',e=>{const i=+e.target.value;if(!confirmLose()){$('labSlot').value=String(lab.idx);return;}labLoad(i>=0?SAVE.maps[i]:labFresh(),i);});
+  $('labNew').addEventListener('click',()=>{if(confirmLose())labLoad(labFresh(),-1);});
+  $('labSaveB').addEventListener('click',labSave);
+  $('labDup').addEventListener('click',()=>{
+    if(SAVE.maps.length>=30){labMsg('All 30 slots are full.',true);return;}
+    const p=labParams();p.name=(p.name+' 2').slice(0,24);SAVE.maps.push(p);labPersist();labLoad(p,SAVE.maps.length-1);labMsg('Duplicated.');
+  });
+  $('labDel').addEventListener('click',()=>{
+    if(lab.idx<0){labMsg('This map is not saved yet.',true);return;}
+    if(typeof confirm==='function'&&!confirm('Delete this map for good?'))return;
+    SAVE.maps.splice(lab.idx,1);labPersist();const n=Math.min(lab.idx,SAVE.maps.length-1);labLoad(n>=0?SAVE.maps[n]:labFresh(),n);labMsg('Deleted.');
+  });
+  $('labName').addEventListener('input',e=>{lab.cur.name=e.target.value;labDirty();});
+  $('labSeed').addEventListener('input',e=>{lab.cur.seed=Math.max(0,Math.min(2147483647,Math.floor(+e.target.value||0)));labParamChanged();});
+  $('labRnd').addEventListener('click',()=>{lab.cur.seed=Math.floor(Math.random()*2147483647);$('labSeed').value=lab.cur.seed;labParamChanged();});
+  $('labFloor').addEventListener('input',e=>{lab.cur.floor=Math.max(1,Math.min(50,Math.floor(+e.target.value||1)));labParamChanged();});
+  for(const k in MAP_KEYS)$('lab_'+k).addEventListener('input',e=>{lab.cur[k]=+e.target.value;$('lab_'+k+'V').textContent=e.target.value+(k==='enemies'?'%':'');labParamChanged();});
+  $('labBoss').addEventListener('change',e=>{lab.cur.boss=e.target.checked?1:0;labParamChanged();});
+  $('labShr').addEventListener('change',e=>{lab.cur.shrines=e.target.checked?1:0;labParamChanged();});
+  for(const m of MAP_MS)$('labMs_'+m).addEventListener('change',e=>{const s=new Set(lab.cur.ms);if(e.target.checked)s.add(m);else s.delete(m);lab.cur.ms=[...s];labParamChanged();});
+  for(const b of panel.querySelectorAll('[data-tool]'))b.addEventListener('click',()=>{lab.tool=b.dataset.tool;labTools();});
+  $('labTile').addEventListener('change',e=>{lab.tile=+e.target.value;lab.tool='paint';labTools();});
+  $('labBrush').addEventListener('change',e=>{lab.brush=+e.target.value;});
+  $('labEn').addEventListener('change',e=>{lab.en=+e.target.value;lab.tool='enemy';labTools();});
+  $('labElite').addEventListener('change',e=>{lab.elite=e.target.checked;});
+  $('labUndoB').addEventListener('click',labUndo);
+  $('labClr').addEventListener('click',()=>{if(!labEdCount())return;labPush();lab.E=labEdEmpty();labDirty();labRegen();});
+  $('labZoom').addEventListener('change',e=>{const old=lab.zoom,z=+e.target.value;lab.vx+=(100/old-100/z)/2|0;lab.vy+=(100/old-100/z)/2|0;lab.zoom=z;labDraw();});
+  $('labReach').addEventListener('change',e=>{lab.reach=e.target.checked;labDraw();});
+  for(const b of panel.querySelectorAll('[data-pan]'))b.addEventListener('click',()=>{const [dx,dy]=b.dataset.pan.split(',').map(Number),st=Math.max(5,50/lab.zoom|0);lab.vx+=dx*st;lab.vy+=dy*st;labDraw();});
+  const c=$('labCv');
+  c.addEventListener('pointerdown',e=>labPointer(e,'down'));c.addEventListener('pointermove',e=>labPointer(e,'move'));
+  c.addEventListener('pointerup',e=>labPointer(e,'up'));c.addEventListener('pointerleave',e=>{lab.drag=null;});
+  c.addEventListener('contextmenu',e=>e.preventDefault());
+  $('labPlay').addEventListener('click',labPlay);
+  $('labCode').addEventListener('click',()=>{try{const t=labMapCode();$('labText').value=t;$('labText').select();labMsg('Code made ('+Math.ceil(t.length/1024)+' KB). Copy it and send it to a friend.');}catch(e){labMsg('Could not make a code.',true);}});
+  $('labImpCode').addEventListener('click',()=>{try{const m=labReadCode($('labText').value);if(!confirmLose())return;labLoad(m,-1);labDirty();labMsg('Map loaded. Press Save to keep it.');}catch(e){labMsg(e.message,true);}});
+  $('labFileB').addEventListener('click',()=>{
+    try{
+      if(!SAVE.maps.length){labMsg('Save a map first, then download.',true);return;}
+      const blob=new Blob([JSON.stringify({game:'cindergear',version:1,kind:'maps',exported:new Date().toISOString(),save:{maps:SAVE.maps}})],{type:'application/json'}),a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);a.download='cindergear-maps.cindergear';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      labMsg('Downloaded '+SAVE.maps.length+' map(s).');
+    }catch(e){labMsg('Could not create the file.',true);}
+  });
+  $('labLoadB').addEventListener('click',()=>$('labIn').click());
+  $('labIn').addEventListener('change',ev=>{
+    const f=ev.target.files&&ev.target.files[0];if(!f)return;
+    if(f.size>4000000){labMsg('That file is too large.',true);return;}
+    const r=new FileReader();
+    r.onload=()=>{try{const list=labMapsFromFile(String(r.result)),n=labAddMaps(list);labSlots();labMsg(n?('Added '+n+' map(s).'):'Nothing new: those maps are already here, or all 30 slots are full.',!n);}catch(e){labMsg(e.message,true);}ev.target.value='';};
+    r.onerror=()=>labMsg('Could not read that file.',true);r.readAsText(f);
+  });
+})();
+
 // ================= BLAND ARIAL DEBUG PANEL (plain HTML overlay: type DEBUG in the console, F1, or the Debug button) =================
 // ---- metrics sampler (called once per animation frame from the main loop) ----
 const MET={fps:0,frameMs:16.7,upMs:0,rnMs:0,busy:0,worstMs:0,low1:0,steps:0,lag:0,longTasks:0,frames:0,
@@ -2878,7 +3297,7 @@ let dbgPinned=[],dbgOpen=false,dbgLive=[];const dbgOpenG={};
 try{const r=JSON.parse(localStorage.getItem(DBG_PIN_KEY)||'[]');if(Array.isArray(r))dbgPinned=r.filter(x=>typeof x==='string');}catch(e){}
 const dbgVals={jump:'10'};
 function dbgSavePins(){try{localStorage.setItem(DBG_PIN_KEY,JSON.stringify(dbgPinned));}catch(e){}}
-function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel,#setBtn,#setPanel,#touchUI'));}
+function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel,#setBtn,#setPanel,#labBtn,#labPanel,#touchUI'));}
 function dbgFocused(el){return dbgInside(el);}
 function dbgPlaying(){return !!(G&&F&&P&&state==='play');}
 function dbgRelease(){const a=document.activeElement;if(a&&a!==cv&&dbgInside(a)&&a.blur)a.blur();cv.focus();}
