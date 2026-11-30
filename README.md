@@ -13,8 +13,11 @@ Patch notes:
 3. Settings button (bottom left): volume sliders, screen shake and cutscene-flash toggles, and touch mode.
 4. Touch controls: a stick plus Fire, Dash, Use, OK, Map and Pause buttons. I checked how they look, but haven't used them on a real phone.
 5. .cindergear files: the Save panel downloads and loads them for saves, and the format already has room for maps.
+6. General bug fixes, such as FPS counter always showing 60 FPS
 
-#
+## NEXT VERSION: CinderGear 7
+(possible earlier versions are possible in case bugs are found)
+
 ## Features
 
 - **50 floors**, each a 100x100 tile open world with rooms, corridors, vaults, water and hazards
