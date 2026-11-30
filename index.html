@@ -42,6 +42,12 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 #labPanel textarea{width:100%;height:56px;margin:4px 0;user-select:text;-webkit-user-select:text;font-family:monospace;font-size:11px}
 #labPanel .labInfo{max-height:170px;overflow:auto;margin-top:4px;padding:4px;background:#fff;border:1px solid #bbb;line-height:1.35}
 #labPanel .bad{color:#a00}#labPanel .warn{color:#8a5a00}#labPanel .good{color:#060}
+#labPanel.simple .adv{display:none}
+#labPanel:not(.simple) .simp{display:none}
+#labPanel .pal{display:flex;flex-wrap:wrap;gap:2px;margin:2px 0 6px}
+#labPanel .pal button{display:inline-flex;align-items:center;gap:4px;margin:0}
+#labPanel .sw{display:inline-block;width:12px;height:12px;border:1px solid #444}
+#labBtn2{position:fixed;z-index:21;left:192px;bottom:8px;padding:2px 8px;background:#ffd27a;border:1px solid #a60;cursor:pointer;font:12px Arial,Helvetica,sans-serif;color:#222}
 #labPanel hr{border:0;border-top:1px solid #ccc;margin:6px 0}
 #saveBtn,#savePanel{position:fixed;z-index:20;box-sizing:border-box;font:12px Arial,Helvetica,sans-serif;color:#222}
 #saveBtn{left:8px;bottom:8px;padding:2px 8px;background:#e8e8e8;border:1px solid #666;cursor:pointer}
@@ -72,6 +78,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 <button id="saveBtn" type="button">Save</button>
 <button id="setBtn" type="button">Settings</button>
 <button id="labBtn" type="button">Map Lab</button>
+<button id="labBtn2" type="button">SIMPLIFIED MAP EDITOR</button>
 <div id="labPanel"></div>
 <div id="setPanel"><b>Settings</b>
 <label>Master volume <input id="setVol" type="range" min="0" max="100"></label>
@@ -3003,7 +3010,7 @@ function labValidate(f,p){
 
 function labMsg(t,bad){const m=document.getElementById('labMsg');if(!m)return;m.textContent=t;m.style.color=bad?'#a00':'#060';}
 function labFresh(){const m=sanitizeMap({name:'NEW MAP',seed:1+Math.floor(Math.random()*2147483000),floor:1});return m;}
-function labLoad(m,idx){lab.cur=sanitizeMap(m)||labFresh();lab.E=labEdFrom(lab.cur.edits);lab.idx=idx;lab.dirty=false;lab.undo=[];lab.baseKey='';lab.vx=0;lab.vy=0;lab.zoom=1;labSync();labRegen();}
+function labLoad(m,idx){lab.cur=sanitizeMap(m)||labFresh();lab.E=labEdFrom(lab.cur.edits);lab.idx=idx;lab.dirty=false;lab.undo=[];lab.baseKey='';lab.vx=0;lab.vy=0;lab.zoom=lab.simple?2:1;labSync();labRegen();if(lab.simple){lab.vx=Math.max(0,lab.f.spawn.x-25);lab.vy=Math.max(0,lab.f.spawn.y-25);const z=document.getElementById('labZoom');if(z)z.value='2';labDraw();}}
 function labDirty(){lab.dirty=true;const d=document.getElementById('labDirty');if(d)d.textContent='(unsaved changes)';}
 function labSlots(){
   const sel=document.getElementById('labSlot');if(!sel)return;
@@ -3023,6 +3030,7 @@ function labSync(){
 }
 function labTools(){
   for(const b of document.querySelectorAll('[data-tool]'))b.className=b.dataset.tool===lab.tool?'on':'';
+  for(const b of document.querySelectorAll('[data-p]')){const k=b.dataset.p,on=(k==='x'&&lab.tool==='erase')||(k[0]==='t'&&lab.tool==='paint'&&+k.slice(1)===lab.tile)||(k[0]==='e'&&k.length<3&&lab.tool==='enemy'&&+k.slice(1)===lab.en)||k===lab.tool&&lab.tool!=='enemy';b.className=on?'on':'';}
 }
 function labRegen(){
   const t0=performance.now();
@@ -3064,7 +3072,7 @@ function labInfo(){
   let h='';
   if(!v.errors.length&&!v.warns.length)h+='<div class="good"><b>Valid.</b> The exit is reachable and every mission can be done.</div>';
   for(const e of v.errors)h+='<div class="bad"><b>Error:</b> '+e+'</div>';
-  for(const w of v.warns)h+='<div class="warn"><b>Warning:</b> '+w+'</div>';
+  for(const w of v.warns){if(lab.simple&&w.startsWith('Skipped missions'))continue;h+='<div class="warn"><b>Warning:</b> '+w+'</div>';}
   const s=v.st,ty=Object.keys(s.types).map(k=>k+' '+s.types[k]).join(', ')||'none';
   h+='<div>Rooms '+s.rooms+' | open ground '+s.floorPct+'% | water '+s.waterPct+'% | reachable '+s.reachPct+'% | barrels '+s.barrels+' | beacons '+s.beacons+'</div>';
   h+='<div>Enemies: '+ty+(s.elites?' ('+s.elites+' elite)':'')+'</div><div>Missions: '+(s.missions.join(', ')||'none')+'</div>';
@@ -3124,6 +3132,27 @@ function labPointer(ev,phase){
   }
   if(phase==='up')lab.drag=null;
 }
+function labPick(k){
+  const c=k[0];
+  if(k==='x')lab.tool='erase';
+  else if(c==='t'){lab.tool='paint';lab.tile=+k.slice(1);const s=document.getElementById('labTile');if(s)s.value=String(lab.tile);}
+  else if(c==='e'&&k.length<3){lab.tool='enemy';lab.en=+k.slice(1);}
+  else lab.tool=k;
+  lab.pick=k;labTools();
+}
+function labSetSimple(on,fresh){
+  lab.simple=!!on;const p=document.getElementById('labPanel');p.className=on?'simple':'';
+  document.getElementById('labMode').textContent=on?'Advanced editor':'Simplified map editor';
+  document.getElementById('labTitle').textContent=on?'Simplified map editor':'Map Lab';
+  if(on){
+    lab.zoom=2;const z=document.getElementById('labZoom');if(z)z.value='2';lab.brush=1;const b=document.getElementById('labBrush');if(b)b.value='1';
+    if(fresh&&!SAVE.maps.length&&!lab.dirty&&!labEdCount())labLoad(lab.cur||labFresh(),lab.idx);
+    labPick('t'+T.WALL);
+    const f=lab.f;if(f){lab.vx=Math.max(0,f.spawn.x-25);lab.vy=Math.max(0,f.spawn.y-25);}
+    lab.reach=false;
+  }
+  labSync();labDraw();
+}
 function labOpen(){
   if(CUSTOM)labRestore();
   if(state==='play')paused=true;
@@ -3180,33 +3209,41 @@ function labAddMaps(list){
   const tileOpts=PAINT_TILES.map(t=>'<option value="'+t+'">'+LAB_TN[t]+'</option>').join('');
   const enOpts=LAB_ENEMIES.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
   const msL={gem:'Gems',relay:'Beacons',barrel:'Barrels',burn:'Burn',ritual:'Ritual',elite:'Elites'};
-  panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">Map Lab</b><span id="labDirty"></span><button id="labClose" type="button">Close</button></div>'+
+  panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px" id="labTitle">Map Lab</b><span id="labDirty"></span><span><button id="labMode" type="button">Simplified map editor</button><button id="labClose" type="button">Close</button></span></div>'+
   '<div class="labCols"><div class="labL">'+
   '<label>Slot <select id="labSlot" style="width:190px"></select></label>'+
   '<div><button id="labNew" type="button">New</button><button id="labSaveB" type="button">Save</button><button id="labDup" type="button">Duplicate</button><button id="labDel" type="button">Delete</button></div>'+
   '<hr><label>Name <input type="text" id="labName" maxlength="24"></label>'+
   '<label>Seed <span><input type="number" id="labSeed" min="0" max="2147483647" style="width:100px"> <button id="labRnd" type="button">Random</button></span></label>'+
   '<label>Floor (biome and enemy strength) <input type="number" id="labFloor" min="1" max="50" style="width:60px"></label>'+
-  sl('rooms','Rooms')+sl('water','Water')+sl('clutter','Clutter')+sl('enemies','Enemy density')+sl('danger','Danger')+
+  '<div class="adv">'+sl('rooms','Rooms')+sl('water','Water')+sl('clutter','Clutter')+sl('enemies','Enemy density')+sl('danger','Danger')+
   '<label>Boss arena (floors 5, 10, 15 ...) <input type="checkbox" id="labBoss"></label><label>Shrines <input type="checkbox" id="labShr"></label>'+
-  '<div>Missions (kill is always on):</div><div>'+MAP_MS.map(m=>'<label style="display:inline-flex;margin-right:8px;gap:3px"><input type="checkbox" id="labMs_'+m+'">'+msL[m]+'</label>').join('')+'</div>'+
-  '<hr><div><b>Hand editing</b></div><div>'+
+  '<div>Missions (kill is always on):</div><div>'+MAP_MS.map(m=>'<label style="display:inline-flex;margin-right:8px;gap:3px"><input type="checkbox" id="labMs_'+m+'">'+msL[m]+'</label>').join('')+'</div></div>'+
+  '<hr><div><b>Hand editing</b></div><div class="simp"><div style="margin-top:4px">Click an item, then click or drag on the map. Right-drag moves the view.</div><div style="margin:4px 0 2px"><b>Blocks</b></div><div class="pal" id="labPalB"></div><div><b>Enemies</b></div><div class="pal" id="labPalE"></div><div><b>Objects</b></div><div class="pal" id="labPalO"></div></div><div class="adv">'+
   [['paint','Paint'],['erase','Erase'],['spawn','Spawn'],['exit','Exit'],['enemy','Enemy'],['gem','Gem'],['beacon','Beacon'],['ritual','Ritual']].map(a=>'<button type="button" data-tool="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>'+
-  '<label>Tile <select id="labTile">'+tileOpts+'</select></label><label>Brush size <select id="labBrush"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option></select></label>'+
-  '<label>Enemy <span><select id="labEn">'+enOpts+'</select> <label style="display:inline-flex;gap:3px"><input type="checkbox" id="labElite">elite</label></span></label>'+
+  '<div class="adv"><label>Tile <select id="labTile">'+tileOpts+'</select></label></div><label>Brush size <select id="labBrush"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option></select></label>'+
+  '<div class="adv"><label>Enemy <span><select id="labEn">'+enOpts+'</select></span></label></div><label style="justify-content:flex-start"><input type="checkbox" id="labElite">Placed enemies are elite</label>'+
   '<div><button id="labUndoB" type="button">Undo</button><button id="labClr" type="button">Clear all edits</button></div>'+
-  '<p style="margin:4px 0;color:#555">Left-drag paints. Right-drag or Shift-drag pans. Erase also removes generated enemies.</p>'+
+  '<p class="adv" style="margin:4px 0;color:#555">Left-drag paints. Right-drag or Shift-drag pans. Erase also removes generated enemies.</p>'+
   '</div><div class="labR"><canvas id="labCv" width="500" height="500"></canvas>'+
   '<div id="labHover" style="margin:3px 0;color:#555">&nbsp;</div>'+
   '<div><label style="display:inline-flex;gap:4px">Zoom <select id="labZoom"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select></label> '+
   '<button type="button" data-pan="-1,0">&larr;</button><button type="button" data-pan="0,-1">&uarr;</button><button type="button" data-pan="0,1">&darr;</button><button type="button" data-pan="1,0">&rarr;</button> '+
   '<label style="display:inline-flex;gap:4px">Unreachable in red <input type="checkbox" id="labReach"></label></div>'+
   '<div id="labInfo" class="labInfo"></div></div></div><hr>'+
-  '<div><button id="labPlay" type="button"><b>Play-test</b></button><button id="labCode" type="button">Share code</button><button id="labImpCode" type="button">Import code</button><button id="labFileB" type="button">Download maps (.cindergear)</button><button id="labLoadB" type="button">Import file</button><input type="file" id="labIn" accept=".cindergear,.json,application/json" style="display:none"></div>'+
-  '<textarea id="labText" spellcheck="false" placeholder="A map share code appears here. Paste one and press Import code."></textarea><p id="labMsg" style="margin:2px 0"></p>'+
-  '<p style="margin:2px 0;color:#555">Play-tests never change your progress, shards or checkpoints. Press B on the pause or end screen to come back here.</p>';
+  '<div><button id="labPlay" type="button"><b>Play-test</b></button><button id="labSaveB2" type="button">Save map</button><span class="adv"><button id="labCode" type="button">Share code</button><button id="labImpCode" type="button">Import code</button><button id="labFileB" type="button">Download maps (.cindergear)</button><button id="labLoadB" type="button">Import file</button><input type="file" id="labIn" accept=".cindergear,.json,application/json" style="display:none"></span></div>'+
+  '<textarea class="adv" id="labText" spellcheck="false" placeholder="A map share code appears here. Paste one and press Import code."></textarea><p id="labMsg" style="margin:2px 0"></p>'+
+  '<p class="adv" style="margin:2px 0;color:#555">Play-tests never change your progress, shards or checkpoints. Press B on the pause or end screen to come back here.</p>';
   const $=id=>document.getElementById(id);
+  const pal=(host,items)=>{const h=$(host);h.innerHTML=items.map((a,i)=>'<button type="button" data-p="'+a[0]+'" title="'+a[1]+'"><span class="sw" style="background:'+a[2]+'"></span>'+a[1]+'</button>').join('');
+    for(const b of h.querySelectorAll('[data-p]'))b.addEventListener('click',()=>labPick(b.dataset.p));};
+  pal('labPalB',[['t'+T.FLOOR,'Floor',LAB_TC[T.FLOOR]],['t'+T.WALL,'Wall',LAB_TC[T.WALL]],['t'+T.WATER,'Water',LAB_TC[T.WATER]],['t'+T.CRATE,'Crate',LAB_TC[T.CRATE]],['t'+T.BARREL,'Oil barrel',LAB_TC[T.BARREL]],['t'+T.VINE,'Vines',LAB_TC[T.VINE]],['t'+T.ICE,'Ice',LAB_TC[T.ICE]],['t'+T.BRAZ,'Brazier',LAB_TC[T.BRAZ]],['t'+T.GRATE,'Iron grate',LAB_TC[T.GRATE]],['t'+T.CAMP,'Campfire',LAB_TC[T.CAMP]],['x','Eraser','#fff']]);
+  pal('labPalE',LAB_ENEMIES.map((n,i)=>['e'+i,n,LAB_EC[n]]));
+  pal('labPalO',[['spawn','Player start','#00E436'],['exit','Exit','#FFEC27'],['gem','Gem','#FFEC27'],['beacon','Beacon','#00ffff'],['ritual','Ritual circle','#FF77A8']]);
   btn.addEventListener('click',()=>{if(panel.style.display==='block')labClose();else labOpen();});
+  $('labBtn2').addEventListener('click',()=>{labOpen();labSetSimple(true,true);});
+  $('labMode').addEventListener('click',()=>labSetSimple(!lab.simple));
+  $('labSaveB2').addEventListener('click',labSave);
   $('labClose').addEventListener('click',labClose);
   const confirmLose=()=>!lab.dirty||typeof confirm!=='function'||confirm('Discard your unsaved changes?');
   $('labSlot').addEventListener('change',e=>{const i=+e.target.value;if(!confirmLose()){$('labSlot').value=String(lab.idx);return;}labLoad(i>=0?SAVE.maps[i]:labFresh(),i);});
@@ -3297,7 +3334,7 @@ let dbgPinned=[],dbgOpen=false,dbgLive=[];const dbgOpenG={};
 try{const r=JSON.parse(localStorage.getItem(DBG_PIN_KEY)||'[]');if(Array.isArray(r))dbgPinned=r.filter(x=>typeof x==='string');}catch(e){}
 const dbgVals={jump:'10'};
 function dbgSavePins(){try{localStorage.setItem(DBG_PIN_KEY,JSON.stringify(dbgPinned));}catch(e){}}
-function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel,#setBtn,#setPanel,#labBtn,#labPanel,#touchUI'));}
+function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel,#setBtn,#setPanel,#labBtn,#labBtn2,#labPanel,#touchUI'));}
 function dbgFocused(el){return dbgInside(el);}
 function dbgPlaying(){return !!(G&&F&&P&&state==='play');}
 function dbgRelease(){const a=document.activeElement;if(a&&a!==cv&&dbgInside(a)&&a.blur)a.blur();cv.focus();}
