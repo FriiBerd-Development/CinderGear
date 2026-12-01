@@ -8,6 +8,10 @@ No install, no build step, no backend. Everything is in `index.html`.
 
 # Current Version: CinderGear 6.9
 Patch notes:
+1. Map Editor! Simplified Version + Original
+2. General Bug fixes
+3. Texture fixes
+
 
 ## NEXT VERSION: CinderGear 7
 (possible earlier versions are possible in case bugs are found)
