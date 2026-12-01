@@ -1609,6 +1609,16 @@ function genFloorInner(n,p){
   }
   if(boss)f.enemies.push(mkEnemy('boss',rooms[0].cx,rooms[0].cy,n));
 
+  // --- safety pass: wall off sealed pockets so nothing spawns where the player can never go.
+  // Secret vaults (prot 3) stay sealed on purpose; everything else must be reachable from spawn.
+  {
+    const seen=new Uint8Array(N),q=[id(sp.x,sp.y)];seen[q[0]]=1;
+    while(q.length){const c=q.pop();for(const d of [1,-1,GW,-GW]){const j=c+d;if(j<0||j>=N||seen[j])continue;const t=m[j];if(SOLID[t]===1||t===T.EXIT)continue;seen[j]=1;q.push(j);}}
+    for(let i=0;i<N;i++){if(!seen[i]&&prot[i]!==3&&(m[i]===T.FLOOR||m[i]===T.WATER))m[i]=T.WALL;}
+    const out=(px,py)=>{const j=(py>>4)*GW+(px>>4);return !seen[j]&&prot[j]!==3;};
+    f.items=f.items.filter(o=>!out(o.x|0,o.y|0));
+    f.enemies=f.enemies.filter(o=>o.boss||!out(o.x|0,o.y|0));
+  }
   if(p&&p.edits)applyMapEdits(f,p,n,boss);
   if(p)for(const o of f.enemies)if(!o.boss&&typeof o.spd==='number')o.spd*=0.85+p.danger*0.0015;
   // --- missions: complete them all and the key appears ---
