@@ -75,3 +75,14 @@ If something feels too hard, too easy or unfair, use the Balance feedback templa
 ## License
 
 By contributing, you agree that your contributions will be released under the project's [MIT License](LICENCE.md).
+
+## Labels and milestones
+
+Issues and pull requests use a few label groups:
+
+- **type:** `bug`, `enhancement`, `type: feature`, `type: polish`, `type: refactor`, `type: performance`, `balance`, `documentation`
+- **area:** `area: map-lab`, `area: generator`, `area: enemies`, `area: ui`, `area: audio`, `area: saves`, `area: controls`, `area: ci`
+- **priority:** `priority: high`, `priority: medium`, `priority: low`
+- **status:** `status: needs testing` (on `dev-testing`, waiting for a hand test), `status: blocked`, `status: needs info`
+
+Milestones group work into releases: v6.1 (Map Lab polish), v6.2 (controls and accessibility), v6.3 (balance pass), and Backlog for undated ideas. New contributors can start with `good first issue`.
