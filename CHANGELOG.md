@@ -1,6 +1,6 @@
 # Changelog
 
-## 6.6 (2026-12-01)
+## 6.9 (2026-12-01)
 
 **Map Builder and Map Lab**
 - **Map Builder:** a new button on the title screen (or press `B`) drops you into a real floor as a ghost. There are no monsters, you fly through walls, and the whole floor is lit. Click to place blocks, enemies, gems, beacons, the ritual circle, the player start and the exit; right-click erases. Press `V` for a full-map view and click it to jump anywhere. Dots show where the hidden enemies will be.

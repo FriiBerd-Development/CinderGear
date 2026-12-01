@@ -16,7 +16,7 @@ No install, no build step, no backend. Everything is in `index.html`.
 <img src="docs/screenshots/lab.png" width="460" alt="Map Lab: generator settings, painting and checks">
 </p>
 
-# Current Version: CinderGear 6.6
+# Current Version: CinderGear 6.9
 
 Patch notes:
 1. **Map Builder:** a button on the title screen (or `B`) puts you in a real floor as a ghost with no monsters. Fly through walls and click to place blocks, enemies, gems and more. `V` shows the full map.
