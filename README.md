@@ -6,15 +6,6 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 No install, no build step, no backend. Everything is in `index.html`.
 
-<p>
-<img src="docs/screenshots/title.png" width="300" alt="Title screen with the Map Builder button">
-<img src="docs/screenshots/play.png" width="300" alt="Gameplay on floor 8">
-<img src="docs/screenshots/shop.png" width="300" alt="The Tinker Shop">
-</p>
-<p>
-<img src="docs/screenshots/build.png" width="460" alt="Map Builder: fly through a real floor and place things">
-<img src="docs/screenshots/lab.png" width="460" alt="Map Lab: generator settings, painting and checks">
-</p>
 
 # Current Version: CinderGear 6.9
 
@@ -42,6 +33,15 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 - **Seeded floors:** the same seed always generates the same floors
 - **Your own maps:** build, share and play-test them in the game
 - **Chiptune audio and a PICO-8 style palette**, all generated in code. There are no external assets
+
+## ScreenShots
+<p>
+<img src="docs/screenshots/play.png" width="300" alt="Gameplay on floor 8">
+<img src="docs/screenshots/shop.png" width="300" alt="The Tinker Shop">
+</p>
+
+
+
 
 ## Controls
 
