@@ -7,18 +7,19 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 No install, no build step, no backend. Everything is in `index.html`.
 
 
-# Current Version: CinderGear 6.9
+# Current Version: CinderGear 7
 
 Patch notes:
-1. **Map Builder:** a button on the title screen (or `B`) puts you in a real floor as a ghost with no monsters. Fly through walls and click to place blocks, enemies, gems and more. `V` shows the full map.
-2. **Map Lab:** tweak the generator, paint tiles, check that a map can be finished, keep 30 maps, share them as short codes or `.cindergear` files, and play-test them without touching your progress.
-3. **Shop:** click a trinket to buy it. Menus have a new flame-arrow cursor.
-4. **Settings:** key rebinding, Story / Normal / Brutal difficulty, reduce motion, larger text and touch layout options.
-5. **Bosses** now show a different warning for each attack.
+1. **Full map:** press `V` during a run to see the whole explored floor with the exit, beacons, key and you. It pauses the run.
+2. **Fullscreen:** press `F`, or use the button in Settings.
+3. **Dash** now always goes where the pointer is aiming. Without a pointer (keyboard or touch) it uses your move keys.
+4. **Map generation:** sealed one-tile pockets are walled off, so no gems or enemies end up where you can't reach.
+5. **Map Lab** is now a **MAP LAB** button on the title screen, next to **MAP BUILDER**. The two bottom-left buttons are gone.
+6. **Builder:** the top bar no longer overlaps. It shows `MAP OK` or the error count, with the first error underneath.
 
 Full history in [CHANGELOG.md](CHANGELOG.md).
 
-## NEXT VERSION: CinderGear 7
+## NEXT VERSION: CinderGear 8
 (earlier versions are possible if bugs are found)
 
 ## Features
