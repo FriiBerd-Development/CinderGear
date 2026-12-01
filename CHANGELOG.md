@@ -1,5 +1,20 @@
 # Changelog
 
+## 7
+
+**New**
+- **Full map:** `V` opens the whole explored floor (exit, beacons, key, you) and pauses the run. `V`, `N` or `Esc` closes it.
+- **Fullscreen:** `F`, or a button in Settings.
+- Both keys can be rebound in Settings. `F` and `V` can no longer be assigned to other actions.
+
+**Changes**
+- **Dash** goes toward the pointer, even while you hold a move key the other way. With no pointer on the canvas it falls back to the move keys.
+- The Map Lab opens from a **MAP LAB** button on the title screen. The bottom-left Map Lab and Simplified Map Editor buttons are removed.
+- Builder top bar: no more overlapping text. The right side shows `MAP OK` or the error count, and the first error appears below the bar.
+
+**Fixes**
+- Map generation: sealed one-tile pockets are walled off, and gems, embers or enemies placed in unreachable spots are removed. Secret vaults stay sealed on purpose.
+
 ## 6.9 (2026-12-01)
 
 **Map Builder and Map Lab**

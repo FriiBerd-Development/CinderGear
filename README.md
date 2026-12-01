@@ -1,24 +1,27 @@
-# CINDERGEAR: ABYSSAL DESCENT
+# CINDERGEAR
 
 A retro action-roguelite in a single HTML file. You are **Unit-09**, the last living spark in a frozen citadel. Descend 50 floors, burn through the Council's machines and rekindle the world.
+
+**Levels get increasingly harder, we put a lot of effort into making this easy to learn, hard to master!**
 
 **Play it:** [Press Here](https://friiberd-development.github.io/CinderGear/)
 
 No install, no build step, no backend. Everything is in `index.html`.
 
 
-# Current Version: CinderGear 6.9
+# Current Version: CinderGear 7
 
 Patch notes:
-1. **Map Builder:** a button on the title screen (or `B`) puts you in a real floor as a ghost with no monsters. Fly through walls and click to place blocks, enemies, gems and more. `V` shows the full map.
-2. **Map Lab:** tweak the generator, paint tiles, check that a map can be finished, keep 30 maps, share them as short codes or `.cindergear` files, and play-test them without touching your progress.
-3. **Shop:** click a trinket to buy it. Menus have a new flame-arrow cursor.
-4. **Settings:** key rebinding, Story / Normal / Brutal difficulty, reduce motion, larger text and touch layout options.
-5. **Bosses** now show a different warning for each attack.
+1. **Full map:** press `V` during a run to see the whole explored floor with the exit, beacons, key and you. It pauses the run.
+2. **Fullscreen:** press `F`, or use the button in Settings.
+3. **Dash** now always goes where the pointer is aiming. Without a pointer (keyboard or touch) it uses your move keys.
+4. **Map generation:** sealed one-tile pockets are walled off, so no gems or enemies end up where you can't reach.
+5. **Map Lab** is now a **MAP LAB** button on the title screen, next to **MAP BUILDER**. The two bottom-left buttons are gone.
+6. **Builder:** the top bar no longer overlaps. It shows `MAP OK` or the error count, with the first error underneath.
 
 Full history in [CHANGELOG.md](CHANGELOG.md).
 
-## NEXT VERSION: CinderGear 7
+## NEXT VERSION: CinderGear 8
 (earlier versions are possible if bugs are found)
 
 ## Features
@@ -50,15 +53,17 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 | `WASD` / arrow keys | Move |
 | Mouse | Aim |
 | Click / hold | Shoot (hold to charge a stronger shot) |
-| `Space` / right-click | Dash |
+| `Space` / right-click | Dash, in the direction the pointer is aiming |
 | `E` | Interact |
 | `N` | Toggle minimap |
+| `V` | Full map of the explored floor (pauses the run) |
+| `F` | Fullscreen (also in Settings) |
 | `T` | Toggle mission list |
 | `L` | Lore book |
 | `Esc` | Pause |
 | `F1` | Debug panel |
 
-Move, shoot, dash, use, pause, map and missions can be rebound in **Settings**.
+Move, shoot, dash, use, pause, map, full map, fullscreen and missions can be rebound in **Settings**.
 
 ## Map Builder
 
@@ -121,6 +126,12 @@ Any recent desktop browser (Chrome, Edge, Firefox, Safari) with HTML5 canvas and
 - Fixed-timestep game loop
 - Procedural sprites and a bitmap font
 - Windowed tile updates and enemy dormancy keep the 100x100 maps fast
+
+## AI use
+We allow Artificial intelligence to be used in our projects, as a bug fixer or to rearrange your code. We personally have used tools like Claude Sonnet 5.5 to optimize our game for any device, add mobile controls and rename our variables. 
+A few rules though:
+1. Pull requests cannot be made by AI (and must respect our template)
+2. We have the right to close a pull request because of excessive AI use
 
 ## Contributing
 
