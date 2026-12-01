@@ -72,7 +72,7 @@ Click **MAP BUILDER** on the title screen (or press `B`). You become a ghost on 
 
 ## Map Lab
 
-Press the **Map Lab** button (bottom left) or type `LAB` in the console:
+Click **MAP LAB** on the title screen, use **Back to Lab** in the builder, or type `LAB` in the console:
 
 - generator settings: seed, floor (biome and enemy strength), rooms, water, clutter, enemy density, danger, boss arena, shrines and which missions appear;
 - the same hand-editing tools on a top-down preview, with undo;

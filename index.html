@@ -21,8 +21,8 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 #setKeys .kRow{display:flex;justify-content:space-between;align-items:center;margin:2px 0}
 #setKeys button{min-width:84px}
 #setPanel hr{border:0;border-top:1px solid #ccc;margin:6px 0}
-#setPanel button:focus-visible,#savePanel button:focus-visible,#labPanel button:focus-visible,#setPanel input:focus-visible,#setPanel select:focus-visible,#labPanel input:focus-visible,#labPanel select:focus-visible,#savePanel textarea:focus-visible,#labPanel textarea:focus-visible,#saveBtn:focus-visible,#setBtn:focus-visible,#labBtn:focus-visible,#labBtn2:focus-visible{outline:3px solid #0057d9;outline-offset:1px}
-body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBtn,body.big #setBtn,body.big #labBtn,body.big #labBtn2{font-size:15px}
+#setPanel button:focus-visible,#savePanel button:focus-visible,#labPanel button:focus-visible,#setPanel input:focus-visible,#setPanel select:focus-visible,#labPanel input:focus-visible,#labPanel select:focus-visible,#savePanel textarea:focus-visible,#labPanel textarea:focus-visible,#saveBtn:focus-visible,#setBtn:focus-visible{outline:3px solid #0057d9;outline-offset:1px}
+body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBtn,body.big #setBtn{font-size:15px}
 #setPanel *{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;box-sizing:border-box}
 #setPanel label{display:flex;align-items:center;justify-content:space-between;margin:5px 0;gap:8px}
 #setPanel input[type=range]{width:150px}
@@ -37,8 +37,7 @@ body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBt
 #touchUI.lefty #tFire{right:auto!important;left:18px}
 #touchUI.lefty #tDash,#touchUI.lefty #tUse{right:auto!important;left:90px}
 #touchUI .tSmall{position:fixed;width:46px;height:34px;border-radius:6px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;font:12px Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;touch-action:none}
-#labBtn,#labPanel{position:fixed;z-index:21;box-sizing:border-box;font:12px Arial,Helvetica,sans-serif;color:#222}
-#labBtn{left:132px;bottom:8px;padding:2px 8px;background:#e8e8e8;border:1px solid #666;cursor:pointer}
+#labPanel{position:fixed;z-index:21;box-sizing:border-box;font:12px Arial,Helvetica,sans-serif;color:#222}
 #labPanel{left:50%;top:50%;transform:translate(-50%,-50%);display:none;width:min(940px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:8px;background:#f4f4f4;border:1px solid #666}
 #labPanel *{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;box-sizing:border-box}
 #labPanel button{background:#e8e8e8;border:1px solid #999;padding:2px 8px;cursor:pointer;margin:1px 3px 1px 0}
@@ -67,7 +66,6 @@ body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBt
 #labPanel .pal{display:flex;flex-wrap:wrap;gap:2px;margin:2px 0 6px}
 #labPanel .pal button{display:inline-flex;align-items:center;gap:4px;margin:0}
 #labPanel .sw{display:inline-block;width:12px;height:12px;border:1px solid #444}
-#labBtn2{position:fixed;z-index:21;left:192px;bottom:8px;padding:2px 8px;background:#ffd27a;border:1px solid #a60;cursor:pointer;font:12px Arial,Helvetica,sans-serif;color:#222}
 #labPanel hr{border:0;border-top:1px solid #ccc;margin:6px 0}
 #saveBtn,#savePanel{position:fixed;z-index:20;box-sizing:border-box;font:12px Arial,Helvetica,sans-serif;color:#222}
 #saveBtn{left:8px;bottom:8px;padding:2px 8px;background:#e8e8e8;border:1px solid #666;cursor:pointer}
@@ -97,8 +95,6 @@ body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBt
 <button id="dbgBtn" type="button">Debug</button>
 <button id="saveBtn" type="button">Save</button>
 <button id="setBtn" type="button">Settings</button>
-<button id="labBtn" type="button">Map Lab</button>
-<button id="labBtn2" type="button">SIMPLIFIED MAP EDITOR</button>
 <div id="labPanel" role="dialog" aria-label="Map Lab"></div>
 <div id="buildBar" role="toolbar" aria-label="Build mode tools"></div>
 <div id="setPanel" role="dialog" aria-label="Settings"><b>Settings</b>
@@ -2356,8 +2352,9 @@ function update(dt){
     if(mouse.lHit&&mouse.y>=116&&mouse.y<=128){
       cycleCheckpoint(1);
     }
-    const onBuilder=mouse.inBounds&&mouse.x>=TBTN.x&&mouse.x<TBTN.x+TBTN.w&&mouse.y>=TBTN.y&&mouse.y<TBTN.y+TBTN.h;
+    const onBuilder=inBox(TBTN),onLab=inBox(TLAB);
     if(hit('KeyB')||(mouse.lHit&&onBuilder)){sfx('unlock');buildStart();}
+    else if(mouse.lHit&&onLab){sfx('unlock');labOpen();}
     else if(hit('Enter','NumpadEnter')||(mouse.lHit&&mouse.y>185)){
       const cur=getPreviewFlame();
       if(!SAVE.unlocked.includes(cur.id)){
@@ -2746,7 +2743,8 @@ function renderLoreOverlay(){
 
 const TFV=Array.from({length:16*14},()=>ri(0,2));
 const CURSOR_MENU=['k........','kk.......','kyk......','kyyk.....','kyyyk....','kyyyyk...','kyyyyyk..','kyyyyyyk.','kyyyoookk','kyokyk...','kk.kyyk..','k..kyyk..','....kk...'];
-const TBTN={x:72,y:186,w:112,h:12};
+const TBTN={x:16,y:186,w:108,h:12},TLAB={x:132,y:186,w:108,h:12};
+const inBox=(b)=>mouse.inBounds&&mouse.x>=b.x&&mouse.x<b.x+b.w&&mouse.y>=b.y&&mouse.y<b.y+b.h;
 function renderTitle(){
   const af=Math.floor(time*6)%2;
   for(let y=0;y<14;y++)for(let x=0;x<16;x++){const wall=y===0||y===13||x===0||x===15;blit(wall?SP.wall:SP.floor[TFV[y*16+x]],x*16,y*16);if(y===0&&(x===2||x===6||x===9||x===13))blit(SP.torch[(af+x)%2],x*16,0);}
@@ -2774,9 +2772,9 @@ function renderTitle(){
   drawTextC('SEED: '+RUN_SEED+(seedLocked?' LOCKED':'')+'  [R] NEW',169,13);
   drawTextC('REACH FLOOR 50. CLAIM THE SOLAR CROWN.',179,14);
   drawTextS(VER+' / 50-FLOOR',4,4,13,0);
-  {const hov=mouse.inBounds&&mouse.x>=TBTN.x&&mouse.x<TBTN.x+TBTN.w&&mouse.y>=TBTN.y&&mouse.y<TBTN.y+TBTN.h,c=hov?10:5;
-   rect(TBTN.x,TBTN.y,TBTN.w,TBTN.h,hov?1:0);rect(TBTN.x,TBTN.y,TBTN.w,1,c);rect(TBTN.x,TBTN.y+TBTN.h-1,TBTN.w,1,c);rect(TBTN.x,TBTN.y,1,TBTN.h,c);rect(TBTN.x+TBTN.w-1,TBTN.y,1,TBTN.h,c);
-   const lbl='MAP BUILDER [B]';drawText(lbl,TBTN.x+Math.round((TBTN.w-textW(lbl))/2),TBTN.y+3,hov?10:11);}
+  for(const [bx,lbl] of [[TBTN,'MAP BUILDER [B]'],[TLAB,'MAP LAB']]){const hov=inBox(bx),c=hov?10:5;
+   rect(bx.x,bx.y,bx.w,bx.h,hov?1:0);rect(bx.x,bx.y,bx.w,1,c);rect(bx.x,bx.y+bx.h-1,bx.w,1,c);rect(bx.x,bx.y,1,bx.h,c);rect(bx.x+bx.w-1,bx.y,1,bx.h,c);
+   drawText(lbl,bx.x+Math.round((bx.w-textW(lbl))/2),bx.y+3,hov?10:11);}
   const prompt=owned?'[PRESS ENTER TO IGNITE]':(SAVE.bank>=curFl.cost?'[PRESS ENTER TO UNLOCK]':'[LOCKED - EARN SHARDS]');
   if(Math.floor(time*2.5)%2===0)drawTextC(prompt,203,owned?10:(SAVE.bank>=curFl.cost?11:8));
   drawTextC('A/D: FLAME CORE   W/S: CHECKPOINT',214,5);
@@ -3355,7 +3353,7 @@ function labAddMaps(list){
   if(add)labPersist();return add;
 }
 (function(){
-  const panel=document.getElementById('labPanel'),btn=document.getElementById('labBtn');if(!panel||!btn)return;
+  const panel=document.getElementById('labPanel');if(!panel)return;
   const sl=(k,l)=>'<label>'+l+' <span><input type="range" id="lab_'+k+'" min="'+MAP_KEYS[k][0]+'" max="'+MAP_KEYS[k][1]+'"> <b id="lab_'+k+'V" style="display:inline-block;width:36px;text-align:right"></b></span></label>';
   const tileOpts=PAINT_TILES.map(t=>'<option value="'+t+'">'+LAB_TN[t]+'</option>').join('');
   const enOpts=LAB_ENEMIES.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
@@ -3392,8 +3390,6 @@ function labAddMaps(list){
   pal('labPalS',[['paint','Brush','#c2c3c7'],['rect','Filled rectangle','#83769C'],['hollow','Rectangle outline','#5F574F'],['fill','Fill bucket','#29ADFF']]);
   pal('labPalE',LAB_ENEMIES.map((n,i)=>['e'+i,n,LAB_EC[n]]));
   pal('labPalO',[['spawn','Player start','#00E436'],['exit','Exit','#FFEC27'],['gem','Gem','#FFEC27'],['beacon','Beacon','#00ffff'],['ritual','Ritual circle','#FF77A8']]);
-  btn.addEventListener('click',()=>{if(panel.style.display==='block')labClose();else labOpen();});
-  $('labBtn2').addEventListener('click',()=>buildStart());
   $('labBuild').addEventListener('click',()=>buildStart());
   $('labMode').addEventListener('click',()=>labSetSimple(!lab.simple));
   $('labSaveB2').addEventListener('click',labSave);
@@ -3553,7 +3549,9 @@ function renderBuildOverlay(){
   drawText(tl,W-4-textW(tl),3,11);
   drawText('LMB PLACE  RMB ERASE  V FULL MAP',4,13,7);
   drawText('H MARKERS  SHIFT FAST  ESC EXIT',4,22,6);
-  const v=lab.v;if(v){const s=v.errors.length?'ERROR: '+v.errors[0].toUpperCase().slice(0,34):'MAP OK';drawText(v.errors.length?s:'MAP OK',W-4-textW(v.errors.length?s:'MAP OK'),22,v.errors.length?8:11);}
+  const v=lab.v,st=v?(v.errors.length?v.errors.length+' ERROR'+(v.errors.length>1?'S':''):v.warns.length?'MAP OK ('+v.warns.length+' WARN)':'MAP OK'):'';
+  drawText(st,W-4-textW(st),13,v&&v.errors.length?8:11);
+  if(v&&v.errors.length&&!(BM.msgT>0&&BM.msg)){const m=v.errors[0].toUpperCase();rect(0,HUD,W,12,0);rect(0,HUD+11,W,1,5);drawText(m.length>50?m.slice(0,49)+'.':m,4,HUD+3,8);}
   if(BM.msgT>0&&BM.msg){const m=BM.msg.toUpperCase().slice(0,60);rect(0,HUD+2,W,11,0);drawTextC(m,HUD+4,BM.bad?8:10);}
   if(BM.overview){
     if(BM.ovDirty)buildOvImage();
@@ -3626,7 +3624,7 @@ addEventListener('keydown',e=>{
   if(e.code!=='Escape'||rebindHook||e.defaultPrevented)return;
   for(const id of ['setPanel','savePanel','labPanel']){const p=document.getElementById(id);if(p&&p.style.display==='block'&&p.contains&&p.contains(e.target)){p.style.display='none';e.preventDefault();return;}}
 });
-function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel,#setBtn,#setPanel,#labBtn,#labBtn2,#labPanel,#buildBar,#touchUI'));}
+function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel,#setBtn,#setPanel,#labPanel,#buildBar,#touchUI'));}
 function dbgFocused(el){return dbgInside(el);}
 function dbgPlaying(){return !!(G&&F&&P&&state==='play');}
 function dbgRelease(){const a=document.activeElement;if(a&&a!==cv&&dbgInside(a)&&a.blur)a.blur();cv.focus();}
