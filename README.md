@@ -1,6 +1,8 @@
-# CINDERGEAR: ABYSSAL DESCENT
+# CINDERGEAR
 
 A retro action-roguelite in a single HTML file. You are **Unit-09**, the last living spark in a frozen citadel. Descend 50 floors, burn through the Council's machines and rekindle the world.
+
+**Levels get increasingly harder, we put a lot of effort into making this easy to learn, hard to master!**
 
 **Play it:** [Press Here](https://friiberd-development.github.io/CinderGear/)
 
@@ -124,6 +126,12 @@ Any recent desktop browser (Chrome, Edge, Firefox, Safari) with HTML5 canvas and
 - Fixed-timestep game loop
 - Procedural sprites and a bitmap font
 - Windowed tile updates and enemy dormancy keep the 100x100 maps fast
+
+## AI use
+We allow Artificial intelligence to be used in our projects, as a bug fixer or to rearrange your code. We personally have used tools like Claude Sonnet 5.5 to optimize our game for any device, add mobile controls and rename our variables. 
+A few rules though:
+1. Pull requests cannot be made by AI (and must respect our template)
+2. We have the right to close a pull request because of excessive AI use
 
 ## Contributing
 
