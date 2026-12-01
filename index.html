@@ -15,7 +15,14 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 #dbgDrawer{right:8px;bottom:36px;display:none;width:400px;max-height:calc(100% - 48px);overflow:auto;padding:6px;background:#f4f4f4;border:1px solid #666}
 #setBtn,#setPanel{position:fixed;z-index:20;box-sizing:border-box;font:12px Arial,Helvetica,sans-serif;color:#222}
 #setBtn{left:62px;bottom:8px;padding:2px 8px;background:#e8e8e8;border:1px solid #666;cursor:pointer}
-#setPanel{left:8px;bottom:36px;display:none;width:300px;max-width:calc(100% - 16px);padding:8px;background:#f4f4f4;border:1px solid #666}
+#setPanel{left:8px;bottom:36px;display:none;width:320px;max-width:calc(100% - 16px);max-height:calc(100% - 52px);overflow:auto;padding:8px;background:#f4f4f4;border:1px solid #666}
+#setPanel select{max-width:150px}
+#setKeys{margin:4px 0}
+#setKeys .kRow{display:flex;justify-content:space-between;align-items:center;margin:2px 0}
+#setKeys button{min-width:84px}
+#setPanel hr{border:0;border-top:1px solid #ccc;margin:6px 0}
+#setPanel button:focus-visible,#savePanel button:focus-visible,#labPanel button:focus-visible,#setPanel input:focus-visible,#setPanel select:focus-visible,#labPanel input:focus-visible,#labPanel select:focus-visible,#savePanel textarea:focus-visible,#labPanel textarea:focus-visible,#saveBtn:focus-visible,#setBtn:focus-visible,#labBtn:focus-visible,#labBtn2:focus-visible{outline:3px solid #0057d9;outline-offset:1px}
+body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBtn,body.big #setBtn,body.big #labBtn,body.big #labBtn2{font-size:15px}
 #setPanel *{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;box-sizing:border-box}
 #setPanel label{display:flex;align-items:center;justify-content:space-between;margin:5px 0;gap:8px}
 #setPanel input[type=range]{width:150px}
@@ -24,6 +31,11 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 #touchUI .tPad{position:fixed;left:18px;bottom:54px;width:128px;height:128px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35)}
 #touchUI .tKnob{position:absolute;left:44px;top:44px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.45)}
 #touchUI .tBtn{position:fixed;width:62px;height:62px;border-radius:50%;background:rgba(255,160,40,.28);border:2px solid rgba(255,200,100,.65);color:#fff;font:bold 13px Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;touch-action:none}
+#touchUI.ts-s .tPad,#touchUI.ts-s .tBtn{transform:scale(.85)}
+#touchUI.ts-l .tPad,#touchUI.ts-l .tBtn{transform:scale(1.15)}
+#touchUI.lefty .tPad{left:auto!important;right:18px}
+#touchUI.lefty #tFire{right:auto!important;left:18px}
+#touchUI.lefty #tDash,#touchUI.lefty #tUse{right:auto!important;left:90px}
 #touchUI .tSmall{position:fixed;width:46px;height:34px;border-radius:6px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.5);color:#fff;font:12px Arial,Helvetica,sans-serif;display:flex;align-items:center;justify-content:center;touch-action:none}
 #labBtn,#labPanel{position:fixed;z-index:21;box-sizing:border-box;font:12px Arial,Helvetica,sans-serif;color:#222}
 #labBtn{left:132px;bottom:8px;padding:2px 8px;background:#e8e8e8;border:1px solid #666;cursor:pointer}
@@ -79,16 +91,23 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 <button id="setBtn" type="button">Settings</button>
 <button id="labBtn" type="button">Map Lab</button>
 <button id="labBtn2" type="button">SIMPLIFIED MAP EDITOR</button>
-<div id="labPanel"></div>
-<div id="setPanel"><b>Settings</b>
+<div id="labPanel" role="dialog" aria-label="Map Lab"></div>
+<div id="setPanel" role="dialog" aria-label="Settings"><b>Settings</b>
 <label>Master volume <input id="setVol" type="range" min="0" max="100"></label>
 <label>Music <input id="setMusic" type="range" min="0" max="100"></label>
 <label>Sound effects <input id="setSfx" type="range" min="0" max="100"></label>
 <label>Screen shake <input id="setShake" type="checkbox"></label>
 <label>Cutscene screen flashes <input id="setFlash" type="checkbox"></label>
+<label>Reduce motion (no shake or flashes, fewer particles) <input id="setReduce" type="checkbox"></label>
+<label>Larger panel text <input id="setBig" type="checkbox"></label>
+<label>Difficulty <select id="setDiff"><option value="story">Story (less damage)</option><option value="normal">Normal</option><option value="brutal">Brutal (more damage)</option></select></label>
 <label>Touch controls <select id="setTouch"><option value="auto">Auto</option><option value="on">Always on</option><option value="off">Off</option></select></label>
+<label>Touch button size <select id="setTouchSize"><option value="s">Small</option><option value="m">Normal</option><option value="l">Large</option></select></label>
+<label>Left-handed touch layout <input id="setTouchLeft" type="checkbox"></label>
+<hr><b>Controls</b> <span style="color:#555">(click a key to change it)</span><div id="setKeys"></div>
+<div><button id="setKeysReset" type="button">Reset keys</button></div><hr>
 <div style="margin-top:6px"><button id="setMute" type="button">Mute (M)</button><button id="setClose" type="button">Close</button></div>
-<p style="margin:6px 0 0;color:#555">Keys: WASD or arrows move, J / Z or click to shoot (hold to charge), Space dash, E use, P pause, N map, T missions.</p></div>
+<p style="margin:6px 0 0;color:#555">Arrow keys always move too. Z and click also shoot (hold to charge). M mutes, L opens the lore book, Esc closes this panel.</p><p id="setKeysMsg" style="margin:4px 0 0"></p></div>
 <div id="touchUI"><div class="tPad" id="tPad"><div class="tKnob" id="tKnob"></div></div>
 <div class="tBtn" id="tFire" data-key="KeyJ" style="right:18px;bottom:96px">FIRE</div>
 <div class="tBtn" id="tDash" data-key="Space" style="right:90px;bottom:54px">DASH</div>
@@ -96,7 +115,7 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;outli
 <div class="tSmall" data-key="KeyP" style="left:calc(50% + 28px);bottom:12px">Pause</div>
 <div class="tSmall" data-key="Enter" style="left:calc(50% - 23px);bottom:12px">OK</div>
 <div class="tSmall" data-key="KeyN" style="left:calc(50% - 74px);bottom:12px">Map</div></div>
-<div id="savePanel"><b>Save backup</b>
+<div id="savePanel" role="dialog" aria-label="Save backup"><b>Save backup</b>
 <p>Your progress and maps live in this browser. Download a <b>.cindergear</b> file to back them up or move to another device, then load it there. A short text code works too.</p>
 <textarea id="saveText" spellcheck="false" placeholder="Save code appears here. Paste a code to import."></textarea>
 <div><button id="saveFile" type="button">Download .cindergear file</button><button id="saveLoad" type="button">Load file</button><input id="saveInput" type="file" accept=".cindergear,.json,application/json" style="display:none"></div>
@@ -132,9 +151,13 @@ function fmtTime(s){s=Math.max(0,s||0);const m=Math.floor(s/60),r=s-m*60;return 
 function randSeed(){return 1+Math.floor(Math.random()*999999);}
 function seedFrom(str){str=String(str==null?'':str).trim();if(/^\d{1,9}$/.test(str))return parseInt(str,10)||1;if(!str)return randSeed();let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return 1+((h>>>0)%999999);}
 let RUN_SEED=randSeed(),seedLocked=false;
-const OPT={shake:true,flash:true,vol:0.8,music:0.8,sfx:0.8};
+const OPT={shake:true,flash:true,vol:0.8,music:0.8,sfx:0.8,reduce:false,big:false,diff:'normal'};
+const DIFF_DMG={story:0.6,normal:1,brutal:1.3},DIFF_DRAIN={story:0.7,normal:1,brutal:1.2};
+let optsSaved=false;
 try{const o=JSON.parse(localStorage.getItem('cindergear_opts_v1')||'null');
-  if(o&&typeof o==='object'){for(const k of ['shake','flash'])if(typeof o[k]==='boolean')OPT[k]=o[k];for(const k of ['vol','music','sfx'])if(typeof o[k]==='number'&&o[k]>=0&&o[k]<=1)OPT[k]=o[k];}}catch(e){}
+  if(o&&typeof o==='object'){optsSaved=true;for(const k of ['shake','flash','reduce','big'])if(typeof o[k]==='boolean')OPT[k]=o[k];if(typeof o.diff==='string'&&DIFF_DMG[o.diff])OPT.diff=o.diff;for(const k of ['vol','music','sfx'])if(typeof o[k]==='number'&&o[k]>=0&&o[k]<=1)OPT[k]=o[k];}}catch(e){}
+try{if(!optsSaved&&typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)OPT.reduce=true;}catch(e){}
+const shakeOn=()=>OPT.shake&&!OPT.reduce,flashOn=()=>OPT.flash&&!OPT.reduce;
 function saveOpts(){try{localStorage.setItem('cindergear_opts_v1',JSON.stringify(OPT));}catch(e){}}
 let showAStar=false,showMap=true,showMissions=true;
 
@@ -363,7 +386,7 @@ function playCutscene(key,onDone){
 }
 function cutLineStart(){
   const ln=CS.data.lines[CS.lineIdx];CS.lineT=0;parts=[];
-  if(ln.flash&&OPT.flash)CS.flash=1;if(ln.shk&&OPT.shake)CS.shk=ln.shk;
+  if(ln.flash&&flashOn())CS.flash=1;if(ln.shk&&shakeOn())CS.shk=ln.shk;
   if(ln.sfx)sfx(ln.sfx);
 }
 function cutNextLine(){
@@ -1016,8 +1039,34 @@ function runConsoleCmd(raw){
   CON.buf='';
 }
 
+// ---- key rebinding: a custom key is translated to the action's default key, so the rest of the game never changes ----
+const KEYACT=[['up','Move up','KeyW'],['down','Move down','KeyS'],['left','Move left','KeyA'],['right','Move right','KeyD'],['fire','Shoot','KeyJ'],['dash','Dash','Space'],['use','Use / interact','KeyE'],['pause','Pause','KeyP'],['map','Toggle map','KeyN'],['missions','Toggle missions','KeyT']];
+const KEYRESERVED=new Set(['Enter','NumpadEnter','Escape','Tab','Backquote','Backspace','KeyZ','KeyR','KeyB','KeyM','KeyL','KeyK','KeyX','Digit1','Digit2','Numpad1','Numpad2']);
+const KEYOK=/^(Key[A-Z]|Digit\d|Numpad\d|Space|Semicolon|Comma|Period|Slash|Quote|BracketLeft|BracketRight|Minus|Equal|Backslash|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight)$/;
+let KBIND={},KMAP={},KBLOCK={},rebindHook=null;
+try{const o=JSON.parse(localStorage.getItem('cindergear_keys_v1')||'null');if(o&&typeof o==='object')for(const [a] of KEYACT)if(typeof o[a]==='string'&&KEYOK.test(o[a])&&!KEYRESERVED.has(o[a]))KBIND[a]=o[a];}catch(e){}
+function keyEff(a){return KBIND[a]||KEYACT.find(x=>x[0]===a)[2];}
+function keysRebuild(){
+  KMAP={};KBLOCK={};
+  for(const [a,,d] of KEYACT){const b=keyEff(a);if(b!==d)KMAP[b]=d;}
+  for(const [a,,d] of KEYACT){if(keyEff(a)!==d&&!KMAP[d])KBLOCK[d]=1;}
+}
+function keysSave(){try{localStorage.setItem('cindergear_keys_v1',JSON.stringify(KBIND));}catch(e){}}
+function keyBindSet(a,code){
+  if(!KEYOK.test(code)||KEYRESERVED.has(code))return 'That key is reserved or not allowed.';
+  const old=keyEff(a);
+  for(const [n] of KEYACT)if(n!==a&&keyEff(n)===code)KBIND[n]=old; // swap with whoever had it
+  KBIND[a]=code;
+  for(const [n,,d] of KEYACT)if(KBIND[n]===d)delete KBIND[n];
+  keysRebuild();keysSave();for(const k in keys)keys[k]=false;
+  return '';
+}
+function keysReset(){KBIND={};keysRebuild();keysSave();for(const k in keys)keys[k]=false;}
+function keyName(c){return c.replace(/^Key/,'').replace(/^Digit/,'').replace('Left','').replace('Right','').replace('Bracket','[').replace('Semicolon',';').replace('Comma',',').replace('Period','.').replace('Slash','/').replace('Backslash','\\').replace('Quote',"'").replace('Minus','-').replace('Equal','=').replace('Numpad','Num ');}
+keysRebuild();
 addEventListener('keydown',e=>{
   if(e.code==='F1'){e.preventDefault();dbgToggle();return;}
+  if(rebindHook){e.preventDefault();rebindHook(e);return;}
   if(dbgFocused(e.target))return; // typing in the Arial debug panel never reaches the game or the in-canvas console
   initAudio();
   if(e.code==='Backquote'||e.code==='Tab'){
@@ -1036,11 +1085,13 @@ addEventListener('keydown',e=>{
     }
     return;
   }
-  if(!e.repeat)pressed[e.code]=true;
-  keys[e.code]=true;
-  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)||KMAP[e.code]==='Space')e.preventDefault();
+  const kc=KMAP[e.code]||(KBLOCK[e.code]?null:e.code);
+  if(!kc)return;
+  if(!e.repeat)pressed[kc]=true;
+  keys[kc]=true;
 });
-addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('keyup',e=>{const kc=KMAP[e.code]||(KBLOCK[e.code]?null:e.code);if(kc)keys[kc]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.lDown=false;mouse.rDown=false;});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state==='suspended')AC.resume();if(document.hidden&&state==='play'&&!CON.open)paused=true;});
 const down=(...c)=>c.some(k=>keys[k]);
@@ -1164,7 +1215,7 @@ function pathNodeCount(){let n=0;if(F)for(const e of F.enemies)if(e.hp>0&&e.path
 
 
 // ================= PARTICLES / TEXT =================
-function part(x,y,vx,vy,c,life,g,sz){parts.push({x,y,vx,vy,c,life,max:life,g:g||0,s:sz||1});}
+function part(x,y,vx,vy,c,life,g,sz){if(OPT.reduce&&Math.random()<0.5)return;parts.push({x,y,vx,vy,c,life,max:life,g:g||0,s:sz||1});}
 function sparks(x,y,n,cols,sp){cols=cols||[8,9,10,7];sp=sp||60;for(let i=0;i<n;i++){const a=R()*Math.PI*2,v=sp*(0.3+R());part(x,y,Math.cos(a)*v,Math.sin(a)*v,cols[i%cols.length],0.25+R()*0.35,60);}}
 function smoke(x,y,n){for(let i=0;i<n;i++)part(x+(R()-.5)*8,y+(R()-.5)*8,(R()-.5)*12,-10-R()*16,R()<.5?5:13,0.6+R()*0.6,0,R()<.3?2:1);}
 function steamBurst(x,y,n){for(let i=0;i<n;i++)part(x+(R()-.5)*10,y+(R()-.5)*10,(R()-.5)*20,-12-R()*22,R()<.5?6:7,0.6+R()*0.7,-4,R()<.4?2:1);}
@@ -1180,7 +1231,7 @@ function camFollow(dt){
   const tx=clamp(P.x-W/2,0,WW-W),ty=clamp(P.y-VH/2,0,WH-VH),k=1-Math.pow(0.0004,dt);
   cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
-function dmgScale(){return (1+(G.floor-1)*0.025)*(CUSTOM?0.5+CUSTOM.map.danger/100:1);}   // incoming damage grows with depth
+function dmgScale(){return (1+(G.floor-1)*0.025)*(CUSTOM?0.5+CUSTOM.map.danger/100:1)*(DIFF_DMG[OPT.diff]||1);}   // incoming damage grows with depth
 function enemyTypes(n){
   let t=['clock','drone'];
   if(n>=2)t.push('beetle');
@@ -1931,7 +1982,7 @@ function updatePlayer(dt){
   if(ct===T.STEAM&&G.upg.veil&&p.moving){if(p.invis<=0)addText('VEIL',p.x,p.y-12,6);p.invis=2;p.boost=2;}
   if(ct===T.EXIT&&F.exitOpen){floorClear();return;}
 
-  if(!CON.infFuel)G.fuel-=(G.upg.cryo?0.25:0.5)*(1+G.floor*0.02)*dt;
+  if(!CON.infFuel)G.fuel-=(G.upg.cryo?0.25:0.5)*(1+G.floor*0.02)*(DIFF_DRAIN[OPT.diff]||1)*dt;
   let near=false;
   for(let yy=ccy-1;yy<=ccy+1;yy++)for(let xx=ccx-1;xx<=ccx+1;xx++){if(xx<0||yy<0||xx>=GW||yy>=GH)continue;const t=tAt(xx,yy),i=yy*GW+xx;if(t===T.BRAZ||t===T.CAMP||F.burn[i]>0){if(Math.hypot(xx*16+8-p.x,yy*16+8-p.y)<24)near=true;}}
   p.charging=near&&G.fuel<G.maxFuel;
@@ -2380,7 +2431,7 @@ function lightSources(camX,camY){
   return s;
 }
 function renderWorld(){
-  const shk=OPT.shake?shake:0;
+  const shk=shakeOn()?shake:0;
   const sx=shk>0?Math.round((R()*2-1)*shk):0,sy=shk>0?Math.round((R()*2-1)*shk):0;
   const camX=Math.round(cam.x),camY=Math.round(cam.y);
   const vis=(x,y,mg)=>{mg=mg||20;return x>camX-mg&&x<camX+W+mg&&y>camY-mg&&y<camY+VH+mg;};
@@ -2506,7 +2557,11 @@ function renderWorld(){
     if(e.type==='sapper'&&e.state==='prime'){tele(e.x,e.y-14);circ(e.x,e.y,28,frame%4<2?8:10);}
     if(e.type==='summoner'&&e.charging){const r=9+((frame>>2)%3);circ(e.x,e.y-2+e.bob,r,13);if(frame%4<2)circ(e.x,e.y-2+e.bob,r-3,14);}
     if(e.type==='beetle'&&e.state==='charge'){const k=1-e.t/0.7;circ(e.x,e.y,4+k*18,frame%4<2?10:7);circ(e.x,e.y,22,frame%6<3?10:9);}
-    if(e.boss){if(e.state==='windC'||e.state==='windV'||e.state==='windSpread'){tele(e.x,e.y-22);circ(e.x,e.y,18,frame%4<2?8:10);}
+    if(e.boss){if(e.state==='windC'||e.state==='windV'||e.state==='windSpread'){tele(e.x,e.y-22);circ(e.x,e.y,18,frame%4<2?8:10);
+        const ddx=P.x-e.x,ddy=P.y-e.y,dd=Math.hypot(ddx,ddy)||1,ux=ddx/dd,uy=ddy/dd,blink=(frame>>2)%2?10:8;
+        if(e.state==='windSpread'){const cnt=e.hp<e.maxhp*0.5?7:5,base=Math.atan2(ddy,ddx);for(let k=0;k<cnt;k++){const a=base+(k-(cnt-1)/2)*0.22;for(let d=24;d<=70;d+=6)px(Math.round(e.x+Math.cos(a)*d),Math.round(e.y+Math.sin(a)*d),blink);}}
+        else if(e.state==='windC'){for(let d=22;d<=100;d+=5)px(Math.round(e.x+ux*d),Math.round(e.y+uy*d),blink);circ(e.x+ux*100,e.y+uy*100,3,blink);}
+        else{const k=1-Math.max(0,e.t)/0.55;circ(e.x,e.y,24+k*26,(frame>>2)%2?9:8);}}
       rect(e.x-16,e.y-21,32,4,0);rect(e.x-15,e.y-20,Math.max(0,Math.round(30*e.hp/e.maxhp)),2,e.hp<e.maxhp*0.5?10:8);}
     else{
       if(e.elite){const ey=Math.round(e.y-10);rect(Math.round(e.x)-3,ey,7,3,0);rect(Math.round(e.x)-2,ey+1,5,1,(frame>>3)%2?8:10);px(Math.round(e.x),ey-1,10);}
@@ -2895,12 +2950,30 @@ function saveDecode(code){
 // ================= SETTINGS PANEL + TOUCH CONTROLS =================
 (function(){
   const $=id=>document.getElementById(id),panel=$('setPanel');
-  const sync=()=>{$('setVol').value=Math.round(OPT.vol*100);$('setMusic').value=Math.round(OPT.music*100);$('setSfx').value=Math.round(OPT.sfx*100);$('setShake').checked=OPT.shake;$('setFlash').checked=OPT.flash;$('setMute').textContent=muted?'Unmute (M)':'Mute (M)';};
+  const sync=()=>{$('setVol').value=Math.round(OPT.vol*100);$('setMusic').value=Math.round(OPT.music*100);$('setSfx').value=Math.round(OPT.sfx*100);$('setShake').checked=OPT.shake;$('setFlash').checked=OPT.flash;$('setReduce').checked=OPT.reduce;$('setBig').checked=OPT.big;$('setDiff').value=OPT.diff;keysUI();$('setMute').textContent=muted?'Unmute (M)':'Mute (M)';};
   $('setBtn').addEventListener('click',()=>{panel.style.display=panel.style.display==='block'?'none':'block';sync();});
   $('setClose').addEventListener('click',()=>{panel.style.display='none';});
   for(const [id,k] of [['setVol','vol'],['setMusic','music'],['setSfx','sfx']])$(id).addEventListener('input',e=>{OPT[k]=Math.max(0,Math.min(1,e.target.value/100));applyAudioOpts();saveOpts();});
   $('setShake').addEventListener('change',e=>{OPT.shake=e.target.checked;saveOpts();});
   $('setFlash').addEventListener('change',e=>{OPT.flash=e.target.checked;saveOpts();});
+  $('setReduce').addEventListener('change',e=>{OPT.reduce=e.target.checked;saveOpts();});
+  const bigApply=()=>{try{document.body.classList.toggle('big',OPT.big);}catch(e){}};
+  $('setBig').addEventListener('change',e=>{OPT.big=e.target.checked;saveOpts();bigApply();});bigApply();
+  $('setDiff').addEventListener('change',e=>{if(DIFF_DMG[e.target.value]){OPT.diff=e.target.value;saveOpts();}});
+  function keysUI(){
+    const host=$('setKeys');
+    host.innerHTML=KEYACT.map(a=>'<div class="kRow"><span>'+a[1]+'</span><button type="button" data-act="'+a[0]+'">'+keyName(keyEff(a[0]))+'</button></div>').join('');
+    for(const b of host.querySelectorAll('[data-act]'))b.addEventListener('click',()=>{
+      const act=b.dataset.act,m=$('setKeysMsg');b.textContent='Press a key...';m.textContent='Press the new key. Esc cancels.';m.style.color='#222';
+      rebindHook=e=>{
+        rebindHook=null;
+        if(e.code==='Escape'){m.textContent='Cancelled.';keysUI();return;}
+        const err=keyBindSet(act,e.code);m.textContent=err||'Saved.';m.style.color=err?'#a00':'#060';keysUI();
+      };
+    });
+  }
+  $('setKeysReset').addEventListener('click',()=>{rebindHook=null;keysReset();$('setKeysMsg').textContent='Keys reset.';keysUI();});
+  keysUI();
   $('setMute').addEventListener('click',()=>{initAudio();toggleMute();sync();});
   // ---- touch ----
   const ui=$('touchUI');let mode='auto',seenTouch=false;
@@ -2911,6 +2984,13 @@ function saveDecode(code){
   $('setTouch').addEventListener('change',e=>{mode=e.target.value;try{localStorage.setItem('cindergear_touch_v1',mode);}catch(x){}apply();});
   addEventListener('touchstart',()=>{if(!seenTouch){seenTouch=true;apply();}},{passive:true});
   apply();
+  let tOpt={size:'m',left:false};
+  try{const o=JSON.parse(localStorage.getItem('cindergear_touchopts_v1')||'null');if(o){if(['s','m','l'].includes(o.size))tOpt.size=o.size;tOpt.left=!!o.left;}}catch(e){}
+  const tApply=()=>{ui.className=(tOpt.size==='s'?'ts-s':tOpt.size==='l'?'ts-l':'')+(tOpt.left?' lefty':'');$('setTouchSize').value=tOpt.size;$('setTouchLeft').checked=tOpt.left;};
+  const tSave=()=>{try{localStorage.setItem('cindergear_touchopts_v1',JSON.stringify(tOpt));}catch(e){}};
+  $('setTouchSize').addEventListener('change',e=>{tOpt.size=e.target.value;tSave();tApply();});
+  $('setTouchLeft').addEventListener('change',e=>{tOpt.left=e.target.checked;tSave();tApply();});
+  tApply();
   const press=(code,v)=>{if(v&&!keys[code])pressed[code]=true;keys[code]=v;};
   for(const el of ui.querySelectorAll('[data-key]')){
     const code=el.dataset.key;
@@ -2929,7 +3009,7 @@ function saveDecode(code){
     const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
     let dx=e.clientX-cx,dy=e.clientY-cy;const m=Math.hypot(dx,dy),mx=r.width/2-8;
     if(m>mx){dx*=mx/m;dy*=mx/m;}
-    knob.style.left=(44+dx)+'px';knob.style.top=(44+dy)+'px';setDir(dx,dy);
+    const sc=(r.width||128)/128;knob.style.left=(44+dx/sc)+'px';knob.style.top=(44+dy/sc)+'px';setDir(dx,dy);
   };
   pad.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();pid=e.pointerId;try{pad.setPointerCapture(pid);}catch(x){}move(e);});
   pad.addEventListener('pointermove',e=>{if(e.pointerId===pid)move(e);});
@@ -3056,6 +3136,7 @@ function labDraw(){
     if(lab.reach&&v&&t!==T.WALL&&t!==T.VWALL&&!v.reach.brk[i]){c.fillStyle='rgba(255,0,0,.45)';c.fillRect(x*ps,y*ps,ps,ps);}
   }
   if(z>=2){c.strokeStyle='rgba(255,255,255,.07)';c.beginPath();for(let k=0;k<=vis;k++){c.moveTo(k*ps+.5,0);c.lineTo(k*ps+.5,500);c.moveTo(0,k*ps+.5);c.lineTo(500,k*ps+.5);}c.stroke();}
+  if(lab.drag&&lab.drag.shape){const d=lab.drag,ax=Math.min(d.x0,d.x1),bx=Math.max(d.x0,d.x1),ay=Math.min(d.y0,d.y1),by=Math.max(d.y0,d.y1);c.strokeStyle='#fff';c.lineWidth=2;c.strokeRect((ax-lab.vx)*ps,(ay-lab.vy)*ps,(bx-ax+1)*ps,(by-ay+1)*ps);}
   const sx=(tx)=>(tx-lab.vx)*ps,inV=(tx,ty)=>tx>=lab.vx&&ty>=lab.vy&&tx<lab.vx+vis&&ty<lab.vy+vis;
   for(const it of f.items)if(it.type==='gem'){const tx=it.x/16,ty=it.y/16;if(inV(tx|0,ty|0)){c.fillStyle='#FFEC27';c.fillRect(sx(tx)-1,sx(ty)-1,Math.max(2,z*1.5),Math.max(2,z*1.5));}}
   for(const o of f.enemies){const tx=o.x/16,ty=o.y/16;if(!inV(tx|0,ty|0))continue;
@@ -3086,6 +3167,30 @@ function labTileAt(ev){
 }
 function labPush(){lab.undo.push(JSON.stringify(labEdArr()));if(lab.undo.length>40)lab.undo.shift();}
 function labUndo(){const s=lab.undo.pop();if(!s){labMsg('Nothing to undo.',true);return;}lab.E=labEdFrom(sanitizeMap({edits:JSON.parse(s)}).edits);labDirty();labRegen();}
+function labSetTile(c,t){
+  if(c===lab.f.exitIdx||c===lab.f.spawn.y*GW+lab.f.spawn.x)return;
+  const E=lab.E;
+  if(lab.base.map[c]===t)E.t.delete(c);
+  else if(E.t.has(c)||E.t.size<MAP_MAX.t)E.t.set(c,t);
+  else lab.full=true;
+}
+function labShape(x0,y0,x1,y1,hollow){
+  const ax=Math.max(1,Math.min(x0,x1)),bx=Math.min(GW-2,Math.max(x0,x1)),ay=Math.max(1,Math.min(y0,y1)),by=Math.min(GH-2,Math.max(y0,y1));
+  lab.full=false;
+  for(let y=ay;y<=by;y++)for(let x=ax;x<=bx;x++){if(hollow&&x!==ax&&x!==bx&&y!==ay&&y!==by)continue;labSetTile(y*GW+x,lab.tile);}
+  if(lab.full)labMsg('Edit limit reached ('+MAP_MAX.t+' tiles). Some tiles were not changed.',true);
+}
+function labFill(tx,ty){
+  const f=lab.f,start=ty*GW+tx,from=f.map[start];
+  if(from===lab.tile||from===T.EXIT)return;
+  const seen=new Set([start]),q=[start];let n=0;lab.full=false;
+  while(q.length&&n<4000){
+    const c=q.pop();n++;labSetTile(c,lab.tile);
+    const x=c%GW,y=(c/GW)|0;
+    for(const [dx,dy] of DIR4){const nx=x+dx,ny=y+dy;if(nx<1||ny<1||nx>GW-2||ny>GH-2)continue;const j=ny*GW+nx;if(!seen.has(j)&&f.map[j]===from){seen.add(j);q.push(j);}}
+  }
+  if(q.length)labMsg('Fill stopped after 4000 tiles.',true);else if(lab.full)labMsg('Edit limit reached.',true);
+}
 function labApply(tx,ty){
   const E=lab.E,c0=ty*GW+tx,inner=(x,y)=>x>=1&&y>=1&&x<=GW-2&&y<=GH-2;
   if(!inner(tx,ty))return;
@@ -3095,8 +3200,7 @@ function labApply(tx,ty){
     for(let dy=0;dy<b;dy++)for(let dx=0;dx<b;dx++){
       const x=tx-o+dx,y=ty-o+dy;if(!inner(x,y))continue;const c=y*GW+x;
       if(tool==='paint'){
-        if(c===lab.f.exitIdx||c===lab.f.spawn.y*GW+lab.f.spawn.x)continue;
-        if(lab.base.map[c]===lab.tile)E.t.delete(c);else if(E.t.has(c)||E.t.size<MAP_MAX.t)E.t.set(c,lab.tile);
+        labSetTile(c,lab.tile);
       }else{
         E.t.delete(c);E.g.delete(c);E.b.delete(c);if(E.r===c)E.r=-1;
         if(E.e.has(c))E.e.delete(c);
@@ -3118,7 +3222,9 @@ function labPointer(ev,phase){
   if(!lab.f)return;
   const t=labTileAt(ev);
   if(phase==='down'){
-    if(ev.button===2||ev.shiftKey||ev.button===1){lab.drag={pan:1,x:ev.clientX,y:ev.clientY,vx:lab.vx,vy:lab.vy};}
+    if(lab.panMode||ev.button===2||ev.shiftKey||ev.button===1){lab.drag={pan:1,x:ev.clientX,y:ev.clientY,vx:lab.vx,vy:lab.vy};}
+    else if(lab.tool==='rect'||lab.tool==='hollow'){labPush();lab.drag={shape:1,x0:t.x,y0:t.y,x1:t.x,y1:t.y};labDraw();}
+    else if(lab.tool==='fill'){labPush();lab.drag={pan:0};labFill(t.x,t.y);labDirty();labQueue();}
     else{labPush();lab.drag={pan:0};labApply(t.x,t.y);labDirty();labQueue();}
     try{ev.target.setPointerCapture(ev.pointerId);}catch(e){}
     ev.preventDefault();return;
@@ -3128,9 +3234,13 @@ function labPointer(ev,phase){
   if(phase==='move'&&lab.drag){
     if(lab.drag.pan){const r=document.getElementById('labCv').getBoundingClientRect(),ps=5*lab.zoom*((r.width||500)/500);
       lab.vx=lab.drag.vx-Math.round((ev.clientX-lab.drag.x)/ps);lab.vy=lab.drag.vy-Math.round((ev.clientY-lab.drag.y)/ps);labDraw();}
+    else if(lab.drag.shape){lab.drag.x1=t.x;lab.drag.y1=t.y;labDraw();}
     else if(lab.tool==='paint'||lab.tool==='erase'){labApply(t.x,t.y);labQueue();}
   }
-  if(phase==='up')lab.drag=null;
+  if(phase==='up'){
+    const d=lab.drag;lab.drag=null;
+    if(d&&d.shape){labShape(d.x0,d.y0,t.x,t.y,lab.tool==='hollow');labDirty();labQueue();}
+  }
 }
 function labPick(k){
   const c=k[0];
@@ -3219,8 +3329,8 @@ function labAddMaps(list){
   '<div class="adv">'+sl('rooms','Rooms')+sl('water','Water')+sl('clutter','Clutter')+sl('enemies','Enemy density')+sl('danger','Danger')+
   '<label>Boss arena (floors 5, 10, 15 ...) <input type="checkbox" id="labBoss"></label><label>Shrines <input type="checkbox" id="labShr"></label>'+
   '<div>Missions (kill is always on):</div><div>'+MAP_MS.map(m=>'<label style="display:inline-flex;margin-right:8px;gap:3px"><input type="checkbox" id="labMs_'+m+'">'+msL[m]+'</label>').join('')+'</div></div>'+
-  '<hr><div><b>Hand editing</b></div><div class="simp"><div style="margin-top:4px">Click an item, then click or drag on the map. Right-drag moves the view.</div><div style="margin:4px 0 2px"><b>Blocks</b></div><div class="pal" id="labPalB"></div><div><b>Enemies</b></div><div class="pal" id="labPalE"></div><div><b>Objects</b></div><div class="pal" id="labPalO"></div></div><div class="adv">'+
-  [['paint','Paint'],['erase','Erase'],['spawn','Spawn'],['exit','Exit'],['enemy','Enemy'],['gem','Gem'],['beacon','Beacon'],['ritual','Ritual']].map(a=>'<button type="button" data-tool="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>'+
+  '<hr><div><b>Hand editing</b></div><div class="simp"><div style="margin-top:4px">Click an item, then click or drag on the map. Right-drag moves the view.</div><div style="margin:4px 0 2px"><b>Blocks</b></div><div class="pal" id="labPalB"></div><div><b>Shapes (use the selected block)</b></div><div class="pal" id="labPalS"></div><div><b>Enemies</b></div><div class="pal" id="labPalE"></div><div><b>Objects</b></div><div class="pal" id="labPalO"></div></div><div class="adv">'+
+  [['paint','Paint'],['rect','Rectangle'],['hollow','Outline'],['fill','Fill'],['erase','Erase'],['spawn','Spawn'],['exit','Exit'],['enemy','Enemy'],['gem','Gem'],['beacon','Beacon'],['ritual','Ritual']].map(a=>'<button type="button" data-tool="'+a[0]+'">'+a[1]+'</button>').join('')+'</div>'+
   '<div class="adv"><label>Tile <select id="labTile">'+tileOpts+'</select></label></div><label>Brush size <select id="labBrush"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option></select></label>'+
   '<div class="adv"><label>Enemy <span><select id="labEn">'+enOpts+'</select></span></label></div><label style="justify-content:flex-start"><input type="checkbox" id="labElite">Placed enemies are elite</label>'+
   '<div><button id="labUndoB" type="button">Undo</button><button id="labClr" type="button">Clear all edits</button></div>'+
@@ -3228,7 +3338,7 @@ function labAddMaps(list){
   '</div><div class="labR"><canvas id="labCv" width="500" height="500"></canvas>'+
   '<div id="labHover" style="margin:3px 0;color:#555">&nbsp;</div>'+
   '<div><label style="display:inline-flex;gap:4px">Zoom <select id="labZoom"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select></label> '+
-  '<button type="button" data-pan="-1,0">&larr;</button><button type="button" data-pan="0,-1">&uarr;</button><button type="button" data-pan="0,1">&darr;</button><button type="button" data-pan="1,0">&rarr;</button> '+
+  '<button type="button" id="labPanT" title="On touch screens, turn this on to drag the view">Drag to pan: off</button><button type="button" data-pan="-1,0">&larr;</button><button type="button" data-pan="0,-1">&uarr;</button><button type="button" data-pan="0,1">&darr;</button><button type="button" data-pan="1,0">&rarr;</button> '+
   '<label style="display:inline-flex;gap:4px">Unreachable in red <input type="checkbox" id="labReach"></label></div>'+
   '<div id="labInfo" class="labInfo"></div></div></div><hr>'+
   '<div><button id="labPlay" type="button"><b>Play-test</b></button><button id="labSaveB2" type="button">Save map</button><span class="adv"><button id="labCode" type="button">Share code</button><button id="labImpCode" type="button">Import code</button><button id="labFileB" type="button">Download maps (.cindergear)</button><button id="labLoadB" type="button">Import file</button><input type="file" id="labIn" accept=".cindergear,.json,application/json" style="display:none"></span></div>'+
@@ -3238,6 +3348,7 @@ function labAddMaps(list){
   const pal=(host,items)=>{const h=$(host);h.innerHTML=items.map((a,i)=>'<button type="button" data-p="'+a[0]+'" title="'+a[1]+'"><span class="sw" style="background:'+a[2]+'"></span>'+a[1]+'</button>').join('');
     for(const b of h.querySelectorAll('[data-p]'))b.addEventListener('click',()=>labPick(b.dataset.p));};
   pal('labPalB',[['t'+T.FLOOR,'Floor',LAB_TC[T.FLOOR]],['t'+T.WALL,'Wall',LAB_TC[T.WALL]],['t'+T.WATER,'Water',LAB_TC[T.WATER]],['t'+T.CRATE,'Crate',LAB_TC[T.CRATE]],['t'+T.BARREL,'Oil barrel',LAB_TC[T.BARREL]],['t'+T.VINE,'Vines',LAB_TC[T.VINE]],['t'+T.ICE,'Ice',LAB_TC[T.ICE]],['t'+T.BRAZ,'Brazier',LAB_TC[T.BRAZ]],['t'+T.GRATE,'Iron grate',LAB_TC[T.GRATE]],['t'+T.CAMP,'Campfire',LAB_TC[T.CAMP]],['x','Eraser','#fff']]);
+  pal('labPalS',[['paint','Brush','#c2c3c7'],['rect','Filled rectangle','#83769C'],['hollow','Rectangle outline','#5F574F'],['fill','Fill bucket','#29ADFF']]);
   pal('labPalE',LAB_ENEMIES.map((n,i)=>['e'+i,n,LAB_EC[n]]));
   pal('labPalO',[['spawn','Player start','#00E436'],['exit','Exit','#FFEC27'],['gem','Gem','#FFEC27'],['beacon','Beacon','#00ffff'],['ritual','Ritual circle','#FF77A8']]);
   btn.addEventListener('click',()=>{if(panel.style.display==='block')labClose();else labOpen();});
@@ -3274,11 +3385,12 @@ function labAddMaps(list){
   $('labUndoB').addEventListener('click',labUndo);
   $('labClr').addEventListener('click',()=>{if(!labEdCount())return;labPush();lab.E=labEdEmpty();labDirty();labRegen();});
   $('labZoom').addEventListener('change',e=>{const old=lab.zoom,z=+e.target.value;lab.vx+=(100/old-100/z)/2|0;lab.vy+=(100/old-100/z)/2|0;lab.zoom=z;labDraw();});
+  $('labPanT').addEventListener('click',()=>{lab.panMode=!lab.panMode;$('labPanT').textContent='Drag to pan: '+(lab.panMode?'on':'off');$('labPanT').className=lab.panMode?'on':'';});
   $('labReach').addEventListener('change',e=>{lab.reach=e.target.checked;labDraw();});
   for(const b of panel.querySelectorAll('[data-pan]'))b.addEventListener('click',()=>{const [dx,dy]=b.dataset.pan.split(',').map(Number),st=Math.max(5,50/lab.zoom|0);lab.vx+=dx*st;lab.vy+=dy*st;labDraw();});
   const c=$('labCv');
   c.addEventListener('pointerdown',e=>labPointer(e,'down'));c.addEventListener('pointermove',e=>labPointer(e,'move'));
-  c.addEventListener('pointerup',e=>labPointer(e,'up'));c.addEventListener('pointerleave',e=>{lab.drag=null;});
+  c.addEventListener('pointerup',e=>labPointer(e,'up'));c.addEventListener('pointerleave',e=>{if(lab.drag&&lab.drag.shape){lab.drag=null;labDraw();}else lab.drag=null;});
   c.addEventListener('contextmenu',e=>e.preventDefault());
   $('labPlay').addEventListener('click',labPlay);
   $('labCode').addEventListener('click',()=>{try{const t=labMapCode();$('labText').value=t;$('labText').select();labMsg('Code made ('+Math.ceil(t.length/1024)+' KB). Copy it and send it to a friend.');}catch(e){labMsg('Could not make a code.',true);}});
@@ -3334,6 +3446,10 @@ let dbgPinned=[],dbgOpen=false,dbgLive=[];const dbgOpenG={};
 try{const r=JSON.parse(localStorage.getItem(DBG_PIN_KEY)||'[]');if(Array.isArray(r))dbgPinned=r.filter(x=>typeof x==='string');}catch(e){}
 const dbgVals={jump:'10'};
 function dbgSavePins(){try{localStorage.setItem(DBG_PIN_KEY,JSON.stringify(dbgPinned));}catch(e){}}
+addEventListener('keydown',e=>{
+  if(e.code!=='Escape'||rebindHook||e.defaultPrevented)return;
+  for(const id of ['setPanel','savePanel','labPanel']){const p=document.getElementById(id);if(p&&p.style.display==='block'&&p.contains&&p.contains(e.target)){p.style.display='none';e.preventDefault();return;}}
+});
 function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel,#setBtn,#setPanel,#labBtn,#labBtn2,#labPanel,#touchUI'));}
 function dbgFocused(el){return dbgInside(el);}
 function dbgPlaying(){return !!(G&&F&&P&&state==='play');}
