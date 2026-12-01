@@ -54,6 +54,14 @@ body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBt
 #labPanel textarea{width:100%;height:56px;margin:4px 0;user-select:text;-webkit-user-select:text;font-family:monospace;font-size:11px}
 #labPanel .labInfo{max-height:170px;overflow:auto;margin-top:4px;padding:4px;background:#fff;border:1px solid #bbb;line-height:1.35}
 #labPanel .bad{color:#a00}#labPanel .warn{color:#8a5a00}#labPanel .good{color:#060}
+#buildBar{position:fixed;left:0;top:0;bottom:44px;width:196px;z-index:19;display:none;overflow:auto;padding:6px;background:rgba(244,244,244,.97);border-right:1px solid #666;font:12px Arial,Helvetica,sans-serif;color:#222}
+#buildBar *{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;box-sizing:border-box}
+#buildBar button{background:#e8e8e8;border:1px solid #999;padding:2px 6px;cursor:pointer;margin:1px 3px 1px 0}
+#buildBar button.on{background:#ffd27a;border-color:#a60}
+#buildBar button:focus-visible{outline:3px solid #0057d9;outline-offset:1px}
+#buildBar .pal{display:flex;flex-wrap:wrap;gap:2px;margin:2px 0 6px}
+#buildBar .pal button{display:inline-flex;align-items:center;gap:4px;margin:0}
+#buildBar .sw{display:inline-block;width:12px;height:12px;border:1px solid #444}
 #labPanel.simple .adv{display:none}
 #labPanel:not(.simple) .simp{display:none}
 #labPanel .pal{display:flex;flex-wrap:wrap;gap:2px;margin:2px 0 6px}
@@ -92,6 +100,7 @@ body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBt
 <button id="labBtn" type="button">Map Lab</button>
 <button id="labBtn2" type="button">SIMPLIFIED MAP EDITOR</button>
 <div id="labPanel" role="dialog" aria-label="Map Lab"></div>
+<div id="buildBar" role="toolbar" aria-label="Build mode tools"></div>
 <div id="setPanel" role="dialog" aria-label="Settings"><b>Settings</b>
 <label>Master volume <input id="setVol" type="range" min="0" max="100"></label>
 <label>Music <input id="setMusic" type="range" min="0" max="100"></label>
@@ -145,7 +154,7 @@ let R=Math.random;const ri=(a,b)=>a+Math.floor(R()*(b-a+1)); // R is swapped for
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const pad2=n=>(n<10?'0':'')+n;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const VER='V6.0';
+const VER='V6.6';
 function fmtTime(s){s=Math.max(0,s||0);const m=Math.floor(s/60),r=s-m*60;return pad2(m)+':'+pad2(Math.floor(r))+'.'+Math.floor((r%1)*10);}
 // ---- run seed (deterministic floor generation) ----
 function randSeed(){return 1+Math.floor(Math.random()*999999);}
@@ -1766,7 +1775,18 @@ function updateShop(){
   if(hit('KeyW','ArrowUp')){S.sel=(S.sel+n-1)%n;sfx('blip');}
   if(hit('KeyS','ArrowDown')){S.sel=(S.sel+1)%n;sfx('blip');}
   if(hit('KeyR'))shopReroll();
-  if(hit('Enter','NumpadEnter','KeyJ','KeyZ','Space')){
+  // mouse: hovering selects a row, a click on it buys / rerolls / descends
+  let clicked=false;
+  if(mouse.inBounds){
+    const moved=mouse.x!==S.mx||mouse.y!==S.my;S.mx=mouse.x;S.my=mouse.y;
+    let h=-1;
+    if(mouse.x>=16&&mouse.x<240){
+      for(let k=0;k<nO;k++){const y=64+k*36;if(mouse.y>=y&&mouse.y<y+33)h=k;}
+      if(mouse.y>=172&&mouse.y<185)h=nO;else if(mouse.y>=188&&mouse.y<201)h=nO+1;
+    }
+    if(h>=0){if(moved&&S.sel!==h){S.sel=h;sfx('blip');}if(mouse.lHit){S.sel=h;clicked=true;}}
+  }
+  if(clicked||hit('Enter','NumpadEnter','KeyJ','KeyZ','Space')){
     if(S.sel===nO+1){proceedAfterShop();}
     else if(S.sel===nO){shopReroll();}
     else{const o=S.offers[S.sel];if(o.sold){sfx('deny');S.msg='ALREADY BOUGHT';S.msgT=1.2;}
@@ -1798,7 +1818,7 @@ function renderShop(){
   drawTextC('DESCEND TO FLOOR '+pad2(G.floor+1),dy+4,ds?10:6);
   if(ds&&frame%30<20)drawText('>',8,dy+4,10);
   if(S.msgT>0)drawTextC(S.msg,208,S.msg.includes('NOT')||S.msg.includes('ALREADY')?8:11);
-  else drawTextC('W/S SELECT   ENTER BUY',208,13);
+  else drawTextC('CLICK OR ENTER TO BUY',208,13);
 }
 
 function applyUpg(id){
@@ -2307,6 +2327,7 @@ function update(dt){
     return;
   }
 
+  if(state==='build'){updateBuild(dt);return;}
   if(state==='play'&&!CON.open){if(hit('KeyN'))showMap=!showMap;if(hit('KeyT'))showMissions=!showMissions;}
   if(hit('KeyL')){
     loreOpen=!loreOpen;
@@ -2335,7 +2356,9 @@ function update(dt){
     if(mouse.lHit&&mouse.y>=116&&mouse.y<=128){
       cycleCheckpoint(1);
     }
-    if(hit('Enter','NumpadEnter')||(mouse.lHit&&mouse.y>185)){
+    const onBuilder=mouse.inBounds&&mouse.x>=TBTN.x&&mouse.x<TBTN.x+TBTN.w&&mouse.y>=TBTN.y&&mouse.y<TBTN.y+TBTN.h;
+    if(hit('KeyB')||(mouse.lHit&&onBuilder)){sfx('unlock');buildStart();}
+    else if(hit('Enter','NumpadEnter')||(mouse.lHit&&mouse.y>185)){
       const cur=getPreviewFlame();
       if(!SAVE.unlocked.includes(cur.id)){
         if(SAVE.bank>=cur.cost){
@@ -2498,7 +2521,7 @@ function renderWorld(){
   }
   // lighting is screen-space: undo the camera translate for it
   ctx.save();ctx.translate(camX,camY);
-  applyLight(lightSources(camX,camY),G.floor<=2?2:3,VH);
+  if(state!=='build')applyLight(lightSources(camX,camY),G.floor<=2?2:3,VH);
   ctx.restore();
   for(const a of F.arcs){const x=(a.i%GW)*16,y=((a.i/GW)|0)*16;if(!vis(x,y,20))continue;let lx=x,ly=y+4+R()*8;for(let k=1;k<=4;k++){const nx=x+k*4,ny=y+2+R()*12;line(lx,ly,nx,ny,k%2?10:7);lx=nx;ly=ny;}}
   for(const p of parts){if(!vis(p.x,p.y,4))continue;ctx.fillStyle=PAL[p.c];ctx.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s);}
@@ -2722,6 +2745,8 @@ function renderLoreOverlay(){
 }
 
 const TFV=Array.from({length:16*14},()=>ri(0,2));
+const CURSOR_MENU=['k........','kk.......','kyk......','kyyk.....','kyyyk....','kyyyyk...','kyyyyyk..','kyyyyyyk.','kyyyoookk','kyokyk...','kk.kyyk..','k..kyyk..','....kk...'];
+const TBTN={x:72,y:186,w:112,h:12};
 function renderTitle(){
   const af=Math.floor(time*6)%2;
   for(let y=0;y<14;y++)for(let x=0;x<16;x++){const wall=y===0||y===13||x===0||x===15;blit(wall?SP.wall:SP.floor[TFV[y*16+x]],x*16,y*16);if(y===0&&(x===2||x===6||x===9||x===13))blit(SP.torch[(af+x)%2],x*16,0);}
@@ -2749,6 +2774,9 @@ function renderTitle(){
   drawTextC('SEED: '+RUN_SEED+(seedLocked?' LOCKED':'')+'  [R] NEW',169,13);
   drawTextC('REACH FLOOR 50. CLAIM THE SOLAR CROWN.',179,14);
   drawTextS(VER+' / 50-FLOOR',4,4,13,0);
+  {const hov=mouse.inBounds&&mouse.x>=TBTN.x&&mouse.x<TBTN.x+TBTN.w&&mouse.y>=TBTN.y&&mouse.y<TBTN.y+TBTN.h,c=hov?10:5;
+   rect(TBTN.x,TBTN.y,TBTN.w,TBTN.h,hov?1:0);rect(TBTN.x,TBTN.y,TBTN.w,1,c);rect(TBTN.x,TBTN.y+TBTN.h-1,TBTN.w,1,c);rect(TBTN.x,TBTN.y,1,TBTN.h,c);rect(TBTN.x+TBTN.w-1,TBTN.y,1,TBTN.h,c);
+   const lbl='MAP BUILDER [B]';drawText(lbl,TBTN.x+Math.round((TBTN.w-textW(lbl))/2),TBTN.y+3,hov?10:11);}
   const prompt=owned?'[PRESS ENTER TO IGNITE]':(SAVE.bank>=curFl.cost?'[PRESS ENTER TO UNLOCK]':'[LOCKED - EARN SHARDS]');
   if(Math.floor(time*2.5)%2===0)drawTextC(prompt,203,owned?10:(SAVE.bank>=curFl.cost?11:8));
   drawTextC('A/D: FLAME CORE   W/S: CHECKPOINT',214,5);
@@ -2851,6 +2879,7 @@ function render(){
   else if(state==='cutscene')renderCutscene();
   else if(state==='title')renderTitle();
   else if(state==='shop')renderShop();
+  else if(state==='build'){renderWorld();renderBuildOverlay();}
   else{
     renderWorld();renderMinimap();renderMissions();renderHUD();
     if(state==='clear'){const w=164,x=(W-w)/2;rect(x,94,w,38,0);rect(x,94,w,1,10);rect(x,131,w,1,10);
@@ -2862,7 +2891,12 @@ function render(){
   if(paused&&state==='play')renderPause();
   if(loreOpen)renderLoreOverlay();
   if(CON.open)renderConsoleOverlay();
-  if(mouse.inBounds){
+  if(mouse.inBounds&&((state!=='play'&&state!=='build')||paused||loreOpen||shrineMenu||CON.open)){
+    // menu cursor: a little flame arrow, brighter when it is over something clickable
+    const mx=Math.round(mouse.x),my=Math.round(mouse.y),fl=(frame>>3)%2;
+    for(let j=0;j<CURSOR_MENU.length;j++){const row=CURSOR_MENU[j];for(let i=0;i<row.length;i++){const ch=row[i];if(ch==='.')continue;px(mx+i,my+j,ch==='k'?0:ch==='y'?10:ch==='o'?(fl?9:8):7);}}
+  }
+  else if(mouse.inBounds){
     const mx=Math.round(mouse.x),my=Math.round(mouse.y);
     const cc=CON.clickBoom?8:10;
     px(mx-3,my,cc);px(mx-2,my,cc);px(mx+2,my,cc);px(mx+3,my,cc);
@@ -3088,7 +3122,7 @@ function labValidate(f,p){
   return{errors,warns,st,reach:r};
 }
 
-function labMsg(t,bad){const m=document.getElementById('labMsg');if(!m)return;m.textContent=t;m.style.color=bad?'#a00':'#060';}
+function labMsg(t,bad){BM.msg=t;BM.msgT=4;BM.bad=!!bad;const m=document.getElementById('labMsg');if(!m)return;m.textContent=t;m.style.color=bad?'#a00':'#060';}
 function labFresh(){const m=sanitizeMap({name:'NEW MAP',seed:1+Math.floor(Math.random()*2147483000),floor:1});return m;}
 function labLoad(m,idx){lab.cur=sanitizeMap(m)||labFresh();lab.E=labEdFrom(lab.cur.edits);lab.idx=idx;lab.dirty=false;lab.undo=[];lab.baseKey='';lab.vx=0;lab.vy=0;lab.zoom=lab.simple?2:1;labSync();labRegen();if(lab.simple){lab.vx=Math.max(0,lab.f.spawn.x-25);lab.vy=Math.max(0,lab.f.spawn.y-25);const z=document.getElementById('labZoom');if(z)z.value='2';labDraw();}}
 function labDirty(){lab.dirty=true;const d=document.getElementById('labDirty');if(d)d.textContent='(unsaved changes)';}
@@ -3252,8 +3286,8 @@ function labPick(k){
 }
 function labSetSimple(on,fresh){
   lab.simple=!!on;const p=document.getElementById('labPanel');p.className=on?'simple':'';
-  document.getElementById('labMode').textContent=on?'Advanced editor':'Simplified map editor';
-  document.getElementById('labTitle').textContent=on?'Simplified map editor':'Map Lab';
+  document.getElementById('labMode').textContent=on?'Advanced panel':'Simple panel';
+  document.getElementById('labTitle').textContent=on?'Map Lab (simple panel)':'Map Lab';
   if(on){
     lab.zoom=2;const z=document.getElementById('labZoom');if(z)z.value='2';lab.brush=1;const b=document.getElementById('labBrush');if(b)b.value='1';
     if(fresh&&!SAVE.maps.length&&!lab.dirty&&!labEdCount())labLoad(lab.cur||labFresh(),lab.idx);
@@ -3271,22 +3305,29 @@ function labOpen(){
 }
 function labClose(){document.getElementById('labPanel').style.display='none';}
 function labRestore(){
+  BM.on=false;buildBar(false);
   if(!CUSTOM)return;
   try{SAVE=JSON.parse(CUSTOM.snap);}catch(e){}
   selectedCheckpoint=CUSTOM.cp;CUSTOM=null;paused=false;state='title';clearInputEdge();
   if(!SAVE.unlocked.includes(SAVE.selected))SAVE.selected='amber';
   previewFlameId=SAVE.selected;
 }
-function labReturn(){labRestore();labOpen();}
+function labReturn(){labRestore();if(lab.fromBuild)buildStart();else labOpen();}
 function labPlay(){
   labRegen();
   if(lab.v.errors.length){labMsg('Fix the errors first: '+lab.v.errors[0],true);return;}
   if(!CUSTOM&&G&&(state==='play'||state==='clear'||state==='shop')&&typeof confirm==='function'&&!confirm('A play-test ends your current run (your saved progress is not touched). Continue?'))return;
   const snap=CUSTOM?CUSTOM.snap:JSON.stringify(SAVE),cp=CUSTOM?CUSTOM.cp:selectedCheckpoint;
   CUSTOM={map:lab.p,snap,cp};
+  BM.on=false;buildBar(false);
   labClose();newRun(true,lab.p.floor);
 }
-function labPersist(){saveGame();labSlots();}
+function labPersist(){
+  if(CUSTOM){ // a play-test or the builder is running: write the maps into the saved snapshot, never the run's progress
+    try{const o=JSON.parse(CUSTOM.snap);o.maps=SAVE.maps;CUSTOM.snap=JSON.stringify(o);localStorage.setItem('cindergear_save_v50',CUSTOM.snap);}catch(e){}
+  }else saveGame();
+  labSlots();
+}
 function labSave(){
   const p=labParams();
   if(lab.idx<0){if(SAVE.maps.length>=30){labMsg('All 30 slots are full. Delete one first.',true);return;}SAVE.maps.push(p);lab.idx=SAVE.maps.length-1;}
@@ -3319,7 +3360,7 @@ function labAddMaps(list){
   const tileOpts=PAINT_TILES.map(t=>'<option value="'+t+'">'+LAB_TN[t]+'</option>').join('');
   const enOpts=LAB_ENEMIES.map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('');
   const msL={gem:'Gems',relay:'Beacons',barrel:'Barrels',burn:'Burn',ritual:'Ritual',elite:'Elites'};
-  panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px" id="labTitle">Map Lab</b><span id="labDirty"></span><span><button id="labMode" type="button">Simplified map editor</button><button id="labClose" type="button">Close</button></span></div>'+
+  panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px" id="labTitle">Map Lab</b><span id="labDirty"></span><span><button id="labBuild" type="button"><b>Build in the world</b></button><button id="labMode" type="button">Simple panel</button><button id="labClose" type="button">Close</button></span></div>'+
   '<div class="labCols"><div class="labL">'+
   '<label>Slot <select id="labSlot" style="width:190px"></select></label>'+
   '<div><button id="labNew" type="button">New</button><button id="labSaveB" type="button">Save</button><button id="labDup" type="button">Duplicate</button><button id="labDel" type="button">Delete</button></div>'+
@@ -3352,7 +3393,8 @@ function labAddMaps(list){
   pal('labPalE',LAB_ENEMIES.map((n,i)=>['e'+i,n,LAB_EC[n]]));
   pal('labPalO',[['spawn','Player start','#00E436'],['exit','Exit','#FFEC27'],['gem','Gem','#FFEC27'],['beacon','Beacon','#00ffff'],['ritual','Ritual circle','#FF77A8']]);
   btn.addEventListener('click',()=>{if(panel.style.display==='block')labClose();else labOpen();});
-  $('labBtn2').addEventListener('click',()=>{labOpen();labSetSimple(true,true);});
+  $('labBtn2').addEventListener('click',()=>buildStart());
+  $('labBuild').addEventListener('click',()=>buildStart());
   $('labMode').addEventListener('click',()=>labSetSimple(!lab.simple));
   $('labSaveB2').addEventListener('click',labSave);
   $('labClose').addEventListener('click',labClose);
@@ -3413,6 +3455,140 @@ function labAddMaps(list){
   });
 })();
 
+// ================= BUILD MODE (walk the real map as a ghost, no monsters, and edit it in place) =================
+const BM={on:false,dirty:false,overview:false,markers:true,stroke:false,lastKey:'',shape:null,tx:0,ty:0,msg:'',msgT:0,bad:false,ov:null,ovDirty:true,ovRgb:null};
+function buildBar(show){const b=document.getElementById('buildBar');if(b)b.style.display=show?'block':'none';}
+function buildStart(){
+  if(!lab.cur)labLoad(SAVE.maps[0]||null,SAVE.maps[0]?0:-1);
+  if(!CUSTOM&&G&&(state==='play'||state==='clear'||state==='shop')&&typeof confirm==='function'&&!confirm('The builder ends your current run (your saved progress is not touched). Continue?'))return;
+  labClose();labRegen();
+  const snap=CUSTOM?CUSTOM.snap:JSON.stringify(SAVE),cp=CUSTOM?CUSTOM.cp:selectedCheckpoint;
+  CUSTOM={map:lab.p,snap,cp,build:true};
+  newRun(true,lab.p.floor);
+  state='build';BM.on=true;BM.overview=false;BM.stroke=false;BM.shape=null;lab.fromBuild=true;
+  buildSync(true);buildBar(true);buildPaletteSync();
+  BM.msg='Click to place, right-click to erase';BM.msgT=4;BM.bad=false;
+}
+function buildSync(first){
+  const f=lab.f;
+  F=Object.assign({},f,{enemies:[],projs:[],seen:new Uint8Array(N).fill(1)});
+  if(first){P.x=f.spawn.x*16+8;P.y=f.spawn.y*16+8;P.dead=false;P.inv=0;camSnap();}
+  mmInit();BM.ovDirty=true;
+}
+function buildExit(){lab.fromBuild=false;labReturn();}
+function buildPaletteSync(){const e=document.getElementById('bbElite'),b=document.getElementById('bbBrush');if(e)e.checked=!!lab.elite;if(b)b.value=String(lab.brush);labTools();}
+function buildMouse(){
+  const over=mouse.inBounds&&mouse.y>=HUD&&!BM.overview;
+  const tx=Math.floor((mouse.x+cam.x)/16),ty=Math.floor((mouse.y-HUD+cam.y)/16);BM.tx=tx;BM.ty=ty;
+  const tool=lab.tool,isShape=tool==='rect'||tool==='hollow';
+  if(isShape){
+    if(over&&mouse.lHit){BM.shape={x0:tx,y0:ty,x1:tx,y1:ty};labPush();}
+    if(BM.shape&&mouse.lDown){BM.shape.x1=tx;BM.shape.y1=ty;}
+    if(BM.shape&&!mouse.lDown){const s=BM.shape;BM.shape=null;labShape(s.x0,s.y0,s.x1,s.y1,tool==='hollow');BM.dirty=true;labDirty();sfx('blip');}
+  }else if(tool==='fill'){
+    if(over&&mouse.lHit){labPush();labFill(tx,ty);BM.dirty=true;labDirty();sfx('blip');}
+  }
+  const brushy=tool==='paint'||tool==='erase';
+  const want=over&&((!isShape&&tool!=='fill'&&((brushy&&mouse.lDown)||(!brushy&&mouse.lHit)))||mouse.rDown);
+  if(want&&tx>=1&&ty>=1&&tx<=GW-2&&ty<=GH-2){
+    const erase=!!mouse.rDown,key=tx+','+ty+','+(erase?'e':tool);
+    if(BM.lastKey!==key){
+      if(!BM.stroke){labPush();BM.stroke=true;sfx('blip');}
+      const t0=lab.tool;if(erase)lab.tool='erase';
+      labApply(tx,ty);lab.tool=t0;BM.lastKey=key;BM.dirty=true;labDirty();
+    }
+  }
+  if(!mouse.lDown&&!mouse.rDown){BM.stroke=false;BM.lastKey='';}
+}
+function updateBuild(dt){
+  if(BM.msgT>0)BM.msgT-=dt;
+  if(hit('Escape')){buildExit();return;}
+  if(hit('KeyV')){BM.overview=!BM.overview;BM.ovDirty=true;}
+  if(hit('KeyH'))BM.markers=!BM.markers;
+  const dx=(down('KeyD','ArrowRight')?1:0)-(down('KeyA','ArrowLeft')?1:0),dy=(down('KeyS','ArrowDown')?1:0)-(down('KeyW','ArrowUp')?1:0);
+  const sp=(down('ShiftLeft','ShiftRight')?320:140)*dt;
+  P.anim+=dt;
+  if(dx||dy){const m=Math.hypot(dx,dy);P.x=clamp(P.x+dx/m*sp,12,WW-12);P.y=clamp(P.y+dy/m*sp,12,WH-12);P.fx=dx/m;P.fy=dy/m;P.moving=true;}else P.moving=false;
+  camFollow(dt);
+  if(BM.overview){
+    if(mouse.lHit&&mouse.inBounds){const tx=Math.floor((mouse.x-28)/2),ty=Math.floor((mouse.y-12)/2);if(tx>=0&&ty>=0&&tx<GW&&ty<GH){P.x=tx*16+8;P.y=ty*16+8;camSnap();BM.overview=false;}}
+  }else buildMouse();
+  if(BM.dirty){BM.dirty=false;labRegen();buildSync(false);}
+}
+function buildOvImage(){
+  if(!BM.ovRgb){BM.ovRgb=[];for(let t=0;t<22;t++){const h=LAB_TC[t]||'#ff00ff';BM.ovRgb[t]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];}BM.ov=mkCanvas(200,200);}
+  const x=BM.ov.getContext('2d'),id=x.createImageData(200,200),d=id.data,m=lab.f.map;
+  for(let ty=0;ty<GH;ty++)for(let tx=0;tx<GW;tx++){const c=BM.ovRgb[m[ty*GW+tx]]||[255,0,255];
+    for(let j=0;j<2;j++)for(let i=0;i<2;i++){const o=((ty*2+j)*200+tx*2+i)*4;d[o]=c[0];d[o+1]=c[1];d[o+2]=c[2];d[o+3]=255;}}
+  x.putImageData(id,0,0);BM.ovDirty=false;
+}
+function renderBuildOverlay(){
+  const f=lab.f;if(!f)return;
+  const camX=Math.round(cam.x),camY=Math.round(cam.y);
+  ctx.save();ctx.translate(0,HUD);ctx.translate(-camX,-camY);ctx.beginPath();ctx.rect(camX,camY,W,VH);ctx.clip();
+  const vis=(x,y)=>x>camX-20&&x<camX+W+20&&y>camY-20&&y<camY+VH+20;
+  const col={clock:9,drone:12,beetle:11,turret:6,knight:14,sapper:8,summoner:13,boss:7};
+  if(BM.markers){
+    for(const o of f.enemies){if(!vis(o.x,o.y))continue;circ(o.x,o.y,5,0);circ(o.x,o.y,4,col[o.type]||7);if(o.elite||o.boss)circ(o.x,o.y,1,7);drawText(o.type[0].toUpperCase(),Math.round(o.x)-2,Math.round(o.y)-3,0);}
+    for(const it of f.items)if(it.type==='gem'&&vis(it.x,it.y))rect(Math.round(it.x)-1,Math.round(it.y)-1,3,3,10);
+    for(const b of f.beacons)if(vis(b.x,b.y)){rect(Math.round(b.x)-4,Math.round(b.y)-4,9,1,12);rect(Math.round(b.x)-4,Math.round(b.y)+4,9,1,12);rect(Math.round(b.x)-4,Math.round(b.y)-4,1,9,12);rect(Math.round(b.x)+4,Math.round(b.y)-4,1,9,12);}
+    if(f.ritual&&vis(f.ritual.x,f.ritual.y)){const r=14;for(let a=0;a<24;a++){px(Math.round(f.ritual.x+Math.cos(a/24*6.283)*r),Math.round(f.ritual.y+Math.sin(a/24*6.283)*r),14);}}
+  }
+  const sx=f.spawn.x*16+8,sy=f.spawn.y*16+8;
+  if(vis(sx,sy)){for(let a=0;a<20;a++)px(Math.round(sx+Math.cos(a/20*6.283)*9),Math.round(sy+Math.sin(a/20*6.283)*9),11);drawText('S',sx-2,sy-22,11);}
+  const ex=(f.exitIdx%GW)*16+8,ey=((f.exitIdx/GW)|0)*16+8;if(vis(ex,ey))drawText('EXIT',ex-8,ey-22,10);
+  if(!BM.overview&&mouse.inBounds&&mouse.y>=HUD){
+    const tool=lab.tool,b=(tool==='paint'||tool==='erase'||mouse.rDown)?lab.brush:1,o=Math.floor((b-1)/2),c=(frame>>3)%2?10:7;
+    const x0=(BM.tx-o)*16,y0=(BM.ty-o)*16,w=b*16;
+    rect(x0,y0,w,1,c);rect(x0,y0+w-1,w,1,c);rect(x0,y0,1,w,c);rect(x0+w-1,y0,1,w,c);
+  }
+  if(BM.shape){const s=BM.shape,ax=Math.min(s.x0,s.x1),bx=Math.max(s.x0,s.x1),ay=Math.min(s.y0,s.y1),by=Math.max(s.y0,s.y1),x0=ax*16,y0=ay*16,w=(bx-ax+1)*16,h=(by-ay+1)*16;
+    rect(x0,y0,w,2,7);rect(x0,y0+h-2,w,2,7);rect(x0,y0,2,h,7);rect(x0+w-2,y0,2,h,7);}
+  ctx.restore();
+  // top strip
+  rect(0,0,W,HUD,0);rect(0,HUD-1,W,1,5);
+  drawText('BUILD MODE',4,3,10);
+  const tn={paint:'BRUSH',erase:'ERASER',spawn:'SPAWN',exit:'EXIT',enemy:'ENEMY',gem:'GEM',beacon:'BEACON',ritual:'RITUAL',rect:'RECTANGLE',hollow:'OUTLINE',fill:'FILL'}[lab.tool]||'';
+  const tl=tn+(lab.tool==='paint'||lab.tool==='rect'||lab.tool==='hollow'||lab.tool==='fill'?': '+(LAB_TN[lab.tile]||'').toUpperCase():lab.tool==='enemy'?': '+LAB_ENEMIES[lab.en].toUpperCase()+(lab.elite?' ELITE':''):'');
+  drawText(tl,W-4-textW(tl),3,11);
+  drawText('LMB PLACE  RMB ERASE  V FULL MAP',4,13,7);
+  drawText('H MARKERS  SHIFT FAST  ESC EXIT',4,22,6);
+  const v=lab.v;if(v){const s=v.errors.length?'ERROR: '+v.errors[0].toUpperCase().slice(0,34):'MAP OK';drawText(v.errors.length?s:'MAP OK',W-4-textW(v.errors.length?s:'MAP OK'),22,v.errors.length?8:11);}
+  if(BM.msgT>0&&BM.msg){const m=BM.msg.toUpperCase().slice(0,60);rect(0,HUD+2,W,11,0);drawTextC(m,HUD+4,BM.bad?8:10);}
+  if(BM.overview){
+    if(BM.ovDirty)buildOvImage();
+    ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.drawImage(BM.ov,28,12);
+    rect(27,11,202,1,5);rect(27,212,202,1,5);rect(27,11,1,202,5);rect(228,11,1,202,5);
+    for(const o of f.enemies)if(BM.markers)rect(28+(o.x>>4)*2,12+(o.y>>4)*2,2,2,col[o.type]||7);
+    rect(28+f.spawn.x*2-1,12+f.spawn.y*2-1,4,4,11);rect(28+(f.exitIdx%GW)*2-1,12+((f.exitIdx/GW)|0)*2-1,4,4,10);
+    if((frame>>3)%2)rect(28+(P.x>>4)*2-1,12+(P.y>>4)*2-1,4,4,8);
+    drawTextC('FULL MAP - CLICK TO JUMP, V CLOSES',215,7);
+  }
+}
+(function(){
+  const bar=document.getElementById('buildBar');if(!bar)return;
+  const item=(k,l,c)=>'<button type="button" data-p="'+k+'" title="'+l+'"><span class="sw" style="background:'+c+'"></span>'+l+'</button>';
+  const blocks=[T.FLOOR,T.WALL,T.WATER,T.CRATE,T.BARREL,T.VINE,T.ICE,T.BRAZ,T.GRATE,T.CAMP].map(t=>item('t'+t,LAB_TN[t],LAB_TC[t])).join('')+item('x','Eraser','#fff');
+  const shapes=item('paint','Brush','#c2c3c7')+item('rect','Filled rectangle','#83769C')+item('hollow','Rectangle outline','#5F574F')+item('fill','Fill bucket','#29ADFF');
+  const enemies=LAB_ENEMIES.map((n,i)=>item('e'+i,n,LAB_EC[n])).join('');
+  const objs=item('spawn','Player start','#00E436')+item('exit','Exit','#FFEC27')+item('gem','Gem','#FFEC27')+item('beacon','Beacon','#00ffff')+item('ritual','Ritual circle','#FF77A8');
+  bar.innerHTML='<b style="font-size:14px">Build mode</b><p style="margin:4px 0">Pick an item, then click the map. Right-click erases.</p>'+
+   '<div><b>Blocks</b></div><div class="pal">'+blocks+'</div><div><b>Shapes</b></div><div class="pal">'+shapes+'</div><div><b>Enemies</b></div><div class="pal">'+enemies+'</div>'+
+   '<label style="display:flex;gap:4px;align-items:center"><input type="checkbox" id="bbElite">Placed enemies are elite</label><div><b>Objects</b></div><div class="pal">'+objs+'</div>'+
+   '<label style="display:flex;justify-content:space-between;align-items:center">Brush size <select id="bbBrush"><option>1</option><option>2</option><option>3</option><option>5</option><option>7</option></select></label>'+
+   '<div style="margin-top:6px"><button id="bbUndo" type="button">Undo</button><button id="bbSave" type="button">Save map</button><button id="bbMap" type="button">Full map (V)</button><button id="bbTest" type="button"><b>Test</b></button><button id="bbBack" type="button">Back to Lab</button></div>'+
+   '<p style="margin:6px 0 0;color:#555">WASD or arrows fly you through walls, Shift is faster. Monsters are hidden here; the coloured dots show where they will be.</p>';
+  for(const b of bar.querySelectorAll('[data-p]'))b.addEventListener('click',()=>{labPick(b.dataset.p);dbgRelease();});
+  const $=id=>document.getElementById(id);
+  $('bbElite').addEventListener('change',e=>{lab.elite=e.target.checked;dbgRelease();});
+  $('bbBrush').addEventListener('change',e=>{lab.brush=+e.target.value;dbgRelease();});
+  $('bbUndo').addEventListener('click',()=>{labUndo();BM.dirty=true;dbgRelease();});
+  $('bbSave').addEventListener('click',()=>{labSave();dbgRelease();});
+  $('bbMap').addEventListener('click',()=>{BM.overview=!BM.overview;BM.ovDirty=true;dbgRelease();});
+  $('bbTest').addEventListener('click',()=>{labPlay();});
+  $('bbBack').addEventListener('click',()=>buildExit());
+})();
+
 // ================= BLAND ARIAL DEBUG PANEL (plain HTML overlay: type DEBUG in the console, F1, or the Debug button) =================
 // ---- metrics sampler (called once per animation frame from the main loop) ----
 const MET={fps:0,frameMs:16.7,upMs:0,rnMs:0,busy:0,worstMs:0,low1:0,steps:0,lag:0,longTasks:0,frames:0,
@@ -3450,7 +3626,7 @@ addEventListener('keydown',e=>{
   if(e.code!=='Escape'||rebindHook||e.defaultPrevented)return;
   for(const id of ['setPanel','savePanel','labPanel']){const p=document.getElementById(id);if(p&&p.style.display==='block'&&p.contains&&p.contains(e.target)){p.style.display='none';e.preventDefault();return;}}
 });
-function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel,#setBtn,#setPanel,#labBtn,#labBtn2,#labPanel,#touchUI'));}
+function dbgInside(el){return !!(el&&el.closest&&el.closest('#dbgDrawer,#dbgPins,#dbgBtn,#saveBtn,#savePanel,#setBtn,#setPanel,#labBtn,#labBtn2,#labPanel,#buildBar,#touchUI'));}
 function dbgFocused(el){return dbgInside(el);}
 function dbgPlaying(){return !!(G&&F&&P&&state==='play');}
 function dbgRelease(){const a=document.activeElement;if(a&&a!==cv&&dbgInside(a)&&a.blur)a.blur();cv.focus();}

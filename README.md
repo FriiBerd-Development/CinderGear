@@ -6,36 +6,41 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 No install, no build step, no backend. Everything is in `index.html`.
 
-# Current Version: CinderGear 6.57
+<p>
+<img src="docs/screenshots/title.png" width="300" alt="Title screen with the Map Builder button">
+<img src="docs/screenshots/play.png" width="300" alt="Gameplay on floor 8">
+<img src="docs/screenshots/shop.png" width="300" alt="The Tinker Shop">
+</p>
+<p>
+<img src="docs/screenshots/build.png" width="460" alt="Map Builder: fly through a real floor and place things">
+<img src="docs/screenshots/lab.png" width="460" alt="Map Lab: generator settings, painting and checks">
+</p>
+
+# Current Version: CinderGear 6.6
+
 Patch notes:
-1. Enemies: the sapper (a bomb-walker that explodes) and the summoner (a caster that spawns clockwork minions).
-2. Missions: elite hunts and a ritual circle you must hold while waves come.
-3. Settings button (bottom left): volume sliders, screen shake and cutscene-flash toggles, and touch mode.
-4. Touch controls: a stick plus Fire, Dash, Use, OK, Map and Pause buttons. I checked how they look, but haven't used them on a real phone.
-5. .cindergear files: the Save panel downloads and loads them for saves, and the format already has room for maps.
-6. General bug fixes, such as FPS counter always showing 60 FPS
+1. **Map Builder:** a button on the title screen (or `B`) puts you in a real floor as a ghost with no monsters. Fly through walls and click to place blocks, enemies, gems and more. `V` shows the full map.
+2. **Map Lab:** tweak the generator, paint tiles, check that a map can be finished, keep 30 maps, share them as short codes or `.cindergear` files, and play-test them without touching your progress.
+3. **Shop:** click a trinket to buy it. Menus have a new flame-arrow cursor.
+4. **Settings:** key rebinding, Story / Normal / Brutal difficulty, reduce motion, larger text and touch layout options.
+5. **Bosses** now show a different warning for each attack.
+
+Full history in [CHANGELOG.md](CHANGELOG.md).
 
 ## NEXT VERSION: CinderGear 7
-(possible earlier versions are possible in case bugs are found)
-
-## Screenshots
-
-![Title screen](docs/screenshots/title.png)
-![Gameplay on floor 8](docs/screenshots/play.png)
-![Map Lab](docs/screenshots/lab.png)
-![Simplified map editor](docs/screenshots/simple.png)
+(earlier versions are possible if bugs are found)
 
 ## Features
 
 - **50 floors**, each a 100x100 tile open world with rooms, corridors, vaults, water and hazards
 - **Missions on every floor**, such as "defeat 9 monsters", light the beacons, collect gems, blow up barrels or burn things. Finish them to unlock the key, then reach the exit
 - **Boss every 5 floors**, each with an anime-style intro cutscene
-- **Anime cutscenes:** speed lines, flashes, screen shake and sound-effect lettering
 - **Fire-based combat:** charged shots, elemental tiles, explosive barrels, steam and arc-water
 - **Enemies that think:** A* pathfinding, patrol / hunt / lunge behaviours, telegraphed attacks, elites and reinforcement waves
-- **Difficulty that climbs:** enemy count, speed, aggression and damage all grow with depth
+- **Difficulty that climbs** with depth, with a Story / Normal / Brutal setting
 - **Shops, shrines and upgrades** between floors, plus a scout radar and a fog-of-war minimap
 - **Seeded floors:** the same seed always generates the same floors
+- **Your own maps:** build, share and play-test them in the game
 - **Chiptune audio and a PICO-8 style palette**, all generated in code. There are no external assets
 
 ## Controls
@@ -45,11 +50,43 @@ Patch notes:
 | `WASD` / arrow keys | Move |
 | Mouse | Aim |
 | Click / hold | Shoot (hold to charge a stronger shot) |
+| `Space` / right-click | Dash |
 | `E` | Interact |
 | `N` | Toggle minimap |
 | `T` | Toggle mission list |
+| `L` | Lore book |
 | `Esc` | Pause |
 | `F1` | Debug panel |
+
+Move, shoot, dash, use, pause, map and missions can be rebound in **Settings**.
+
+## Map Builder
+
+Click **MAP BUILDER** on the title screen (or press `B`). You become a ghost on a real floor:
+
+- no monsters, the whole floor is lit, and you fly through walls with `WASD` (hold `Shift` to go faster);
+- pick an item in the left bar, then click the map. Right-click erases;
+- blocks, shapes (rectangle, outline, fill), enemies, the player start, the exit, gems, beacons and the ritual circle;
+- `V` opens the full map, and clicking it jumps you there. `H` hides the enemy markers;
+- **Test** plays the map. **Save map** keeps it in one of 30 slots. `Esc` goes back to the Map Lab.
+
+## Map Lab
+
+Press the **Map Lab** button (bottom left) or type `LAB` in the console:
+
+- generator settings: seed, floor (biome and enemy strength), rooms, water, clutter, enemy density, danger, boss arena, shrines and which missions appear;
+- the same hand-editing tools on a top-down preview, with undo;
+- a live check that the exit is reachable and every mission can be done;
+- 30 slots, `CGM1:` share codes, and `.cindergear` files you can download and import;
+- **Play-test** never touches your shards, checkpoints or best floor. Press `B` on the pause or end screen to come back.
+
+## Saves
+
+Progress is saved in `localStorage`. The **Save** button exports it to a `.cindergear` file (or a text code) so you can back it up or move to another device. Map files are separate: import them from the Map Lab.
+
+## Settings
+
+Volume sliders, difficulty, screen shake and flash toggles, reduce motion, larger panel text, touch controls (auto, on, off), touch button size, a left-handed touch layout and key rebinding. `Esc` closes any panel.
 
 ## Debug panel
 
@@ -61,25 +98,6 @@ Type `DEBUG` in the in-game console (or press `F1`) to open a plain-text diagnos
 - Entity counts, A* stats, world and run info, and browser details
 - Cheat toggles and instant actions
 - Any row can be pinned so it stays on screen
-
-## Saves
-
-Progress is saved by default in `localStorage` but now allows **exporting your saves to a `.cindergear` file**
-
-
-## Settings
-
-The **Settings** button has volume sliders, a difficulty choice (Story, Normal, Brutal), reduce-motion and larger-text options, touch layout options (size and left-handed), and **key rebinding** for movement, shoot, dash, use, pause, map and missions. Esc closes any panel.
-
-## Map Lab
-
-Press the **Map Lab** button (bottom left) or type `LAB` in the console. You can:
-
-- tweak the generator: seed, floor (biome and enemy strength), rooms, water, clutter, enemy density, danger, boss arena, shrines and which missions appear;
-- hand-edit the result: paint tiles, move the spawn and exit, place or erase enemies (including elites), gems, beacons and the ritual circle;
-- see a live check that the exit is reachable and every mission can be done;
-- keep up to 30 maps, share one as a short `CGM1:` code, or download them as a `.cindergear` file and import them elsewhere;
-- **Play-test** a map. Play-tests never touch your shards, checkpoints or best floor. Press `B` on the pause or end screen to return to the Lab.
 
 ## Run locally
 
@@ -94,8 +112,7 @@ Press the **Map Lab** button (bottom left) or type `LAB` in the console. You can
 
 ## Browser support
 
-Any recent desktop browser (Chrome, Edge, Firefox, Safari) with HTML5 canvas and WebAudio. 
-**Mobile support has been introduced!**
+Any recent desktop browser (Chrome, Edge, Firefox, Safari) with HTML5 canvas and WebAudio. Touch controls exist for phones and tablets, but have only been tried in an emulator.
 
 ## Tech notes
 
@@ -115,9 +132,7 @@ This is an open-source project and contributions are welcome.
 2. Make your change in `index.html` and test it in a browser, using the `DEBUG` panel for performance
 3. Open a pull request **targeting `dev-testing`**, describing what you changed and why
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide.
-
-Bug reports and balance feedback are welcome as issues. If you report a bug, include the floor number and the seed (shown in the `DEBUG` panel) so it can be reproduced.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide. Bug reports and balance feedback are welcome as issues; include the floor number and the seed (shown in the `DEBUG` panel) so it can be reproduced.
 
 ## License
 
