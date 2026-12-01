@@ -50,15 +50,17 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 | `WASD` / arrow keys | Move |
 | Mouse | Aim |
 | Click / hold | Shoot (hold to charge a stronger shot) |
-| `Space` / right-click | Dash |
+| `Space` / right-click | Dash, in the direction the pointer is aiming |
 | `E` | Interact |
 | `N` | Toggle minimap |
+| `V` | Full map of the explored floor (pauses the run) |
+| `F` | Fullscreen (also in Settings) |
 | `T` | Toggle mission list |
 | `L` | Lore book |
 | `Esc` | Pause |
 | `F1` | Debug panel |
 
-Move, shoot, dash, use, pause, map and missions can be rebound in **Settings**.
+Move, shoot, dash, use, pause, map, full map, fullscreen and missions can be rebound in **Settings**.
 
 ## Map Builder
 
