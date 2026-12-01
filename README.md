@@ -12,6 +12,13 @@ Patch notes:
 ## NEXT VERSION: CinderGear 7
 (possible earlier versions are possible in case bugs are found)
 
+## Screenshots
+
+![Title screen](docs/screenshots/title.png)
+![Gameplay on floor 8](docs/screenshots/play.png)
+![Map Lab](docs/screenshots/lab.png)
+![Simplified map editor](docs/screenshots/simple.png)
+
 ## Features
 
 - **50 floors**, each a 100x100 tile open world with rooms, corridors, vaults, water and hazards
@@ -53,6 +60,10 @@ Type `DEBUG` in the in-game console (or press `F1`) to open a plain-text diagnos
 
 Progress is saved by default in `localStorage` but now allows **exporting your saves to a `.cindergear` file**
 
+
+## Settings
+
+The **Settings** button has volume sliders, a difficulty choice (Story, Normal, Brutal), reduce-motion and larger-text options, touch layout options (size and left-handed), and **key rebinding** for movement, shoot, dash, use, pause, map and missions. Esc closes any panel.
 
 ## Map Lab
 
