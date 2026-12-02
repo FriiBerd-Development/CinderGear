@@ -183,7 +183,22 @@ const FLAMES=[
   {id:'void',name:'VOID PLASMA',c1:2,c2:14,c3:7,cost:80,desc:'2X DMG / -20 MAX FUEL',fuelMod:-20,spdMod:1.05,dmgMod:2,pierce:false},
   {id:'solar',name:'SOLAR CROWN',c1:9,c2:10,c3:7,cost:150,desc:'2X DMG + PIERCING +25 FUEL',fuelMod:25,spdMod:1.15,dmgMod:2,pierce:true}
 ];
-let SAVE={bank:0,unlocked:['amber'],selected:'amber',bestFloor:1,lore:[],checkpoints:[1],maps:[]};
+let SAVE={bank:0,unlocked:['amber'],selected:'amber',bestFloor:1,lore:[],checkpoints:[1],maps:[],
+  stats:{},ach:[],mut:[],cos:'flame',daily:{},camp:{name:'CAMPAIGN',maps:[]},tut:0};
+// v8 fields: forced back to safe types on load and on import. camp.maps are checked again once sanitizeMaps exists.
+function metaSanitize(S,o){
+  const num=v=>{v=Math.floor(+v);return Number.isFinite(v)?Math.max(0,Math.min(1e9,v)):0;};
+  const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  const ids=(a,max)=>Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&/^[a-z0-9_]{1,24}$/.test(x)))].slice(0,max):[];
+  const st=isObj(o.stats)?o.stats:{};S.stats={};
+  for(const k of ['runs','deaths','wins','kills','gems','barrels','floors','time','bestTime','endless','rush','dailies'])S.stats[k]=num(st[k]);
+  S.ach=ids(o.ach,64);S.mut=ids(o.mut,8);
+  S.cos=typeof o.cos==='string'&&/^[a-z0-9_]{1,24}$/.test(o.cos)?o.cos:'flame';
+  const d=isObj(o.daily)?o.daily:{};S.daily={date:num(d.date),floor:Math.min(num(d.floor),50),time:num(d.time),win:d.win?1:0};
+  const c=isObj(o.camp)?o.camp:{};
+  S.camp={name:typeof c.name==='string'?(c.name.replace(/[^A-Za-z0-9 _-]/g,'').slice(0,24)||'CAMPAIGN'):'CAMPAIGN',maps:Array.isArray(c.maps)?c.maps.slice(0,10):[]};
+  S.tut=o.tut?1:0;
+}
 try{
   const raw=localStorage.getItem('cindergear_save_v50');
   if(raw){const o=JSON.parse(raw);if(o&&typeof o==='object'&&!Array.isArray(o))Object.assign(SAVE,o);}
@@ -200,6 +215,7 @@ try{
   if(!Array.isArray(SAVE.maps))SAVE.maps=[];
   SAVE.checkpoints=Array.isArray(SAVE.checkpoints)?[...new Set(SAVE.checkpoints.filter(x=>Number.isInteger(x)&&x>=1&&x<=50))].sort((a,b)=>a-b):[1];
   if(!SAVE.checkpoints.includes(1))SAVE.checkpoints.unshift(1);
+  metaSanitize(SAVE,SAVE);
 }
 let previewFlameId=SAVE.selected;
 let selectedCheckpoint=SAVE.checkpoints[SAVE.checkpoints.length-1]||1;
@@ -1064,7 +1080,7 @@ function runConsoleCmd(raw){
 
 // ---- key rebinding: a custom key is translated to the action's default key, so the rest of the game never changes ----
 const KEYACT=[['up','Move up','KeyW'],['down','Move down','KeyS'],['left','Move left','KeyA'],['right','Move right','KeyD'],['fire','Shoot','KeyJ'],['dash','Dash','Space'],['use','Use / interact','KeyE'],['pause','Pause','KeyP'],['map','Toggle map','KeyN'],['missions','Toggle missions','KeyT'],['bigmap','Full map','KeyV'],['fullscreen','Fullscreen','KeyF']];
-const KEYRESERVED=new Set(['Enter','NumpadEnter','Escape','Tab','Backquote','Backspace','KeyZ','KeyR','KeyB','KeyM','KeyL','KeyK','KeyX','KeyF','KeyV','Digit1','Digit2','Numpad1','Numpad2']);
+const KEYRESERVED=new Set(['Enter','NumpadEnter','Escape','Tab','Backquote','Backspace','KeyZ','KeyR','KeyB','KeyM','KeyL','KeyK','KeyX','KeyF','KeyV','KeyH','KeyQ','Digit1','Digit2','Numpad1','Numpad2']);
 const KEYOK=/^(Key[A-Z]|Digit\d|Numpad\d|Space|Semicolon|Comma|Period|Slash|Quote|BracketLeft|BracketRight|Minus|Equal|Backslash|ShiftLeft|ShiftRight|ControlLeft|ControlRight|AltLeft|AltRight)$/;
 let KBIND={},KMAP={},KBLOCK={},rebindHook=null;
 try{const o=JSON.parse(localStorage.getItem('cindergear_keys_v1')||'null');if(o&&typeof o==='object')for(const [a] of KEYACT)if(typeof o[a]==='string'&&KEYOK.test(o[a])&&!KEYRESERVED.has(o[a]))KBIND[a]=o[a];}catch(e){}
@@ -1255,7 +1271,7 @@ function camFollow(dt){
   const tx=clamp(P.x-W/2,0,WW-W),ty=clamp(P.y-VH/2,0,WH-VH),k=1-Math.pow(0.0004,dt);
   cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
-function dmgScale(){return (1+(G.floor-1)*0.025)*(CUSTOM?0.5+CUSTOM.map.danger/100:1)*(DIFF_DMG[OPT.diff]||1);}   // incoming damage grows with depth
+function dmgScale(){return (1+(G.floor-1)*0.025)*(CUSTOM?0.5+CUSTOM.map.danger/100:1)*(DIFF_DMG[OPT.diff]||1)*(hasMut('glass')?1.8:1);}   // incoming damage grows with depth
 function enemyTypes(n){
   let t=['clock','drone'];
   if(n>=2)t.push('beetle');
@@ -1322,7 +1338,7 @@ function missionsAllDone(){
   let kx=P.x,ky=P.y;
   for(const [ox,oy] of [[18,0],[-18,0],[0,18],[0,-18],[26,0],[-26,0]]){if(!rectSolid(P.x+ox,P.y+oy,3,3,'e')){kx=P.x+ox;ky=P.y+oy;break;}}
   F.items.push({type:'key',x:kx,y:ky,vx:0,vy:0,t:0});
-  F.msg=G.floor>=50?'ALL MISSIONS DONE - THE CROWN APPEARS!':'ALL MISSIONS DONE - THE KEY APPEARS!';F.msgT=3;
+  F.msg=isFinal()?'ALL MISSIONS DONE - THE CROWN APPEARS!':'ALL MISSIONS DONE - THE KEY APPEARS!';F.msgT=3;
   sfx('unlock');shake=Math.max(shake,3);sparks(kx,ky,20,[10,9,7],100);
   if(G.floor>=3&&!F.boss){ // ambush: the floor fights back
     const k=Math.min(11,3+Math.floor(G.floor/5));
@@ -1464,7 +1480,7 @@ function sanitizeMaps(a){
   for(const m of a.slice(0,30)){const o=sanitizeMap(m);if(o)out.push(o);}
   return out;
 }
-SAVE.maps=sanitizeMaps(SAVE.maps); // saved maps get the same checks as imported ones, so a damaged slot can't crash the Map Lab
+SAVE.camp.maps=sanitizeMaps(SAVE.camp.maps).slice(0,10);SAVE.maps=sanitizeMaps(SAVE.maps); // saved maps get the same checks as imported ones, so a damaged slot can't crash the Map Lab
 function applyMapEdits(f,p,n,boss){
   const e=p.edits,m=f.map,id=(x,y)=>y*GW+x;
   const sv=R;R=rng((p.seed^0x5bd1e995)|0); // edits use their own RNG so they never shift the generated layout
@@ -1691,15 +1707,21 @@ function genFloorInner(n,p){
 
 
 // ================= RUN / FLOOR LIFECYCLE =================
-function newRun(skipIntro=false,startFlr=1){
+function newRun(skipIntro=false,startFlr=1,mode){
+  const md=CUSTOM?(CUSTOM.kind||'custom'):(mode||'normal');
+  if(md!=='daily')leaveRunSeed();
+  if(!CUSTOM)LASTRUN={mode:md,start:startFlr};
   paused=false;shrineMenu=null;loreOpen=false;CS.active=false;deathT=0;clearT=0;hitstop=0;shake=0;
   if(!SAVE.unlocked.includes(SAVE.selected))SAVE.selected='amber';
   const fl=getFlame();
   const tierBonus=Math.floor((startFlr-1)/5);
-  const baseFuel=Math.max(40,100+fl.fuelMod+tierBonus*15);
+  const muts=(CUSTOM||md==='tutorial')?[]:(md==='daily'?[dailyMut()]:SAVE.mut.filter(id=>MUTS.some(m=>m.id===id)));
+  let baseFuel=Math.max(40,100+fl.fuelMod+tierBonus*15);
+  if(muts.includes('starved'))baseFuel=Math.max(30,Math.round(baseFuel*0.6));
   G={floor:startFlr,maxFuel:baseFuel,fuel:baseFuel,gems:tierBonus*4,phoenixUsed:false,dynamoCharge:0,
-    upg:{core:tierBonus,blue:startFlr>=11,trail:startFlr>=16,siphon:startFlr>=6,magnet:startFlr>=6,veil:false,split:startFlr>=26,arc:startFlr>=21,phoenix:false,pierce:fl.pierce,cryo:startFlr>=31,alchemy:false,dynamo:false,greed:false},
-    stats:{kills:0,barrels:0,gems:0},time:0,seed:CUSTOM?CUSTOM.map.seed:RUN_SEED};
+    upg:{core:tierBonus,blue:startFlr>=11,trail:startFlr>=16,siphon:startFlr>=6||!!fl.siphon,magnet:startFlr>=6,veil:false,split:startFlr>=26||!!fl.split,arc:startFlr>=21,phoenix:false,pierce:fl.pierce,cryo:startFlr>=31,alchemy:false,dynamo:false,greed:false},
+    stats:{kills:0,barrels:0,gems:0},time:0,seed:CUSTOM?CUSTOM.map.seed:RUN_SEED,
+    mode:md,muts,step:md==='rush'?5:1,startFlr,kitTier:tierBonus,bestAtStart:SAVE.bestFloor,bank0:SAVE.bank,hurtFloor:false,recorded:false,killedBy:'',restoreSeed:null,date:md==='daily'?dateNum():0,records:[],endPage:0};
   loadFloor();
   clearInputEdge();
   if(skipIntro){
@@ -1712,15 +1734,16 @@ function newRun(skipIntro=false,startFlr=1){
   }
 }
 function loadFloor(){
-  if(!CUSTOM&&G.floor>SAVE.bestFloor){SAVE.bestFloor=G.floor;saveGame();}
+  if(progOK()&&G.floor<=50&&G.floor>SAVE.bestFloor){SAVE.bestFloor=G.floor;saveGame();}
+  G.hurtFloor=false;
   F=genFloor(G.floor,CUSTOM?CUSTOM.map:null);parts=[];texts=[];shake=0;hitstop=0;shrineMenu=null;paused=false;
-  P={x:F.spawn.x*16+8,y:F.spawn.y*16+8,hw:5,hh:5,fx:0,fy:-1,kx:0,ky:0,dashT:0,dashCd:0,shootCd:0,inv:0,hurtT:0,invis:0,boost:0,anim:0,dead:false,charging:false,ddx:0,ddy:0,lastTrail:null,moving:false,waterT:0,chg:0,chgOn:false,chgReady:false};
+  P={x:F.spawn.x*16+8,y:F.spawn.y*16+8,hw:5,hh:5,fx:0,fy:-1,kx:0,ky:0,dashT:0,dashCd:0,shootCd:0,inv:0,hurtT:0,invis:0,boost:0,anim:0,dead:false,charging:false,ddx:0,ddy:0,lastTrail:null,moving:false,waterT:0,chg:0,chgOn:false,chgReady:false,slowT:0};
   camSnap();mmInit();
 }
 function gainFuel(n,x,y){G.fuel=Math.min(G.maxFuel,G.fuel+n);addText('+'+n,x,y-8,11);sfx('fuel');}
 function hurtPlayer(amt,sx,sy){
   if(P.dead||P.inv>0||CON.god)return;
-  amt=Math.round(amt*dmgScale());G.fuel-=amt;P.inv=1;P.hurtT=1;
+  amt=Math.round(amt*dmgScale());G.fuel-=amt;G.hurtFloor=true;P.inv=1;P.hurtT=1;
   const d=Math.hypot(P.x-sx,P.y-sy)||1;P.kx=(P.x-sx)/d*170;P.ky=(P.y-sy)/d*170;
   shake=Math.max(shake,4);hitstop=3;sfx('hurt');addText('-'+amt,P.x,P.y-10,8);sparks(P.x,P.y,10,[8,2,9]);
   if(G.fuel<=0)killPlayer();
@@ -1735,7 +1758,7 @@ function killPlayer(){
     for(const e of F.enemies)if(e.hp>0&&Math.hypot(e.x-P.x,e.y-P.y)<48)damageEnemy(e,5);
     return;
   }
-  G.fuel=0;P.dead=true;deathT=1.6;hitstop=4;shake=7;sfx('boom');sparks(P.x,P.y,40,[8,9,10,7],120);smoke(P.x,P.y,16);
+  G.killedBy=deathCause();G.fuel=0;P.dead=true;deathT=1.6;hitstop=4;shake=7;sfx('boom');sparks(P.x,P.y,40,[8,9,10,7],120);smoke(P.x,P.y,16);
 }
 function damageEnemy(e,d){
   if(e.hp<=0)return;
@@ -1761,8 +1784,9 @@ function killEnemy(e){
     pop('ember');pop('ember');
     const gCount=G.upg.greed?12:6;
     for(let i=0;i<gCount;i++)pop('gem');
-    SAVE.bank+=5+Math.floor(G.floor/5)*2;
-    if(G.floor<50)unlockCheckpoint(G.floor+1);
+    SAVE.bank+=Math.round((5+Math.floor(G.floor/5)*2)*shardMul());
+    ach('boss1');if(!G.hurtFloor)ach('flawless');
+    if(progOK()&&G.floor<50)unlockCheckpoint(G.floor+1);
     saveGame();
   }else{
     if(R()<0.3)pop('ember');
@@ -1774,8 +1798,8 @@ function killEnemy(e){
 function floorClear(){
   if(state!=='play')return;
   sfx('stairs');
-  SAVE.bank+=2;
-  if(G.floor%5===0&&G.floor<50)unlockCheckpoint(G.floor+1);
+  SAVE.bank+=Math.round(2*shardMul());
+  if(progOK()&&G.floor%5===0&&G.floor<50)unlockCheckpoint(G.floor+1);
   saveGame();
   state='clear';clearT=1.4;
 }
@@ -2279,7 +2303,7 @@ function updateItems(dt){
       it.dead=1;
       if(it.type==='gem'){G.gems++;G.stats.gems++;missionAdd('gem',1);sfx('gem');addText('+1',it.x,it.y-6,12);sparks(it.x,it.y,4,[12,7]);}
       else if(it.type==='ember'){gainFuel(15,it.x,it.y);sparks(it.x,it.y,6,[9,10]);}
-      else if(it.type==='key'){F.keyHeld=true;F.exitOpen=true;sfx('unlock');shake=Math.max(shake,2);F.msg=G.floor>=50?'SOLAR CROWN CLAIMED!':'KEY FOUND - EXIT OPEN!';F.msgT=2.4;sparks(it.x,it.y,16,[10,9,7]);}
+      else if(it.type==='key'){F.keyHeld=true;F.exitOpen=true;sfx('unlock');shake=Math.max(shake,2);F.msg=isFinal()?'SOLAR CROWN CLAIMED!':'KEY FOUND - EXIT OPEN!';F.msgT=2.4;sparks(it.x,it.y,16,[10,9,7]);}
     }
   }
   F.items=F.items.filter(i=>!i.dead);
@@ -2305,10 +2329,11 @@ function updatePlay(dt){
   if(P.dead){deathT-=dt;if(deathT<=0){state='over';}}
 }
 function proceedAfterShop(){
-  G.floor++;
+  if(CUSTOM&&CUSTOM.camp)campAdvance();
+  else{G.floor+=G.step||1;if(G.mode==='rush')rushKit();}
   loadFloor();
   clearInputEdge();
-  if(tierCutKey(G.floor)||G.floor%5===0){
+  if(!CUSTOM&&(tierCutKey(G.floor)||G.floor%5===0)){
     floorIntroCutscene(G.floor,()=>{clearInputEdge();state='play';sfx('stairs');});
   }else{
     state='play';sfx('stairs');
@@ -2333,6 +2358,7 @@ function cycleCheckpoint(dir){
 }
 function update(dt){
   time+=dt;frame++;
+  updateToasts(dt);
   if(CON.open)return;
   if(hit('KeyM'))toggleMute();
 
@@ -2390,7 +2416,7 @@ function update(dt){
   if(shrineMenu){if(state!=='play')shrineMenu=null;else{updateShrineMenu();return;}}
   if(paused&&state!=='play')paused=false;
   if(state==='play'&&hit('KeyP','Escape')){paused=!paused;sfx('blip');if(paused)return;}
-  if(paused){if(CUSTOM&&hit('KeyB')){paused=false;labReturn();return;}if(hit('KeyR')){paused=false;restartRun();}return;}
+  if(paused){if(CUSTOM&&hit('KeyB')){paused=false;labReturn();return;}if(hit('KeyQ')){finishRun(false,true);goTitle();return;}if(hit('KeyR')){paused=false;restartRun();}return;}
   if(state==='title'){
     if(hit('KeyR')){seedLocked=false;RUN_SEED=randSeed();sfx('blip');}
     if(hit('KeyA','ArrowLeft'))cycleFlame(-1);
@@ -2434,14 +2460,14 @@ function update(dt){
     clearT-=dt;updateFx(dt);
     if(clearT<=0){
       if(CUSTOM){state='win';sfx('unlock');}
-      else if(G.floor>=50){
-        if(!SAVE.unlocked.includes('solar')){SAVE.unlocked.push('solar');saveGame();}
+      else if(isFinal()){
+        if((G.mode==='normal'||G.mode==='daily')&&!SAVE.unlocked.includes('solar')){SAVE.unlocked.push('solar');saveGame();}
         playCutscene('finale',()=>{clearInputEdge();state='win';sfx('unlock');});
       }else openShop();
     }
   }
   else if(state==='shop')updateShop();
-  else if(state==='over'||state==='win'){updateFx(dt);if(state==='win'&&R()<.3)part(R()*W,H,(R()-.5)*10,-40-R()*40,[10,9,7][ri(0,2)],1.5,0);if(hit('KeyR'))restartRun();if(CUSTOM&&hit('KeyB'))labReturn();}
+  else if(state==='over'||state==='win'){if(!G.recorded)finishRun(state==='win');if(hit('KeyE'))G.endPage=G.endPage?0:1;if(hit('Escape')){goTitle();return;}updateFx(dt);if(state==='win'&&R()<.3)part(R()*W,H,(R()-.5)*10,-40-R()*40,[10,9,7][ri(0,2)],1.5,0);if(hit('KeyR'))restartRun();if(CUSTOM&&hit('KeyB'))labReturn();}
 }
 
 // ================= LIGHTING (palette-safe ordered dither) =================
@@ -2552,7 +2578,7 @@ function renderWorld(){
   for(const it of F.items){if(!vis(it.x,it.y))continue;const b=Math.round(Math.sin(time*4+it.t)*1.5);
     if(it.type==='gem')blit(SP.gem[Math.floor(time*3+it.t)%2],it.x-4,it.y-4+b);
     else if(it.type==='ember')blit(SP.ember[af],it.x-4,it.y-4+b);
-    else{blit(G.floor>=50?SP.crown:SP.key,it.x-4,it.y-4+b);if(frame%20<3)px(it.x+3,it.y-5+b,7);}}
+    else{blit(isFinal()?SP.crown:SP.key,it.x-4,it.y-4+b);if(frame%20<3)px(it.x+3,it.y-5+b,7);}}
   const ents=F.enemies.filter(e=>vis(e.x,e.y,24)).sort((a,b)=>a.y-b.y);
   for(const e of ents)drawEnemy(e,af);
   if(!P.dead){const hurtBlink=P.hurtT>0&&(frame>>2)%2;const veil=P.invis>0&&frame%3!==0;
@@ -2705,8 +2731,9 @@ function renderHUD(){
   drawText(CON.infFuel?'INF':Math.ceil(G.fuel)+'/'+G.maxFuel,128,5,fr<=0.25&&!CON.infFuel?8:6);
   if(CON.god)drawText('GOD',173,5,10);
   else if(P.charging&&frame%20<14)drawText('REF+',173,5,11);
-  const fs='FLR '+pad2(G.floor)+'/50';drawText(fs,W-4-textW(fs),5,7);
-  const crown=G.floor>=50;blit(F.keyHeld?(crown?SP.crown:SP.key):(crown?SP.crownDim:SP.keyDim),4,17);
+  const fs=G.mode==='endless'?'FLR '+pad2(G.floor):'FLR '+pad2(G.floor)+'/50';drawText(fs,W-4-textW(fs),5,7);
+  {const tg=(G.mode==='normal'||G.mode==='custom'?'':({daily:'DAILY',endless:'ENDLESS',rush:'RUSH',tutorial:'TUTORIAL',camp:'CAMPAIGN'}[G.mode]||''))+(G.muts&&G.muts.length?(G.mode==='normal'?'':' ')+'+'+G.muts.length+'M':'');if(tg)drawText(tg,W-4-textW(tg),11,13);}
+  const crown=isFinal();blit(F.keyHeld?(crown?SP.crown:SP.key):(crown?SP.crownDim:SP.keyDim),4,17);
   blit(SP.gem[0],17,17);drawText('X'+G.gems,27,19,12);
   let ux=Math.max(52,27+textW('X'+G.gems)+5);
   for(const u of UPG){const own=u.id==='core'?G.upg.core>0:G.upg[u.id];if(!own)continue;if(ux<172){rect(ux,16,7,9,1);drawText(u.l,ux+1,18,u.c);ux+=8;}}
@@ -2833,11 +2860,27 @@ function renderTitle(){
 function renderEnd(){
   ctx.drawImage(SP.dither,0,0);
   const win=state==='win';const cu=!!CUSTOM;rect(24,40,208,150,0);rect(24,40,208,1,win?10:8);rect(24,189,208,1,win?10:8);rect(24,40,1,150,win?10:8);rect(231,40,1,150,win?10:8);
-  if(win){blit(SP.crown,112,48,32,32);drawTextC(cu?'MAP CLEARED!':'CROWN RECLAIMED!',86,10,2,9);}
-  else{blit(SP.playerSets.amber.w[0],112,48,32,32);drawTextC('THE FLAME FADES',86,8,2,2);}
-  const lines=[['FLOOR REACHED',pad2(G.floor)+'/50'],['ENEMIES MELTED',String(G.stats.kills)],['BARRELS DETONATED',String(G.stats.barrels)],['GEMS COLLECTED',String(G.stats.gems)],['RUN TIME',fmtTime(G.time)],['SEED',String(G.seed)]];
-  lines.forEach(([a,b],k)=>{drawText(a,40,104+k*11,6);drawText(b,216-textW(b),104+k*11,10);});
-  if(Math.floor(time*2.5)%2===0)drawTextC(cu?'[R] RETRY MAP   [B] BACK TO LAB':'[PRESS R TO RETRY FLR '+pad2(selectedCheckpoint)+']',174,win?10:9);
+  const tut=cu&&CUSTOM.kind==='tutorial',camp=cu&&CUSTOM.kind==='camp';
+  if(G.endPage){   // page 2: recap
+    drawTextC('RUN RECAP',46,win?10:8,2,win?9:2);
+    const rows=[];
+    rows.push(['MODE',MODE_NAMES[G.mode]||'RUN']);
+    if(!win)rows.push(['KILLED BY',G.killedBy||'UNKNOWN']);
+    rows.push(['SHARDS EARNED',cu?'-':String(Math.max(0,SAVE.bank-G.bank0))]);
+    rows.push(['MUTATORS',G.muts&&G.muts.length?G.muts.map(id=>(MUTS.find(m=>m.id===id)||{name:id}).name).join(', '):'NONE']);
+    rows.forEach(([a,b],k)=>{drawText(a,40,68+k*11,6);const t=b.length>20?b.slice(0,20):b;drawText(t,216-textW(t),68+k*11,10);});
+    let uy=68+rows.length*11+4;drawText('UPGRADES',40,uy,6);uy+=10;
+    let ux=40,any=false;
+    for(const u of UPG){const own=u.id==='core'?G.upg.core>0:G.upg[u.id];if(!own)continue;any=true;rect(ux,uy,9,11,1);drawText(u.l,ux+2,uy+3,u.c);ux+=11;if(ux>212){ux=40;uy+=13;}}
+    if(!any)drawText('NONE',40,uy+2,5);
+    const rc=G.records||[];rc.slice(0,2).forEach((r,k)=>drawTextC(r,150+k*9,10));
+  }else{
+    if(win){blit(SP.crown,112,48,32,32);drawTextC(tut?'TUTORIAL DONE!':cu?'MAP CLEARED!':G.mode==='rush'?'ALL BOSSES DOWN!':'CROWN RECLAIMED!',86,10,2,9);}
+    else{blit(SP.playerSets.amber.w[0],112,48,32,32);drawTextC('THE FLAME FADES',86,8,2,2);}
+    const lines=[['FLOOR REACHED',G.mode==='endless'?pad2(G.floor):pad2(G.floor)+'/50'],['ENEMIES MELTED',String(G.stats.kills)],['BARRELS DETONATED',String(G.stats.barrels)],['GEMS COLLECTED',String(G.stats.gems)],['RUN TIME',fmtTime(G.time)],['SEED',String(G.seed)]];
+    lines.forEach(([a,b],k)=>{drawText(a,40,104+k*11,6);drawText(b,216-textW(b),104+k*11,10);});
+  }
+  if(Math.floor(time*2.5)%2===0)drawTextC(tut?'[R] REPLAY  [E] RECAP  [ESC] TITLE':camp?'[R] RESTART  [E] RECAP  [ESC] TITLE':cu?'[R] RETRY  [B] LAB  [ESC] TITLE':'[R] RETRY  [E] RECAP  [ESC] TITLE',174+(G.endPage?6:0),win?10:9);
 }
 
 function renderConsoleOverlay(){
@@ -2908,16 +2951,19 @@ function renderShrineMenu(){
 }
 function renderPause(){
   ctx.drawImage(SP.dither,0,0);
-  const bh=CUSTOM?72:62;rect(48,78,160,bh,0);rect(48,78,160,1,10);rect(48,77+bh,160,1,10);rect(48,78,1,bh,10);rect(207,78,1,bh,10);
+  const bh=CUSTOM?82:72;rect(48,78,160,bh,0);rect(48,78,160,1,10);rect(48,77+bh,160,1,10);rect(48,78,1,bh,10);rect(207,78,1,bh,10);
   drawTextC('PAUSED',86,10,2,8);
   drawTextC('TIME '+fmtTime(G.time)+'  FLR '+pad2(G.floor),106,6);
   drawTextC('[P / ESC] RESUME',118,7);
   drawTextC(CUSTOM?'[R] RETRY MAP':'[R] RESTART RUN',128,9);
-  if(CUSTOM)drawTextC('[B] BACK TO LAB',138,11);
+  if(CUSTOM&&CUSTOM.kind!=='tutorial'&&CUSTOM.kind!=='camp')drawTextC('[B] BACK TO LAB',138,11);
+  drawTextC('[Q] QUIT TO TITLE',CUSTOM?148:138,13);
 }
 function restartRun(){
   sfx('unlock');
-  if(CUSTOM){newRun(true,CUSTOM.map.floor);return;}
+  if(G&&!G.recorded&&!CUSTOM&&G.time>3)finishRun(false,true);
+  if(CUSTOM){if(CUSTOM.camp){CUSTOM.camp.idx=0;CUSTOM.map=CUSTOM.camp.list[0];}newRun(true,CUSTOM.map.floor);if(CUSTOM.kind==='tutorial')tutReset();return;}
+  if(LASTRUN.mode!=='normal'){hubGo(LASTRUN.mode);return;}
   if(!seedLocked)RUN_SEED=randSeed();
   newRun(true,selectedCheckpoint);
 }
@@ -2932,8 +2978,8 @@ function render(){
   else{
     renderWorld();renderMinimap();renderMissions();renderHUD();if(bigMap)renderBigMap();
     if(state==='clear'){const w=164,x=(W-w)/2;rect(x,94,w,38,0);rect(x,94,w,1,10);rect(x,131,w,1,10);
-      drawTextC(CUSTOM?'MAP CLEARED!':G.floor>=50?'SOLAR CROWN YOURS!':(G.floor%5===0?'CHECKPOINT SAVED!':'FLOOR CLEARED!'),102,10);
-      drawTextC(CUSTOM?'PLAY-TEST OVER':G.floor>=50?'ASCENDING...':'DESCENDING...',116,6);}
+      drawTextC(CUSTOM?(CUSTOM.kind==='tutorial'?'TUTORIAL DONE!':CUSTOM.kind==='camp'&&CUSTOM.camp.idx+1<CUSTOM.camp.list.length?'MAP CLEARED!':'MAP CLEARED!'):isFinal()?'SOLAR CROWN YOURS!':(G.floor%5===0?'CHECKPOINT SAVED!':'FLOOR CLEARED!'),102,10);
+      drawTextC(CUSTOM?(CUSTOM.kind==='camp'&&CUSTOM.camp.idx+1<CUSTOM.camp.list.length?'NEXT MAP AHEAD...':'PLAY-TEST OVER'):isFinal()?'ASCENDING...':'DESCENDING...',116,6);}
     if(state==='over'||state==='win')renderEnd();
   }
   if(shrineMenu&&state==='play')renderShrineMenu();
@@ -2968,6 +3014,7 @@ function saveSanitize(o){
   out.checkpoints=Array.isArray(o.checkpoints)?[...new Set(o.checkpoints.filter(x=>Number.isInteger(x)&&x>=1&&x<=50))].sort((a,b)=>a-b):[1];
   if(!out.checkpoints.includes(1))out.checkpoints.unshift(1);
   out.maps=sanitizeMaps(o.maps);
+  metaSanitize(out,o);out.camp.maps=sanitizeMaps(out.camp.maps).slice(0,10);
   for(const k of Object.keys(SAVE))if(!(k in out)&&typeof SAVE[k]!=='object'&&typeof o[k]===typeof SAVE[k])out[k]=o[k];
   return out;
 }
@@ -3920,6 +3967,128 @@ dbgEl.close.addEventListener('click',dbgToggle);
 dbgBuild();
 setInterval(dbgTick,200);
 
+
+// ================= V8: MODES, MUTATORS, STATS, ACHIEVEMENTS, COSMETICS =================
+const MUTS=[
+  {id:'glass',name:'GLASS CANNON',d:'ENEMIES HIT 1.8X HARDER'},
+  {id:'nodash',name:'NO DASH',d:'YOU CANNOT DASH'},
+  {id:'swarm',name:'SWARM',d:'50% MORE ENEMIES PER FLOOR'},
+  {id:'starved',name:'STARVED',d:'MAX FUEL IS 40% LOWER'},
+  {id:'iron',name:'IRON HIDE',d:'ENEMIES HAVE 50% MORE HP'},
+  {id:'pricey',name:'PRICEY SHOP',d:'UPGRADES COST 50% MORE'}];
+const MODE_NAMES={normal:'NORMAL RUN',daily:'DAILY RUN',endless:'ENDLESS',rush:'BOSS RUSH',tutorial:'TUTORIAL',custom:'MAP PLAY-TEST',camp:'CAMPAIGN'};
+const ENEMY_NAMES={clock:'A CLOCKWORK STALKER',drone:'A SENTRY DRONE',beetle:'AN ARC BEETLE',turret:'A WALL TURRET',knight:'AN IRON KNIGHT',sapper:'A SAPPER BOMB',summoner:'A SUMMONER',frostling:'A FROSTLING',arcer:'AN ARCER',cinderling:'A CINDERLING',wraith:'A WRAITH'};
+let LASTRUN={mode:'normal',start:1};
+function hasMut(id){return !!(G&&G.muts&&G.muts.indexOf(id)>=0);}
+function shardMul(){return 1+0.25*(G&&G.muts?G.muts.length:0);}
+function progOK(){return !CUSTOM&&!!G&&(G.mode==='normal'||G.mode==='daily');}   // only these modes move checkpoints and best floor
+function isFinal(){return !!G&&G.floor>=50&&G.mode!=='endless';}
+function dateNum(){const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();}
+function dailySeed(n){n=n||dateNum();return 1+((n*7919)%999983);}
+function dailyMut(n){n=n||dateNum();return MUTS[(n*31+7)%MUTS.length].id;}
+function statAdd(k,v){const s=SAVE.stats;s[k]=Math.min(1e9,(s[k]||0)+v);}
+// A play-test or tutorial swaps SAVE for a snapshot; anything earned meanwhile (achievements, tutorial flag) must also go into that snapshot.
+function snapPatch(fn){if(!CUSTOM)return;try{const o=JSON.parse(CUSTOM.snap);fn(o);CUSTOM.snap=JSON.stringify(o);localStorage.setItem('cindergear_save_v50',CUSTOM.snap);}catch(e){}}
+
+// ---- toasts ----
+const TOASTS=[];
+function toast(s){TOASTS.push({t:3.4,s:String(s)});while(TOASTS.length>4)TOASTS.shift();}
+function updateToasts(dt){for(let i=TOASTS.length-1;i>=0;i--){TOASTS[i].t-=dt;if(TOASTS[i].t<=0)TOASTS.splice(i,1);}}
+function renderToasts(){let y=34;for(const q of TOASTS){const w=textW(q.s)+10,x=Math.round((W-w)/2);rect(x,y,w,11,0);rect(x,y,w,1,10);rect(x,y+10,w,1,10);drawText(q.s,x+5,y+3,7);y+=12;}}
+
+// ---- achievements & cosmetics ----
+const ACH=[
+  {id:'blood',name:'FIRST BLOOD',d:'MELT YOUR FIRST ENEMY',test:()=>G&&G.stats.kills>=1},
+  {id:'slayer',name:'SLAYER',d:'MELT 500 ENEMIES IN TOTAL',test:()=>SAVE.stats.kills+(G&&!G.recorded&&!CUSTOM?G.stats.kills:0)>=500},
+  {id:'deep10',name:'GOING DOWN',d:'REACH FLOOR 10',test:()=>SAVE.bestFloor>=10},
+  {id:'deep25',name:'DEEP DIVER',d:'REACH FLOOR 25',test:()=>SAVE.bestFloor>=25},
+  {id:'crown',name:'CROWN BEARER',d:'WIN A RUN',test:()=>SAVE.stats.wins>=1},
+  {id:'boss1',name:'WARDEN DOWN',d:'DEFEAT YOUR FIRST BOSS'},
+  {id:'flawless',name:'UNTOUCHED',d:'DEFEAT A BOSS WITHOUT BEING HIT'},
+  {id:'boom',name:'DEMOLITION',d:'DETONATE 15 BARRELS IN ONE RUN',test:()=>G&&G.stats.barrels>=15},
+  {id:'hoard',name:'HOARDER',d:'COLLECT 300 GEMS IN TOTAL',test:()=>SAVE.stats.gems+(G&&!G.recorded&&!CUSTOM?G.stats.gems:0)>=300},
+  {id:'daily',name:'DAILY GRIND',d:'FINISH A DAILY RUN',test:()=>SAVE.stats.dailies>=1},
+  {id:'endless60',name:'NO CEILING',d:'REACH FLOOR 60 IN ENDLESS',test:()=>SAVE.stats.endless>=60},
+  {id:'rush',name:'BOSS HUNTER',d:'WIN A BOSS RUSH'},
+  {id:'hard',name:'MASOCHIST',d:'WIN WITH 2+ MUTATORS ACTIVE'},
+  {id:'speed',name:'SPEEDRUNNER',d:'WIN A FULL RUN UNDER 20 MINUTES'},
+  {id:'student',name:'GRADUATE',d:'FINISH THE TUTORIAL'},
+  {id:'camp',name:'CAMPAIGNER',d:'CLEAR A CUSTOM CAMPAIGN'}];
+const COS=[
+  {id:'flame',name:'EMBER',req:null,a:9,b:8,c:10},
+  {id:'frost',name:'FROST',req:'deep10',a:12,b:7,c:1},
+  {id:'toxic',name:'TOXIC',req:'slayer',a:11,b:3,c:10},
+  {id:'royal',name:'ROYAL',req:'deep25',a:14,b:13,c:2},
+  {id:'gold',name:'GOLDEN',req:'crown',a:10,b:9,c:7},
+  {id:'void',name:'VOID',req:'flawless',a:13,b:2,c:14}];
+function ach(id){
+  if(SAVE.ach.includes(id))return;
+  const a=ACH.find(x=>x.id===id);if(!a)return;
+  SAVE.ach.push(id);
+  if(CUSTOM)snapPatch(o=>{if(!Array.isArray(o.ach))o.ach=[];if(!o.ach.includes(id))o.ach.push(id);});else saveGame();
+  toast('ACHIEVEMENT: '+a.name);sfx('unlock');
+  const c=COS.find(x=>x.req===id);if(c)toast('UNLOCKED: '+c.name+' SHOTS');
+}
+function achCheck(){for(const a of ACH)if(a.test&&!SAVE.ach.includes(a.id)){let ok=false;try{ok=!!a.test();}catch(e){}if(ok)ach(a.id);}}
+function cosOwned(c){return !c.req||SAVE.ach.includes(c.req);}
+function cosCur(){const c=COS.find(x=>x.id===SAVE.cos);return c&&cosOwned(c)?c:COS[0];}
+function cosSp(){const c=cosCur();return c.id==='flame'?[10,9]:[c.a,c.b,c.c,7];}
+function cosTrail(){const c=cosCur();return R()<.5?c.a:c.b;}
+function cosFb(){
+  const c=cosCur();if(c.id==='flame')return SP.fb;
+  SP.fbCos=SP.fbCos||{};
+  if(!SP.fbCos[c.id]){const h=n=>n.toString(16);SP.fbCos[c.id]=[spr(recolor(FIREBALL,{'8':h(c.b),'9':h(c.a),'a':h(c.c)})),spr(recolor(FIREBALL,{'8':h(c.a),'9':h(c.b),'a':h(c.c)}))];}
+  return SP.fbCos[c.id];
+}
+
+// ---- run bookkeeping ----
+function leaveRunSeed(){if(G&&G.restoreSeed){RUN_SEED=G.restoreSeed.s;seedLocked=G.restoreSeed.l;G.restoreSeed=null;}}
+function deathCause(){
+  let best=null,bd=70;
+  for(const e of F.enemies){if(e.hp<=0)continue;const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;best=e;}}
+  if(best)return best.boss?(best.bossName||'A BOSS'):(ENEMY_NAMES[best.type]||'AN ENEMY');
+  for(const p of F.projs)if(!p.dead&&p.k!=='fb'&&Math.hypot(p.x-P.x,p.y-P.y)<24)return 'ENEMY FIRE';
+  const t=tAt(Math.floor(P.x/16),Math.floor(P.y/16));
+  if(t===T.WATER||t===T.STEAM)return 'SCALDING STEAM';
+  return 'THE DARK (FUEL RAN OUT)';
+}
+function finishRun(win,abandon){
+  if(!G||G.recorded||CUSTOM)return;
+  G.recorded=true;
+  const s=SAVE.stats,rec=[];G.records=rec;
+  statAdd('runs',1);if(win)statAdd('wins',1);else if(!abandon)statAdd('deaths',1);
+  statAdd('kills',G.stats.kills);statAdd('gems',G.stats.gems);statAdd('barrels',G.stats.barrels);statAdd('time',Math.floor(G.time));
+  statAdd('floors',Math.max(0,G.floor-G.startFlr+(win?1:0)));
+  if(progOK()&&G.floor>G.bestAtStart&&G.floor<=50)rec.push('NEW BEST FLOOR');
+  if(win&&G.mode==='normal'&&G.startFlr===1&&(!s.bestTime||G.time<s.bestTime)){s.bestTime=Math.max(1,Math.floor(G.time));rec.push('NEW BEST TIME');}
+  if(G.mode==='endless'&&G.floor>s.endless){s.endless=G.floor;rec.push('NEW ENDLESS BEST');}
+  if(G.mode==='rush'&&G.floor>s.rush){s.rush=G.floor;rec.push('NEW RUSH BEST');}
+  if(G.mode==='daily'){
+    const dl=SAVE.daily,today=G.date||dateNum(),rec1={date:today,floor:G.floor,time:Math.floor(G.time),win:win?1:0};
+    if(dl.date!==today){statAdd('dailies',1);SAVE.daily=rec1;rec.push('DAILY RECORDED');}
+    else if(G.floor>dl.floor||(G.floor===dl.floor&&win&&(!dl.win||G.time<dl.time))){SAVE.daily=rec1;rec.push('NEW DAILY BEST');}
+  }
+  if(win&&G.mode==='rush')ach('rush');
+  if(win&&G.muts.length>=2)ach('hard');
+  if(win&&G.mode==='normal'&&G.startFlr===1&&G.time<1200)ach('speed');
+  achCheck();
+  for(const r of rec)toast(r);
+  saveGame();
+}
+function goTitle(){
+  clearInputEdge();paused=false;shrineMenu=null;loreOpen=false;bigMap=false;
+  leaveRunSeed();
+  if(CUSTOM)labRestore();
+  state='title';sfx('blip');
+}
+function rushKit(){   // boss rush skips shops between bosses, so each boss floor grants what a checkpoint start would
+  const t=Math.floor((G.floor-1)/5),dt=t-(G.kitTier||0);
+  if(dt>0){G.kitTier=t;G.upg.core+=dt;G.maxFuel+=15*dt;G.fuel=G.maxFuel;G.gems+=4*dt;}
+  const f=G.floor;
+  G.upg.blue=G.upg.blue||f>=11;G.upg.trail=G.upg.trail||f>=16;G.upg.siphon=G.upg.siphon||f>=6;G.upg.magnet=G.upg.magnet||f>=6;
+  G.upg.split=G.upg.split||f>=26;G.upg.arc=G.upg.arc||f>=21;G.upg.cryo=G.upg.cryo||f>=31;
+}
+// ===== V8 END =====
 
 // ================= MAIN LOOP =================
 startLoading('title','INITIALIZING CORE');
