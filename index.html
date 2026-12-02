@@ -2390,6 +2390,7 @@ function updatePlay(dt){
   if(hitstop>0){hitstop--;return;}
   updatePlayer(dt);if(state!=='play')return;
   if(P.dashT>0)dashHitCheck();
+  if(TUT&&CUSTOM&&CUSTOM.kind==='tutorial')tutUpdate();
   updateTiles(dt);updateEnemies(dt);updateProjs(dt);updateItems(dt);updateWorld(dt);
   for(const tr of F.trails){tr.t-=dt;if(R()<dt*8)part(tr.x+(R()-.5)*6,tr.y,0,-20,R()<.5?9:8,0.3,0);if(!tr.lit){tr.lit=1;const cx=Math.floor(tr.x/16),cy=Math.floor(tr.y/16);for(const [dx,dy] of DIR4)ignite(cx+dx,cy+dy);}}
   F.trails=F.trails.filter(t=>t.t>0);
@@ -2502,9 +2503,10 @@ function update(dt){
     if(mouse.lHit&&mouse.y>=116&&mouse.y<=128){
       cycleCheckpoint(1);
     }
-    const onBuilder=inBox(TBTN),onLab=inBox(TLAB);
+    const onBuilder=inBox(TBTN),onLab=inBox(TLAB),onHub=inBox(THUB);
     if(hit('KeyB')||(mouse.lHit&&onBuilder)){sfx('unlock');buildStart();}
     else if(mouse.lHit&&onLab){sfx('unlock');labOpen();}
+    else if(hit('KeyH')||(mouse.lHit&&onHub)){hubOpen();}
     else if(hit('Enter','NumpadEnter')||(mouse.lHit&&mouse.y>185)){
       const cur=getPreviewFlame();
       if(!SAVE.unlocked.includes(cur.id)){
@@ -2528,11 +2530,12 @@ function update(dt){
     if(R()<.5)part(112+R()*32,68,(R()-.5)*20,-30-R()*40,[8,9,10][ri(0,2)],0.8+R()*0.6,-10);
     updateFx(dt);
   }
+  else if(state==='hub')updateHub(dt);
   else if(state==='play')updatePlay(dt);
   else if(state==='clear'){
     clearT-=dt;updateFx(dt);
     if(clearT<=0){
-      if(CUSTOM){state='win';sfx('unlock');}
+      if(CUSTOM){if(CUSTOM.camp&&CUSTOM.camp.idx+1<CUSTOM.camp.list.length)openShop();else{state='win';sfx('unlock');customDone();}}
       else if(isFinal()){
         if((G.mode==='normal'||G.mode==='daily')&&!SAVE.unlocked.includes('solar')){SAVE.unlocked.push('solar');saveGame();}
         playCutscene('finale',()=>{clearInputEdge();state='win';sfx('unlock');});
@@ -2898,7 +2901,7 @@ function renderLoreOverlay(){
 
 const TFV=Array.from({length:16*14},()=>ri(0,2));
 const CURSOR_MENU=['k........','kk.......','kyk......','kyyk.....','kyyyk....','kyyyyk...','kyyyyyk..','kyyyyyyk.','kyyyoookk','kyokyk...','kk.kyyk..','k..kyyk..','....kk...'];
-const TBTN={x:16,y:186,w:108,h:12},TLAB={x:132,y:186,w:108,h:12};
+const TBTN={x:10,y:186,w:72,h:12},TLAB={x:92,y:186,w:72,h:12},THUB={x:174,y:186,w:72,h:12};
 const inBox=(b)=>mouse.inBounds&&mouse.x>=b.x&&mouse.x<b.x+b.w&&mouse.y>=b.y&&mouse.y<b.y+b.h;
 function renderTitle(){
   const af=Math.floor(time*6)%2;
@@ -2925,9 +2928,10 @@ function renderTitle(){
   const L=[['WASD + MOUSE','MOVE & AIM'],['CLICK/J: SHOOT','HOLD: CHARGED SHOT'],['K/RMB/SPACE: DASH','[E] USE  [L] CODEX'],['[P] PAUSE','[F1] DEBUG PANEL']];
   L.forEach(([a,b],k)=>{drawText(a,24,137+k*8,10);drawText(b,130,137+k*8,6);});
   drawTextC('SEED: '+RUN_SEED+(seedLocked?' LOCKED':'')+'  [R] NEW',169,13);
-  drawTextC('REACH FLOOR 50. CLAIM THE SOLAR CROWN.',179,14);
+  {const mn=SAVE.mut.filter(id=>MUTS.some(m=>m.id===id)).length;drawTextC(mn?'MUTATORS ON: '+mn+'  (+'+(mn*25)+'% SHARDS)':'REACH FLOOR 50. CLAIM THE SOLAR CROWN.',179,mn?10:14);}
   drawTextS(VER+' / 50-FLOOR',4,4,13,0);
-  for(const [bx,lbl] of [[TBTN,'MAP BUILDER [B]'],[TLAB,'MAP LAB']]){const hov=inBox(bx),c=hov?10:5;
+  if(PAD.on)drawText('PAD OK',W-4-textW('PAD OK'),4,11);
+  for(const [bx,lbl] of [[TBTN,'BUILDER [B]'],[TLAB,'MAP LAB'],[THUB,'MORE [H]']]){const hov=inBox(bx),c=hov?10:5;
    rect(bx.x,bx.y,bx.w,bx.h,hov?1:0);rect(bx.x,bx.y,bx.w,1,c);rect(bx.x,bx.y+bx.h-1,bx.w,1,c);rect(bx.x,bx.y,1,bx.h,c);rect(bx.x+bx.w-1,bx.y,1,bx.h,c);
    drawText(lbl,bx.x+Math.round((bx.w-textW(lbl))/2),bx.y+3,hov?10:11);}
   const prompt=owned?'[PRESS ENTER TO IGNITE]':(SAVE.bank>=curFl.cost?'[PRESS ENTER TO UNLOCK]':'[LOCKED - EARN SHARDS]');
@@ -2952,7 +2956,7 @@ function renderEnd(){
     if(!any)drawText('NONE',40,uy+2,5);
     const rc=G.records||[];rc.slice(0,2).forEach((r,k)=>drawTextC(r,150+k*9,10));
   }else{
-    if(win){blit(SP.crown,112,48,32,32);drawTextC(tut?'TUTORIAL DONE!':cu?'MAP CLEARED!':G.mode==='rush'?'ALL BOSSES DOWN!':'CROWN RECLAIMED!',86,10,2,9);}
+    if(win){blit(SP.crown,112,48,32,32);drawTextC(tut?'TUTORIAL DONE!':camp?'CAMPAIGN CLEARED!':cu?'MAP CLEARED!':G.mode==='rush'?'ALL BOSSES DOWN!':'CROWN RECLAIMED!',86,10,2,9);}
     else{blit(SP.playerSets.amber.w[0],112,48,32,32);drawTextC('THE FLAME FADES',86,8,2,2);}
     const lines=[['FLOOR REACHED',G.mode==='endless'?pad2(G.floor):pad2(G.floor)+'/50'],['ENEMIES MELTED',String(G.stats.kills)],['BARRELS DETONATED',String(G.stats.barrels)],['GEMS COLLECTED',String(G.stats.gems)],['RUN TIME',fmtTime(G.time)],['SEED',String(G.seed)]];
     lines.forEach(([a,b],k)=>{drawText(a,40,104+k*11,6);drawText(b,216-textW(b),104+k*11,10);});
@@ -3050,6 +3054,7 @@ function render(){
   if(state==='loading')renderLoading();
   else if(state==='cutscene')renderCutscene();
   else if(state==='title')renderTitle();
+  else if(state==='hub')renderHub();
   else if(state==='shop')renderShop();
   else if(state==='build'){renderWorld();renderBuildOverlay();}
   else{
@@ -3061,7 +3066,9 @@ function render(){
   }
   if(shrineMenu&&state==='play')renderShrineMenu();
   if(paused&&state==='play')renderPause();
+  if(CUSTOM&&CUSTOM.kind==='tutorial'&&state==='play'&&!paused&&!bigMap)renderTutorial();
   if(loreOpen)renderLoreOverlay();
+  renderToasts();
   if(CON.open)renderConsoleOverlay();
   if(mouse.inBounds&&((state!=='play'&&state!=='build')||paused||loreOpen||shrineMenu||CON.open)){
     // menu cursor: a little flame arrow, brighter when it is over something clickable
@@ -3498,7 +3505,7 @@ function labPlay(){
 }
 function labPersist(){
   if(CUSTOM){ // a play-test or the builder is running: write the maps into the saved snapshot, never the run's progress
-    try{const o=JSON.parse(CUSTOM.snap);o.maps=SAVE.maps;CUSTOM.snap=JSON.stringify(o);localStorage.setItem('cindergear_save_v50',CUSTOM.snap);}catch(e){}
+    try{const o=JSON.parse(CUSTOM.snap);o.maps=SAVE.maps;o.camp=SAVE.camp;CUSTOM.snap=JSON.stringify(o);localStorage.setItem('cindergear_save_v50',CUSTOM.snap);}catch(e){}
   }else saveGame();
   labSlots();
 }
@@ -3557,6 +3564,7 @@ function labAddMaps(list){
   '<label style="display:inline-flex;gap:4px">Unreachable in red <input type="checkbox" id="labReach"></label></div>'+
   '<div id="labInfo" class="labInfo"></div></div></div><hr>'+
   '<div><button id="labPlay" type="button"><b>Play-test</b></button><button id="labSaveB2" type="button">Save map</button><span class="adv"><button id="labCode" type="button">Share code</button><button id="labImpCode" type="button">Import code</button><button id="labFileB" type="button">Download maps (.cindergear)</button><button id="labLoadB" type="button">Import file</button><input type="file" id="labIn" accept=".cindergear,.json,application/json" style="display:none"></span></div>'+
+  '<div class="adv" style="margin-top:4px"><b>Campaign</b> <span id="campInfo"></span><br><button id="campAdd" type="button">Add this map to campaign</button><button id="campPlay" type="button">Play campaign</button><button id="campCodeB" type="button">Campaign code</button><button id="campImpB" type="button">Import campaign code</button><button id="campClear" type="button">Clear campaign</button></div>'+
   '<textarea class="adv" id="labText" spellcheck="false" placeholder="A map share code appears here. Paste one and press Import code."></textarea><p id="labMsg" style="margin:2px 0"></p>'+
   '<p class="adv" style="margin:2px 0;color:#555">Play-tests never change your progress, shards or checkpoints. Press B on the pause or end screen to come back here.</p>';
   const $=id=>document.getElementById(id);
@@ -4168,7 +4176,211 @@ function rushKit(){   // boss rush skips shops between bosses, so each boss floo
 function dashHitCheck(){   // 'DASH HITS' mission: pass through each enemy once per dash
   for(const e of F.enemies){if(e.hp<=0||e.dashTag===P.dashId)continue;if(Math.hypot(e.x-P.x,e.y-P.y)<12){e.dashTag=P.dashId;missionAdd('dashhit',1);}}
 }
+// ================= V8 HUB: MODES, MUTATORS, STATS, ACHIEVEMENTS, COSMETICS =================
+const HUB={page:'main',sel:0,top:0,mx:-1,my:-1};
+const HUB_Y=44,HUB_RH=11,HUB_VIS=10;
+function hubOpen(){HUB.page='main';HUB.sel=0;HUB.top=0;HUB.mx=-1;HUB.my=-1;state='hub';sfx('unlock');clearInputEdge();}
+function hubPage(n){HUB.page=n;HUB.sel=0;HUB.top=0;sfx('blip');clearInputEdge();}
+function hubBackTitle(){state='title';sfx('blip');clearInputEdge();}
+function fmtDur(sec){sec=Math.floor(sec);const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60);return h>0?h+'H '+pad2(m)+'M':m+'M '+pad2(sec%60)+'S';}
+function hubGo(mode){
+  clearInputEdge();
+  if(mode==='daily'){
+    leaveRunSeed();const rs={s:RUN_SEED,l:seedLocked};RUN_SEED=dailySeed();seedLocked=true;
+    newRun(true,1,'daily');G.restoreSeed=rs;
+  }else if(mode==='endless'){if(!seedLocked)RUN_SEED=randSeed();newRun(true,selectedCheckpoint,'endless');}
+  else if(mode==='rush'){if(!seedLocked)RUN_SEED=randSeed();newRun(true,5,'rush');}
+}
+function hubData(){
+  const pg=HUB.page;
+  if(pg==='main'){
+    const dl=SAVE.daily,today=dateNum(),dm=MUTS.find(m=>m.id===dailyMut());
+    const nc=SAVE.camp.maps.length,na=ACH.filter(a=>SAVE.ach.includes(a.id)).length;
+    return {title:'MORE MODES',selectable:true,rows:[
+      {l:'DAILY RUN',r:dl.date===today?(dl.win?'WON':'FLR '+pad2(dl.floor)):'NEW',d:'TODAYS SEED FOR EVERYONE. FORCED MUTATOR: '+dm.name+'.',go:()=>hubGo('daily')},
+      {l:'MUTATORS',r:SAVE.mut.length?SAVE.mut.length+' ON':'OFF',d:'MAKE NORMAL RUNS HARDER FOR EXTRA SHARDS.',go:()=>hubPage('mut')},
+      {l:'ENDLESS MODE',r:SAVE.stats.endless?'BEST '+SAVE.stats.endless:'',d:'NO FINAL FLOOR. START AT YOUR CHECKPOINT AND KEEP GOING.',go:()=>hubGo('endless')},
+      {l:'BOSS RUSH',r:SAVE.stats.rush?'BEST '+pad2(SAVE.stats.rush):'',d:'ONLY THE TEN BOSS FLOORS, WITH A SHOP AFTER EACH BOSS.',go:()=>hubGo('rush')},
+      {l:'TUTORIAL',r:SAVE.tut?'DONE':'START HERE',d:'A SHORT GUIDED FLOOR. NOTHING IN IT IS SAVED.',go:()=>tutStart()},
+      {l:'CAMPAIGN',r:nc?nc+' MAPS':'EMPTY',d:nc?'PLAY YOUR CHAINED MAP LAB MAPS WITH A SHOP BETWEEN.':'BUILD ONE IN THE MAP LAB (ADD MAPS TO CAMPAIGN).',go:()=>campaignStart()},
+      {l:'STATS',r:'',d:'YOUR LIFETIME NUMBERS.',go:()=>hubPage('stats')},
+      {l:'ACHIEVEMENTS',r:na+'/'+ACH.length,d:'EARN THEM TO UNLOCK SHOT COLORS.',go:()=>hubPage('ach')},
+      {l:'COSMETICS',r:cosCur().name,d:'PICK YOUR FIREBALL COLORS.',go:()=>hubPage('cos')},
+      {l:'BACK',r:'',d:'',go:hubBackTitle}]};
+  }
+  if(pg==='mut'){
+    return {title:'MUTATORS',selectable:true,note:'EACH ONE ON GIVES +25% SHARDS. NOT USED IN DAILY.',rows:MUTS.map(m=>{const on=SAVE.mut.includes(m.id);
+      return {l:m.name,r:on?'[X]':'[ ]',c:on?10:7,d:m.d,go:()=>{if(on)SAVE.mut=SAVE.mut.filter(x=>x!==m.id);else SAVE.mut.push(m.id);saveGame();sfx('blip');}};})};
+  }
+  if(pg==='ach'){
+    return {title:'ACHIEVEMENTS',selectable:true,rows:ACH.map(a=>{const on=SAVE.ach.includes(a.id);return {l:a.name,r:on?'DONE':'--',c:on?10:5,rc:on?11:5,d:a.d};})};
+  }
+  if(pg==='cos'){
+    return {title:'COSMETICS',selectable:true,rows:COS.map(c=>{const own=cosOwned(c),cur=cosCur().id===c.id;
+      const req=c.req?ACH.find(a=>a.id===c.req):null;
+      return {l:c.name+' SHOTS',r:cur?'ON':own?'':'LOCKED',c:own?7:5,rc:cur?11:8,d:own?'PRESS ENTER TO EQUIP.':'UNLOCK: '+(req?req.name+' - '+req.d:'?'),go:()=>{if(own){SAVE.cos=c.id;saveGame();sfx('unlock');}else sfx('deny');}};})};
+  }
+  const s=SAVE.stats,dl=SAVE.daily;
+  return {title:'STATS',selectable:false,rows:[
+    {l:'RUNS PLAYED',r:String(s.runs)},{l:'RUNS WON',r:String(s.wins)},{l:'DEATHS',r:String(s.deaths)},
+    {l:'ENEMIES MELTED',r:String(s.kills)},{l:'GEMS COLLECTED',r:String(s.gems)},{l:'BARRELS DETONATED',r:String(s.barrels)},
+    {l:'FLOORS CLEARED',r:String(s.floors)},{l:'TIME PLAYED',r:fmtDur(s.time)},{l:'BEST WIN TIME',r:s.bestTime?fmtTime(s.bestTime):'-'},
+    {l:'ENDLESS BEST FLOOR',r:s.endless?String(s.endless):'-'},{l:'BOSS RUSH BEST',r:s.rush?pad2(s.rush):'-'},
+    {l:'DAILY RUNS',r:String(s.dailies)},{l:'LAST DAILY',r:dl.date?dl.date+' FLR '+pad2(dl.floor)+(dl.win?' WON':''):'-'}]};
+}
+function hubRowAt(){
+  if(!mouse.inBounds||mouse.x<16||mouse.x>240||mouse.y<HUB_Y-2)return -1;
+  const i=Math.floor((mouse.y-(HUB_Y-2))/HUB_RH);return i>=0&&i<HUB_VIS?i+HUB.top:-1;
+}
+function updateHub(dt){
+  const pg=hubData(),n=pg.rows.length;
+  if(pg.selectable){
+    const moved=mouse.inBounds&&(mouse.x!==HUB.mx||mouse.y!==HUB.my);HUB.mx=mouse.x;HUB.my=mouse.y;
+    if(moved){const i=hubRowAt();if(i>=0&&i<n)HUB.sel=i;}
+    if(hit('KeyW','ArrowUp')){HUB.sel=(HUB.sel+n-1)%n;sfx('blip');}
+    if(hit('KeyS','ArrowDown')){HUB.sel=(HUB.sel+1)%n;sfx('blip');}
+    if(HUB.sel<HUB.top)HUB.top=HUB.sel;if(HUB.sel>=HUB.top+HUB_VIS)HUB.top=HUB.sel-HUB_VIS+1;
+    let act=hit('Enter','NumpadEnter','Space');
+    if(mouse.lHit){const i=hubRowAt();if(i>=0&&i<n){HUB.sel=i;act=true;}}
+    if(act){const row=pg.rows[HUB.sel];if(row&&row.go)row.go();clearInputEdge();}
+  }
+  if(state==='hub'&&hit('Escape','Backspace')){if(HUB.page==='main')hubBackTitle();else hubPage('main');}
+  updateFx(dt);
+}
+function hubBack(){
+  const af=Math.floor(time*6)%2;
+  for(let y=0;y<14;y++)for(let x=0;x<16;x++){const wall=y===0||y===13||x===0||x===15;blit(wall?SP.wall:SP.floor[TFV[y*16+x]],x*16,y*16);if(y===0&&(x===2||x===6||x===9||x===13))blit(SP.torch[(af+x)%2],x*16,0);}
+  const fl=()=>R()*6;
+  applyLight([{x:40,y:8,r:46+fl()},{x:104,y:8,r:46+fl()},{x:152,y:8,r:46+fl()},{x:216,y:8,r:46+fl()},{x:128,y:110,r:110}],3,224);
+}
+function renderHub(){
+  hubBack();
+  const pg=hubData(),n=pg.rows.length;
+  rect(14,16,228,184,0);rect(14,16,228,1,5);rect(14,199,228,1,5);
+  drawTextC(pg.title,22,10,2,8);
+  const end=Math.min(n,HUB.top+HUB_VIS);
+  for(let i=HUB.top;i<end;i++){
+    const row=pg.rows[i],y=HUB_Y+(i-HUB.top)*HUB_RH,sel=pg.selectable&&i===HUB.sel;
+    if(sel)rect(18,y-2,220,HUB_RH,1);
+    drawText((sel?'> ':'  ')+row.l,22,y,sel?10:(row.c!==undefined?row.c:7));
+    if(row.r)drawText(row.r,234-textW(row.r),y,row.rc!==undefined?row.rc:(sel?10:12));
+  }
+  if(HUB.top>0)drawText('^',232,HUB_Y-9,6);
+  if(end<n)drawText('V',232,HUB_Y+HUB_VIS*HUB_RH-2,6);
+  if(pg.selectable){
+    const row=pg.rows[HUB.sel];
+    if(row&&row.d)wrapText(row.d,36).slice(0,2).forEach((t,k)=>drawText(t,22,HUB_Y+HUB_VIS*HUB_RH+4+k*8,6));
+    if(pg.note)drawText(pg.note,22,HUB_Y+HUB_VIS*HUB_RH+22,13);
+  }
+  drawTextC(pg.selectable?'[W/S] PICK  [ENTER] OK  [ESC] BACK':'[ESC] BACK',189,5);
+}
+
+// ================= V8 TUTORIAL =================
+let TUT=null;
+const TUT_STEPS=[
+  ['MOVE: WASD OR ARROW KEYS','WALK AROUND THE ROOM.'],
+  ['AIM WITH THE MOUSE, CLICK','FIRE A FEW FIREBALLS.'],
+  ['HOLD CLICK TO CHARGE','THEN LET GO FOR A BIG SHOT.'],
+  ['DASH: SPACE OR RIGHT CLICK','DASHING MAKES YOU INVINCIBLE.'],
+  ['MELT AN ENEMY','FUEL IS YOUR HEALTH. WATCH THE BAR.'],
+  ['GRAB A GEM','GEMS BUY UPGRADES IN THE SHOP.'],
+  ['FINISH THE MISSIONS','LIST ON THE RIGHT. [T] HIDES IT.'],
+  ['TAKE THE KEY TO THE EXIT','THE GLOWING DOOR ENDS THE FLOOR.']];
+function tutMap(){return sanitizeMap({name:'TUTORIAL',seed:4242,floor:1,rooms:10,water:10,clutter:30,enemies:60,danger:10,boss:0,shrines:0,ms:['gem'],edits:{}});}
+function tutStart(){
+  clearInputEdge();
+  const snap=CUSTOM?CUSTOM.snap:JSON.stringify(SAVE),cp=CUSTOM?CUSTOM.cp:selectedCheckpoint;
+  CUSTOM={map:tutMap(),snap,cp,kind:'tutorial'};
+  BM.on=false;buildBar(false);
+  newRun(true,1);tutReset();
+}
+function tutReset(){TUT={step:0,moved:0,lx:P.x,ly:P.y,shots:0,charged:false,dashed:false,seen:new WeakSet(),flash:0};}
+function tutUpdate(){
+  if(!TUT||state!=='play')return;
+  TUT.moved+=Math.hypot(P.x-TUT.lx,P.y-TUT.ly);TUT.lx=P.x;TUT.ly=P.y;
+  for(const q of F.projs)if(q.k==='fb'&&!TUT.seen.has(q)){TUT.seen.add(q);TUT.shots++;if(q.charged||q.super)TUT.charged=true;}
+  if(P.dashT>0)TUT.dashed=true;
+  if(TUT.flash>0)TUT.flash-=1/60;
+  const done=[()=>TUT.moved>48,()=>TUT.shots>=2,()=>TUT.charged,()=>TUT.dashed,()=>G.stats.kills>=1,()=>G.stats.gems>=1,()=>F.keyHeld||F.exitOpen||(F.missions&&F.missions.every(m=>m.done)),()=>false];
+  while(TUT.step<TUT_STEPS.length-1&&done[TUT.step]()){TUT.step++;TUT.flash=0.8;sfx('blip');}
+}
+function renderTutorial(){
+  if(!TUT)return;
+  const t=TUT_STEPS[TUT.step],c=TUT.flash>0&&(frame>>2)%2?10:11;
+  rect(12,34,232,23,0);rect(12,34,232,1,c);rect(12,56,232,1,c);
+  drawTextC(t[0],38,10);drawTextC(t[1],47,6);
+  drawText((TUT.step+1)+'/'+TUT_STEPS.length,222,38,5);
+}
+function customDone(){
+  if(!CUSTOM)return;
+  if(CUSTOM.kind==='tutorial'){SAVE.tut=1;snapPatch(o=>{o.tut=1;});ach('student');}
+  if(CUSTOM.kind==='camp')ach('camp');
+}
+
+// ================= V8 CUSTOM CAMPAIGNS =================
+function campCode(){return 'CGC1:'+labB64({name:SAVE.camp.name,maps:SAVE.camp.maps});}
+function campReadCode(code){
+  code=String(code||'').trim();
+  if(!code.startsWith('CGC1:'))throw new Error('That is not a campaign code (it should start with CGC1:).');
+  let o;try{o=labUnb64(code.slice(5));}catch(e){throw new Error('The code is damaged or incomplete.');}
+  const maps=sanitizeMaps(o&&o.maps).slice(0,10);
+  if(!maps.length)throw new Error('That campaign has no valid maps.');
+  return {name:String(o.name||'CAMPAIGN').replace(/[^A-Za-z0-9 _-]/g,'').slice(0,24)||'CAMPAIGN',maps};
+}
+function campSync(){const el=document.getElementById('campInfo');if(el)el.textContent=SAVE.camp.maps.length+'/10 maps: '+(SAVE.camp.maps.map(m=>m.name).join(' > ')||'empty');}
+function campPlay(list){
+  clearInputEdge();
+  const snap=CUSTOM?CUSTOM.snap:JSON.stringify(SAVE),cp=CUSTOM?CUSTOM.cp:selectedCheckpoint;
+  CUSTOM={map:list[0],snap,cp,kind:'camp',camp:{list,idx:0}};
+  BM.on=false;buildBar(false);labClose();
+  newRun(true,list[0].floor);
+}
+function campaignStart(){
+  if(!SAVE.camp.maps.length){sfx('deny');toast('NO CAMPAIGN YET - BUILD ONE IN MAP LAB');return;}
+  campPlay(SAVE.camp.maps.map(m=>sanitizeMap(m)).filter(Boolean));
+}
+function campAdvance(){const c=CUSTOM.camp;c.idx=Math.min(c.list.length-1,c.idx+1);CUSTOM.map=c.list[c.idx];G.floor=CUSTOM.map.floor;G.seed=CUSTOM.map.seed;}
+(function(){
+  const $=id=>document.getElementById(id);if(!$('campAdd'))return;
+  $('campAdd').addEventListener('click',()=>{labRegen();if(lab.v.errors.length){labMsg('Fix the errors first: '+lab.v.errors[0],true);return;}if(SAVE.camp.maps.length>=10){labMsg('A campaign holds up to 10 maps.',true);return;}SAVE.camp.maps.push(sanitizeMap(lab.p));labPersist();campSync();labMsg('Added. The campaign now has '+SAVE.camp.maps.length+' map(s).');});
+  $('campClear').addEventListener('click',()=>{if(SAVE.camp.maps.length&&typeof confirm==='function'&&!confirm('Remove all maps from the campaign? (Your saved map slots are not touched.)'))return;SAVE.camp.maps=[];labPersist();campSync();labMsg('Campaign cleared.');});
+  $('campPlay').addEventListener('click',()=>{if(!SAVE.camp.maps.length){labMsg('Add at least one map first.',true);return;}if(!CUSTOM&&G&&(state==='play'||state==='clear'||state==='shop')&&typeof confirm==='function'&&!confirm('Starting the campaign ends your current run (your saved progress is not touched). Continue?'))return;campaignStart();});
+  $('campCodeB').addEventListener('click',()=>{if(!SAVE.camp.maps.length){labMsg('The campaign is empty.',true);return;}try{const t=campCode();$('labText').value=t;$('labText').select();labMsg('Campaign code made ('+Math.ceil(t.length/1024)+' KB). Copy it and send it to a friend.');}catch(e){labMsg('Could not make a code.',true);}});
+  $('campImpB').addEventListener('click',()=>{try{const c=campReadCode($('labText').value);if(SAVE.camp.maps.length&&typeof confirm==='function'&&!confirm('Replace your current campaign with the imported one?'))return;SAVE.camp=c;labPersist();campSync();labMsg('Campaign imported: '+c.maps.length+' map(s).');}catch(e){labMsg(e.message,true);}});
+  const o=labSlots;labSlots=function(){const r=o.apply(this,arguments);campSync();return r;};
+  campSync();
+})();
+
+// ================= V8 GAMEPAD (Gamepad API drives the same keys the keyboard does) =================
+const PAD={on:false,keys:{},aim:false};
+function padSet(code,v){
+  if(v){if(!PAD.keys[code]){PAD.keys[code]=1;pressed[code]=true;}keys[code]=true;}
+  else if(PAD.keys[code]){PAD.keys[code]=0;keys[code]=false;}
+}
+function padRelease(){for(const c in PAD.keys)if(PAD.keys[c]){PAD.keys[c]=0;keys[c]=false;}if(PAD.aim){PAD.aim=false;mouse.inBounds=false;}}
+function padPoll(){
+  if(!navigator.getGamepads)return;
+  let gp=null;try{for(const g of navigator.getGamepads()||[])if(g&&g.connected){gp=g;break;}}catch(e){}
+  if(!gp){if(PAD.on){PAD.on=false;padRelease();}return;}
+  if(!PAD.on){PAD.on=true;toast('GAMEPAD CONNECTED');}
+  const ax=gp.axes||[],b=i=>!!(gp.buttons&&gp.buttons[i]&&gp.buttons[i].pressed),dz=0.3;
+  if(!PAD.any&&gp.buttons&&gp.buttons.some(x=>x&&x.pressed)){PAD.any=true;initAudio();}
+  const lx=ax[0]||0,ly=ax[1]||0,rx=ax[2]||0,ry=ax[3]||0;
+  padSet('ArrowLeft',lx<-dz||b(14));padSet('ArrowRight',lx>dz||b(15));padSet('ArrowUp',ly<-dz||b(12));padSet('ArrowDown',ly>dz||b(13));
+  const free=state==='play'&&!paused&&!shrineMenu&&!loreOpen&&!bigMap&&!CON.open;
+  padSet('Enter',b(0));padSet('Space',b(0));          // A: confirm / dash
+  padSet('KeyJ',b(5)||b(7));                          // R1 / R2: fire (hold to charge)
+  padSet('KeyK',b(1)&&free);                          // B: dash while playing
+  padSet('Escape',b(1)&&!free);                       // B: back everywhere else
+  padSet('KeyE',b(2));padSet('KeyV',b(3));            // X: use   Y: big map
+  padSet('KeyT',b(4));padSet('KeyL',b(6));            // L1: mission list   L2: codex
+  padSet('KeyN',b(8));padSet('KeyP',b(9)&&state==='play');   // Select: minimap   Start: pause
+  if(state==='play'&&!paused&&Math.hypot(rx,ry)>0.35){
+    mouse.x=clamp(P.x-cam.x+rx*72,2,W-3);mouse.y=clamp(P.y-cam.y+HUD+ry*72,HUD+2,H-3);mouse.inBounds=true;PAD.aim=true;
+  }else if(PAD.aim){PAD.aim=false;mouse.inBounds=false;}
+}
 // ===== V8 END =====
+
 
 // ================= MAIN LOOP =================
 startLoading('title','INITIALIZING CORE');
@@ -4176,6 +4388,7 @@ let last=performance.now(),acc=0;const STEP=1/60;
 function loop(now){
   const t0=performance.now();
   const raw=now-last;let d=raw/1000;last=now;if(d>0.1)d=0.1;acc+=d;
+  padPoll();
   let n=0;while(acc>=STEP&&n<6){update(STEP);clearInputEdge();acc-=STEP;n++;}
   if(n>=6)acc=0;
   const t1=performance.now();
