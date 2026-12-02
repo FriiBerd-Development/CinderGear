@@ -1093,7 +1093,7 @@ addEventListener('keydown',e=>{
   if(dbgFocused(e.target))return; // typing in the Arial debug panel never reaches the game or the in-canvas console
   initAudio();
   if(keyEff('fullscreen')===e.code&&!CON.open&&!e.repeat&&state!=='cutscene'){e.preventDefault();toggleFs();return;}
-  if(e.code==='Backquote'||e.code==='Tab'){
+  if(e.code==='Backquote'||(e.code==='Tab'&&(state==='play'||state==='build'||CON.open))){ // Tab only opens the console during a run, so menus keep normal keyboard navigation
     e.preventDefault();
     CON.open=!CON.open;
     if(CON.open){CON.buf='';sfx('blip');}
@@ -3780,7 +3780,7 @@ const DBG_ITEMS=[
   {id:'t_shake',g:'State toggles',t:'toggle',label:'Screen Shake',get:()=>OPT.shake,set:v=>{OPT.shake=v;}},
   {id:'t_astar',g:'State toggles',t:'toggle',label:'Show A* Paths',get:()=>showAStar,set:v=>{showAStar=v;}},
   {id:'t_map',g:'State toggles',t:'toggle',label:'Show minimap (N)',get:()=>showMap,set:v=>{showMap=v;}},
-  {id:'t_mis',g:'State toggles',t:'toggle',label:'Show mission list (Tab)',get:()=>showMissions,set:v=>{showMissions=v;}},
+  {id:'t_mis',g:'State toggles',t:'toggle',label:'Show mission list (T)',get:()=>showMissions,set:v=>{showMissions=v;}},
   {id:'t_lockseed',g:'State toggles',t:'toggle',label:'Lock Seed (keep on retry)',get:()=>seedLocked,set:v=>{seedLocked=v;}},
   {id:'a_refill',g:'Instant actions',t:'action',label:'Refill Fuel',run:dbgRefill},
   {id:'a_gems',g:'Instant actions',t:'action',label:'+100 Gems',run:dbgGems},
