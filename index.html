@@ -186,12 +186,21 @@ const FLAMES=[
 let SAVE={bank:0,unlocked:['amber'],selected:'amber',bestFloor:1,lore:[],checkpoints:[1],maps:[]};
 try{
   const raw=localStorage.getItem('cindergear_save_v50');
-  if(raw)Object.assign(SAVE,JSON.parse(raw));
-  if(!Array.isArray(SAVE.lore))SAVE.lore=[];
-  if(!Array.isArray(SAVE.maps))SAVE.maps=[];
-  if(!Array.isArray(SAVE.checkpoints)||!SAVE.checkpoints.length)SAVE.checkpoints=[1];
-  if(!SAVE.checkpoints.includes(1))SAVE.checkpoints.unshift(1);
+  if(raw){const o=JSON.parse(raw);if(o&&typeof o==='object'&&!Array.isArray(o))Object.assign(SAVE,o);}
 }catch(e){}
+// A damaged or hand-edited save must never stop the game from loading: force every field back to a safe type.
+{
+  const fids=FLAMES.map(f=>f.id);
+  SAVE.bank=Number.isFinite(+SAVE.bank)?Math.max(0,Math.floor(+SAVE.bank)):0;
+  SAVE.bestFloor=Number.isInteger(SAVE.bestFloor)?clamp(SAVE.bestFloor,1,50):1;
+  SAVE.unlocked=Array.isArray(SAVE.unlocked)?[...new Set(SAVE.unlocked.filter(x=>fids.includes(x)))]:[];
+  if(!SAVE.unlocked.includes('amber'))SAVE.unlocked.unshift('amber');
+  if(typeof SAVE.selected!=='string'||!SAVE.unlocked.includes(SAVE.selected))SAVE.selected='amber';
+  SAVE.lore=Array.isArray(SAVE.lore)?SAVE.lore.filter(x=>Number.isInteger(x)&&x>=0&&x<1000):[];
+  if(!Array.isArray(SAVE.maps))SAVE.maps=[];
+  SAVE.checkpoints=Array.isArray(SAVE.checkpoints)?[...new Set(SAVE.checkpoints.filter(x=>Number.isInteger(x)&&x>=1&&x<=50))].sort((a,b)=>a-b):[1];
+  if(!SAVE.checkpoints.includes(1))SAVE.checkpoints.unshift(1);
+}
 let previewFlameId=SAVE.selected;
 let selectedCheckpoint=SAVE.checkpoints[SAVE.checkpoints.length-1]||1;
 if(!SAVE.unlocked.includes(SAVE.selected))SAVE.selected='amber';
@@ -1455,6 +1464,7 @@ function sanitizeMaps(a){
   for(const m of a.slice(0,30)){const o=sanitizeMap(m);if(o)out.push(o);}
   return out;
 }
+SAVE.maps=sanitizeMaps(SAVE.maps); // saved maps get the same checks as imported ones, so a damaged slot can't crash the Map Lab
 function applyMapEdits(f,p,n,boss){
   const e=p.edits,m=f.map,id=(x,y)=>y*GW+x;
   const sv=R;R=rng((p.seed^0x5bd1e995)|0); // edits use their own RNG so they never shift the generated layout
