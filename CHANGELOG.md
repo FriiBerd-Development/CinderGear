@@ -1,5 +1,24 @@
 # Changelog
 
+## 8
+
+**New**
+- **Hub** (`H` or the HUB button on the title screen): daily run, endless mode, boss rush, mutators, stats, achievements and cosmetics.
+- **Daily run:** one seed and one forced mutator per date. Your best result per day is recorded.
+- **Mutators:** optional run modifiers, each raising shard rewards by 25%.
+- **Endless mode:** continue past floor 50 with scaling bosses. Does not touch your best floor or checkpoints.
+- **Boss rush:** fight only the boss floors, with a shop after each boss.
+- **Lifetime stats, achievements and cosmetic flames and trails.**
+- **Run recap** on the game-over and win screens.
+- **Tutorial floor** (once completed it is saved and gives an achievement).
+- **Custom campaigns:** chain Map Lab maps into a campaign, with `CGC1:` share codes.
+- **Gamepad support** (sticks to move and aim, triggers to fire, buttons to dash, use and pause).
+- **4 new enemies** (frostling, arcer, cinderling, wraith), **3 new flames** (prism, leech, tempest) and **3 new mission types**.
+
+**Fixes**
+- A damaged or hand-edited save in localStorage no longer blocks the game or crashes the Map Lab. Bad fields are repaired on load.
+- `Tab` no longer steals focus from the debug console.
+
 ## 7
 
 **New**

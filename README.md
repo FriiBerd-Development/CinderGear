@@ -34,7 +34,9 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 - **Difficulty that climbs** with depth, with a Story / Normal / Brutal setting
 - **Shops, shrines and upgrades** between floors, plus a scout radar and a fog-of-war minimap
 - **Seeded floors:** the same seed always generates the same floors
-- **Your own maps:** build, share and play-test them in the game
+- **Your own maps:** build, share and play-test them in the game, or chain them into a campaign
+- **Run modes:** daily seeded run, endless, boss rush and optional mutators
+- **Gamepad support** and a tutorial floor
 - **Chiptune audio and a PICO-8 style palette**, all generated in code. There are no external assets
 
 ## ScreenShots
@@ -61,6 +63,7 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 | `T` | Toggle mission list |
 | `L` | Lore book |
 | `Esc` | Pause |
+| `H` | Hub (title screen): daily run, endless, boss rush, mutators, stats, achievements, cosmetics |
 | `F1` | Debug panel |
 
 Move, shoot, dash, use, pause, map, full map, fullscreen and missions can be rebound in **Settings**.
