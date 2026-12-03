@@ -14,6 +14,9 @@
 - **Custom campaigns:** chain Map Lab maps into a campaign, with `CGC1:` share codes.
 - **4 new enemies** (frostling, arcer, cinderling, wraith), **3 new flames** (prism, leech, tempest) and **3 new mission types**.
 
+**Changes**
+- Brine Aqueducts (floors 11-20) now has a snow floor, so it no longer blends into the walls.
+
 **Fixes**
 - A damaged or hand-edited save in localStorage no longer blocks the game or crashes the Map Lab. Bad fields are repaired on load.
 - `Tab` no longer steals focus from the debug console.

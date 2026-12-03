@@ -620,6 +620,12 @@ function recolor(rows,map){return rows.map(r=>r.split('').map(ch=>map[ch]!==unde
 // ---- procedural tile matrices ----
 function floorArr(seed,fc=1,gc=0){const r=rng(seed);return grid(16,16,(x,y)=>{const off=y<8?0:4;if(y%8===0||(x+off)%8===0)return gc;const q=r();if(q<.05)return 5;if(q<.075)return 13;return fc;});}
 const F0=floorArr(11);
+// Snow floor for the Brine Aqueducts: light packed snow with drifts and sparse cold shadow lines, so it reads clearly against the dark blue walls.
+function snowArr(seed){const r=rng(seed);return grid(16,16,(x,y)=>{
+  const dr=Math.sin((x+seed)*0.9)+Math.cos((y*1.3+seed)*0.7);   // soft drift pattern
+  if((y===0&&x%5!==2)||(x===0&&y%7<3))return 13;                  // faint seams, not a hard tile grid
+  const q=r();if(q<.05)return 12;if(q<.12)return 7;if(q<.17)return 13;
+  return dr>0.7?7:6;});}
 function wallArr(seed,tc=6,bc=5){const r=rng(seed);return grid(16,16,(x,y)=>{const row=y>>2,off=(row%2)*4;if(y%4===3)return 0;if((x+off)%8===0)return 0;if(y%4===0)return tc;const q=r();return q<.1?13:(q<.18?1:bc);});}
 function crackArr(){const a=wallArr(5),r=rng(77);let cx=7;for(let y=0;y<16;y++){a[y][cx]=0;if(r()<.4&&cx<15)a[y][cx+1]=4;cx+=r()<.33?-1:(r()<.5?1:0);cx=Math.max(3,Math.min(12,cx));}let bx=4;for(let y=3;y<10;y++){a[y][bx]=0;bx+=r()<.5?1:0;}return a;}
 function vwallArr(){const a=wallArr(9),r=rng(99);[[2,13],[7,9],[12,15]].forEach(([c,len])=>{for(let y=0;y<len;y++){const x=c+(y%4<2?0:1);a[y][x]=3;if(y%3===0&&x+1<16)a[y][x+1]=11;if(y%5===2&&x-1>=0)a[y][x-1]=11;}});for(let i=0;i<10;i++){a[r()*16|0][r()*16|0]=3;}return a;}
@@ -684,7 +690,7 @@ const WRAITH_A=["................",".....777777.....","....77cccc77....","...7cc
 const WRAITH_B=["................",".....777777.....","....77cccc77....","...7cccccccc7...","...7c00cc00c7...","...7c00cc00c7...","...7cccccccc7...","...7cccccccc7...","...7cc7cc7cc7...","....7c7777c7....","....77.77.77....","................","................","................","................","................"];
 
 function buildSprites(){
-  SP.biomeFloors=BIOMES.map((b,bi)=>[11,22,33].map(s=>spr(floorArr(s+bi*17,b.floorCol,b.groutCol))));
+  SP.biomeFloors=BIOMES.map((b,bi)=>[11,22,33].map(s=>spr(bi===1?snowArr(s+bi*17):floorArr(s+bi*17,b.floorCol,b.groutCol))));
   SP.biomeWalls=BIOMES.map((b,bi)=>spr(wallArr(5+bi*13,b.wallTop,b.wallBody)));
   SP.floor=[F0,floorArr(22),floorArr(33)].map(a=>spr(a));
   SP.wall=spr(wallArr(5));SP.crack=spr(crackArr());SP.vwall=spr(vwallArr());SP.vine=spr(vineArr());
