@@ -66,6 +66,8 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 | `H` | Hub (title screen): daily run, endless, boss rush, mutators, stats, achievements, cosmetics |
 | `F1` | Debug panel |
 
+Gamepad: left stick moves, right stick aims, R/ZR fire. In menus the left stick moves an on-screen cursor and A clicks.
+
 Move, shoot, dash, use, pause, map, full map, fullscreen and missions can be rebound in **Settings**.
 
 ## Map Builder

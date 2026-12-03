@@ -12,7 +12,7 @@
 - **Run recap** on the game-over and win screens.
 - **Tutorial floor** (once completed it is saved and gives an achievement).
 - **Custom campaigns:** chain Map Lab maps into a campaign, with `CGC1:` share codes.
-- **Gamepad support** (sticks to move and aim, triggers to fire, buttons to dash, use and pause).
+- **Gamepad support** (sticks to move and aim, triggers to fire, buttons to dash, use and pause). Menus use an on-screen cursor driven by the left stick, A clicks. Works with controllers that report sticks on non-standard axes, such as some Switch Pro Controller setups.
 - **4 new enemies** (frostling, arcer, cinderling, wraith), **3 new flames** (prism, leech, tempest) and **3 new mission types**.
 
 **Fixes**
