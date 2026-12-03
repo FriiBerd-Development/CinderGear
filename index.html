@@ -913,7 +913,7 @@ function updateMousePos(e){
   mouse.y=Math.max(0,Math.min(H-1,(e.clientY-r.top)/r.height*H));
   mouse.inBounds=true;
 }
-cv.addEventListener('pointermove',e=>{updateMousePos(e);if(typeof PAD!=='undefined')PAD.own=false;});
+cv.addEventListener('pointermove',updateMousePos);
 cv.addEventListener('pointerenter',e=>{updateMousePos(e);mouse.inBounds=true;});
 cv.addEventListener('pointerleave',()=>{mouse.inBounds=false;mouse.lDown=false;mouse.rDown=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -2930,7 +2930,6 @@ function renderTitle(){
   drawTextC('SEED: '+RUN_SEED+(seedLocked?' LOCKED':'')+'  [R] NEW',169,13);
   {const mn=SAVE.mut.filter(id=>MUTS.some(m=>m.id===id)).length;drawTextC(mn?'MUTATORS ON: '+mn+'  (+'+(mn*25)+'% SHARDS)':'REACH FLOOR 50. CLAIM THE SOLAR CROWN.',179,mn?10:14);}
   drawTextS(VER+' / 50-FLOOR',4,4,13,0);
-  if(PAD.on)drawText('PAD OK',W-4-textW('PAD OK'),4,11);
   for(const [bx,lbl] of [[TBTN,'BUILDER [B]'],[TLAB,'MAP LAB'],[THUB,'MORE [H]']]){const hov=inBox(bx),c=hov?10:5;
    rect(bx.x,bx.y,bx.w,bx.h,hov?1:0);rect(bx.x,bx.y,bx.w,1,c);rect(bx.x,bx.y+bx.h-1,bx.w,1,c);rect(bx.x,bx.y,1,bx.h,c);rect(bx.x+bx.w-1,bx.y,1,bx.h,c);
    drawText(lbl,bx.x+Math.round((bx.w-textW(lbl))/2),bx.y+3,hov?10:11);}
@@ -3068,7 +3067,7 @@ function render(){
   if(paused&&state==='play')renderPause();
   if(CUSTOM&&CUSTOM.kind==='tutorial'&&state==='play'&&!paused&&!bigMap)renderTutorial();
   if(loreOpen)renderLoreOverlay();
-  renderToasts();renderPadCursor();renderPadDiag();
+  renderToasts();
   if(CON.open)renderConsoleOverlay();
   if(mouse.inBounds&&((state!=='play'&&state!=='build')||paused||loreOpen||shrineMenu||CON.open)){
     // menu cursor: a little flame arrow, brighter when it is over something clickable
@@ -4079,8 +4078,6 @@ function snapPatch(fn){if(!CUSTOM)return;try{const o=JSON.parse(CUSTOM.snap);fn(
 const TOASTS=[];
 function toast(s){TOASTS.push({t:3.4,s:String(s)});while(TOASTS.length>4)TOASTS.shift();}
 function updateToasts(dt){for(let i=TOASTS.length-1;i>=0;i--){TOASTS[i].t-=dt;if(TOASTS[i].t<=0)TOASTS.splice(i,1);}}
-function renderPadDiag(){if(!PAD.diag)return;const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).find(g=>g&&g.connected);rect(0,HUD,W,70,0);if(!gp){drawText('NO GAMEPAD SEEN',4,HUD+4,8);return;}drawText('PAD '+(gp.mapping||'NONSTD')+' AXES '+gp.axes.length+' BTN '+gp.buttons.length,4,HUD+3,10);let y=HUD+12;gp.axes.forEach((v,i)=>{const x=4+(i%5)*50,yy=y+Math.floor(i/5)*9;drawText(i+':'+(Math.round(v*100)/100),x,yy,Math.abs(v)>0.3?11:7);});drawText('F2 OR L3+R3 CLOSES',4,HUD+62,5);}
-function renderPadCursor(){if(!PAD.on||!PAD.cur)return;const x=Math.round(mouse.x),y=Math.round(mouse.y);for(let i=0;i<7;i++){rect(x,y+i,Math.max(1,6-i)+1,1,0);}for(let i=0;i<7;i++){rect(x+(i<1?0:1),y+i,Math.max(1,6-i),1,i<6?7:10);}}
 function renderToasts(){let y=34;for(const q of TOASTS){const w=textW(q.s)+10,x=Math.round((W-w)/2);rect(x,y,w,11,0);rect(x,y,w,1,10);rect(x,y+10,w,1,10);drawText(q.s,x+5,y+3,7);y+=12;}}
 
 // ---- achievements & cosmetics ----
@@ -4353,60 +4350,6 @@ function campAdvance(){const c=CUSTOM.camp;c.idx=Math.min(c.list.length-1,c.idx+
   campSync();
 })();
 
-// ================= V8 GAMEPAD (Gamepad API drives the same keys the keyboard does) =================
-const PAD={on:false,keys:{},aim:false};
-function padSet(code,v){
-  if(v){if(!PAD.keys[code]){PAD.keys[code]=1;pressed[code]=true;}keys[code]=true;}
-  else if(PAD.keys[code]){PAD.keys[code]=0;keys[code]=false;}
-}
-function padRelease(){PAD.ui=false;PAD.cur=false;if(PAD.a){PAD.a=false;mouse.lDown=false;}PAD.own=false;for(const c in PAD.keys)if(PAD.keys[c]){PAD.keys[c]=0;keys[c]=false;}if(PAD.aim){PAD.aim=false;mouse.inBounds=false;}}
-function padPoll(){
-  if(!navigator.getGamepads)return;
-  let gp=null;try{for(const g of navigator.getGamepads()||[])if(g&&g.connected){gp=g;break;}}catch(e){}
-  if(!gp){if(PAD.on){PAD.on=false;padRelease();}return;}
-  if(!PAD.on){PAD.on=true;toast('GAMEPAD CONNECTED');}
-  const ax=gp.axes||[],b=i=>!!(gp.buttons&&gp.buttons[i]&&gp.buttons[i].pressed),dz=0.3;
-  if(!PAD.any&&gp.buttons&&gp.buttons.some(x=>x&&x.pressed)){PAD.any=true;initAudio();}
-  // Non-standard pads (e.g. a Switch Pro Controller seen as a generic HID device) put sticks on other axes and can idle off-centre.
-  // Remember each axis's resting value, subtract it, and for the right stick pick whichever candidate pair is moving.
-  if(PAD.id!==gp.id||!PAD.base){PAD.id=gp.id;PAD.base=ax.map(v=>Math.abs(v)<=1.05?v:0);PAD.rp=null;PAD.std=gp.mapping==='standard';}
-  // Some drivers report a stick over a smaller range than -1..1, so scale each axis by the largest swing seen (never below 0.25).
-  PAD.mx=PAD.mx||[];
-  const av=i=>{const v=ax[i]||0;if(Math.abs(v)>1.05)return 0;const d=v-(PAD.std?0:(PAD.base[i]||0));PAD.mx[i]=Math.max(PAD.mx[i]||0,Math.abs(d));return PAD.std?d:Math.max(-1,Math.min(1,d/Math.max(0.25,Math.min(1,PAD.mx[i]))));};
-  const lx=av(0),ly=av(1);let rx=0,ry=0;
-  if(PAD.std||ax.length<4){rx=av(2);ry=av(3);}
-  else{rx=av(2);ry=av(3);if(ax.length>5&&Math.abs(av(5))>Math.abs(ry))ry=av(5);}   // Z/Rz layout: right stick is axes 2 and 5
-  {const ch=b(10)&&b(11);if(ch&&!PAD.ch)PAD.diag=!PAD.diag;PAD.ch=ch;}
-  const free=state==='play'&&!paused&&!shrineMenu&&!loreOpen&&!bigMap&&!CON.open;
-  padSet('ArrowLeft',(free&&lx<-dz)||b(14));padSet('ArrowRight',(free&&lx>dz)||b(15));padSet('ArrowUp',(free&&ly<-dz)||b(12));padSet('ArrowDown',(free&&ly>dz)||b(13));
-  // Menus: the left stick drives an on-screen cursor and A clicks it (R in the end screens = Y).
-  if(!free){
-    if(!PAD.ui){PAD.ui=true;PAD.own=false;}
-    if(!PAD.own){PAD.cx=mouse.inBounds?mouse.x:(PAD.cx==null?W/2:PAD.cx);PAD.cy=mouse.inBounds?mouse.y:(PAD.cy==null?H/2:PAD.cy);}
-    const sp=150/60,sx=Math.hypot(lx,ly)>dz?lx:rx*0.6,sy=Math.hypot(lx,ly)>dz?ly:ry*0.6,moved=Math.hypot(sx,sy)>dz;
-    const a=b(0);
-    if(moved||a){PAD.own=true;}
-    if(moved){PAD.cx=clamp(PAD.cx+sx*sp,0,W-1);PAD.cy=clamp(PAD.cy+sy*sp,0,H-1);}
-    if(PAD.own){mouse.x=PAD.cx;mouse.y=PAD.cy;mouse.inBounds=true;}
-    PAD.cur=PAD.own;
-    if(a&&!PAD.a)mouse.lHit=true;if(a||PAD.a)mouse.lDown=a;PAD.a=a;   // never touch the mouse button unless A is involved
-    padSet('Enter',false);padSet('Space',false);padSet('KeyR',b(3)&&(state==='over'||state==='win'||state==='title'));
-  }else{
-    if(PAD.ui){PAD.ui=false;PAD.cur=false;if(PAD.a){PAD.a=false;mouse.lDown=false;}if(PAD.own){mouse.inBounds=false;PAD.own=false;}}
-    padSet('Enter',b(0));padSet('Space',b(0));          // A: confirm / dash
-  }
-  padSet('KeyJ',b(5)||b(7));                          // R1 / R2: fire (hold to charge)
-  padSet('KeyK',b(1)&&free);                          // B: dash while playing
-  padSet('Escape',b(1)&&!free);                       // B: back everywhere else
-  padSet('KeyE',b(2));padSet('KeyV',b(3)&&free);            // X: use   Y: big map
-  padSet('KeyT',b(4));padSet('KeyL',b(6));            // L1: mission list   L2: codex
-  padSet('KeyN',b(8));padSet('KeyP',b(9)&&state==='play');   // Select: minimap   Start: pause
-  if(free&&Math.hypot(rx,ry)>0.35){
-    mouse.x=clamp(P.x-cam.x+rx*72,2,W-3);mouse.y=clamp(P.y-cam.y+HUD+ry*72,HUD+2,H-3);mouse.inBounds=true;PAD.aim=true;PAD.own=true;
-  }else if(PAD.aim){PAD.aim=false;if(PAD.own){mouse.inBounds=false;PAD.own=false;}}
-}
-addEventListener('keydown',e=>{if(e.code==='F2'){PAD.diag=!PAD.diag;e.preventDefault();}});
-window.padDump=()=>JSON.stringify([...(navigator.getGamepads()||[])].filter(Boolean).map(g=>({id:g.id,mapping:g.mapping,axes:g.axes.map(v=>+v.toFixed(2)),btn:g.buttons.map(b=>b.pressed?1:0).join('')})));
 // ===== V8 END =====
 
 
@@ -4416,7 +4359,6 @@ let last=performance.now(),acc=0;const STEP=1/60;
 function loop(now){
   const t0=performance.now();
   const raw=now-last;let d=raw/1000;last=now;if(d>0.1)d=0.1;acc+=d;
-  padPoll();
   let n=0;while(acc>=STEP&&n<6){update(STEP);clearInputEdge();acc-=STEP;n++;}
   if(n>=6)acc=0;
   const t1=performance.now();
