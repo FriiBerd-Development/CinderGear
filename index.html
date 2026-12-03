@@ -3068,7 +3068,7 @@ function render(){
   if(paused&&state==='play')renderPause();
   if(CUSTOM&&CUSTOM.kind==='tutorial'&&state==='play'&&!paused&&!bigMap)renderTutorial();
   if(loreOpen)renderLoreOverlay();
-  renderToasts();renderPadCursor();
+  renderToasts();renderPadCursor();renderPadDiag();
   if(CON.open)renderConsoleOverlay();
   if(mouse.inBounds&&((state!=='play'&&state!=='build')||paused||loreOpen||shrineMenu||CON.open)){
     // menu cursor: a little flame arrow, brighter when it is over something clickable
@@ -4079,6 +4079,7 @@ function snapPatch(fn){if(!CUSTOM)return;try{const o=JSON.parse(CUSTOM.snap);fn(
 const TOASTS=[];
 function toast(s){TOASTS.push({t:3.4,s:String(s)});while(TOASTS.length>4)TOASTS.shift();}
 function updateToasts(dt){for(let i=TOASTS.length-1;i>=0;i--){TOASTS[i].t-=dt;if(TOASTS[i].t<=0)TOASTS.splice(i,1);}}
+function renderPadDiag(){if(!PAD.diag)return;const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).find(g=>g&&g.connected);rect(0,HUD,W,70,0);if(!gp){drawText('NO GAMEPAD SEEN',4,HUD+4,8);return;}drawText('PAD '+(gp.mapping||'NONSTD')+' AXES '+gp.axes.length+' BTN '+gp.buttons.length,4,HUD+3,10);let y=HUD+12;gp.axes.forEach((v,i)=>{const x=4+(i%5)*50,yy=y+Math.floor(i/5)*9;drawText(i+':'+(Math.round(v*100)/100),x,yy,Math.abs(v)>0.3?11:7);});drawText('F2 OR L3+R3 CLOSES',4,HUD+62,5);}
 function renderPadCursor(){if(!PAD.on||!PAD.cur)return;const x=Math.round(mouse.x),y=Math.round(mouse.y);for(let i=0;i<7;i++){rect(x,y+i,Math.max(1,6-i)+1,1,0);}for(let i=0;i<7;i++){rect(x+(i<1?0:1),y+i,Math.max(1,6-i),1,i<6?7:10);}}
 function renderToasts(){let y=34;for(const q of TOASTS){const w=textW(q.s)+10,x=Math.round((W-w)/2);rect(x,y,w,11,0);rect(x,y,w,1,10);rect(x,y+10,w,1,10);drawText(q.s,x+5,y+3,7);y+=12;}}
 
@@ -4369,10 +4370,13 @@ function padPoll(){
   // Non-standard pads (e.g. a Switch Pro Controller seen as a generic HID device) put sticks on other axes and can idle off-centre.
   // Remember each axis's resting value, subtract it, and for the right stick pick whichever candidate pair is moving.
   if(PAD.id!==gp.id||!PAD.base){PAD.id=gp.id;PAD.base=ax.map(v=>Math.abs(v)<=1.05?v:0);PAD.rp=null;PAD.std=gp.mapping==='standard';}
-  const av=i=>{const v=ax[i]||0;return Math.abs(v)>1.05?0:v-(PAD.std?0:(PAD.base[i]||0));};
+  // Some drivers report a stick over a smaller range than -1..1, so scale each axis by the largest swing seen (never below 0.25).
+  PAD.mx=PAD.mx||[];
+  const av=i=>{const v=ax[i]||0;if(Math.abs(v)>1.05)return 0;const d=v-(PAD.std?0:(PAD.base[i]||0));PAD.mx[i]=Math.max(PAD.mx[i]||0,Math.abs(d));return PAD.std?d:Math.max(-1,Math.min(1,d/Math.max(0.25,Math.min(1,PAD.mx[i]))));};
   const lx=av(0),ly=av(1);let rx=0,ry=0;
   if(PAD.std||ax.length<4){rx=av(2);ry=av(3);}
   else{rx=av(2);ry=av(3);if(ax.length>5&&Math.abs(av(5))>Math.abs(ry))ry=av(5);}   // Z/Rz layout: right stick is axes 2 and 5
+  {const ch=b(10)&&b(11);if(ch&&!PAD.ch)PAD.diag=!PAD.diag;PAD.ch=ch;}
   const free=state==='play'&&!paused&&!shrineMenu&&!loreOpen&&!bigMap&&!CON.open;
   padSet('ArrowLeft',(free&&lx<-dz)||b(14));padSet('ArrowRight',(free&&lx>dz)||b(15));padSet('ArrowUp',(free&&ly<-dz)||b(12));padSet('ArrowDown',(free&&ly>dz)||b(13));
   // Menus: the left stick drives an on-screen cursor and A clicks it (R in the end screens = Y).
@@ -4398,6 +4402,7 @@ function padPoll(){
     mouse.x=clamp(P.x-cam.x+rx*72,2,W-3);mouse.y=clamp(P.y-cam.y+HUD+ry*72,HUD+2,H-3);mouse.inBounds=true;PAD.aim=true;
   }else if(PAD.aim){PAD.aim=false;mouse.inBounds=false;}
 }
+addEventListener('keydown',e=>{if(e.code==='F2'){PAD.diag=!PAD.diag;e.preventDefault();}});
 window.padDump=()=>JSON.stringify([...(navigator.getGamepads()||[])].filter(Boolean).map(g=>({id:g.id,mapping:g.mapping,axes:g.axes.map(v=>+v.toFixed(2)),btn:g.buttons.map(b=>b.pressed?1:0).join('')})));
 // ===== V8 END =====
 
