@@ -913,7 +913,7 @@ function updateMousePos(e){
   mouse.y=Math.max(0,Math.min(H-1,(e.clientY-r.top)/r.height*H));
   mouse.inBounds=true;
 }
-cv.addEventListener('pointermove',updateMousePos);
+cv.addEventListener('pointermove',e=>{updateMousePos(e);if(typeof PAD!=='undefined')PAD.own=false;});
 cv.addEventListener('pointerenter',e=>{updateMousePos(e);mouse.inBounds=true;});
 cv.addEventListener('pointerleave',()=>{mouse.inBounds=false;mouse.lDown=false;mouse.rDown=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -4359,7 +4359,7 @@ function padSet(code,v){
   if(v){if(!PAD.keys[code]){PAD.keys[code]=1;pressed[code]=true;}keys[code]=true;}
   else if(PAD.keys[code]){PAD.keys[code]=0;keys[code]=false;}
 }
-function padRelease(){PAD.ui=false;PAD.cur=false;PAD.a=false;mouse.lDown=false;for(const c in PAD.keys)if(PAD.keys[c]){PAD.keys[c]=0;keys[c]=false;}if(PAD.aim){PAD.aim=false;mouse.inBounds=false;}}
+function padRelease(){PAD.ui=false;PAD.cur=false;if(PAD.a){PAD.a=false;mouse.lDown=false;}PAD.own=false;for(const c in PAD.keys)if(PAD.keys[c]){PAD.keys[c]=0;keys[c]=false;}if(PAD.aim){PAD.aim=false;mouse.inBounds=false;}}
 function padPoll(){
   if(!navigator.getGamepads)return;
   let gp=null;try{for(const g of navigator.getGamepads()||[])if(g&&g.connected){gp=g;break;}}catch(e){}
@@ -4381,15 +4381,18 @@ function padPoll(){
   padSet('ArrowLeft',(free&&lx<-dz)||b(14));padSet('ArrowRight',(free&&lx>dz)||b(15));padSet('ArrowUp',(free&&ly<-dz)||b(12));padSet('ArrowDown',(free&&ly>dz)||b(13));
   // Menus: the left stick drives an on-screen cursor and A clicks it (R in the end screens = Y).
   if(!free){
-    if(!PAD.ui){PAD.ui=true;if(!mouse.inBounds||PAD.cx==null){PAD.cx=mouse.inBounds?mouse.x:W/2;PAD.cy=mouse.inBounds?mouse.y:H/2;}}
-    const m=Math.hypot(lx,ly)>dz?1:0,sp=150/60;
-    if(m){PAD.cx=clamp(PAD.cx+lx*sp,0,W-1);PAD.cy=clamp(PAD.cy+ly*sp,0,H-1);}
-    const mx=Math.hypot(rx,ry)>dz?1:0;if(mx){PAD.cx=clamp(PAD.cx+rx*sp*0.6,0,W-1);PAD.cy=clamp(PAD.cy+ry*sp*0.6,0,H-1);}
-    mouse.x=PAD.cx;mouse.y=PAD.cy;mouse.inBounds=true;PAD.cur=true;
-    const a=b(0);if(a&&!PAD.a)mouse.lHit=true;PAD.a=a;mouse.lDown=a;
+    if(!PAD.ui){PAD.ui=true;PAD.own=false;}
+    if(!PAD.own){PAD.cx=mouse.inBounds?mouse.x:(PAD.cx==null?W/2:PAD.cx);PAD.cy=mouse.inBounds?mouse.y:(PAD.cy==null?H/2:PAD.cy);}
+    const sp=150/60,sx=Math.hypot(lx,ly)>dz?lx:rx*0.6,sy=Math.hypot(lx,ly)>dz?ly:ry*0.6,moved=Math.hypot(sx,sy)>dz;
+    const a=b(0);
+    if(moved||a){PAD.own=true;}
+    if(moved){PAD.cx=clamp(PAD.cx+sx*sp,0,W-1);PAD.cy=clamp(PAD.cy+sy*sp,0,H-1);}
+    if(PAD.own){mouse.x=PAD.cx;mouse.y=PAD.cy;mouse.inBounds=true;}
+    PAD.cur=PAD.own;
+    if(a&&!PAD.a)mouse.lHit=true;if(a||PAD.a)mouse.lDown=a;PAD.a=a;   // never touch the mouse button unless A is involved
     padSet('Enter',false);padSet('Space',false);padSet('KeyR',b(3)&&(state==='over'||state==='win'||state==='title'));
   }else{
-    if(PAD.ui){PAD.ui=false;PAD.cur=false;PAD.a=false;mouse.lDown=false;mouse.inBounds=false;}
+    if(PAD.ui){PAD.ui=false;PAD.cur=false;if(PAD.a){PAD.a=false;mouse.lDown=false;}if(PAD.own){mouse.inBounds=false;PAD.own=false;}}
     padSet('Enter',b(0));padSet('Space',b(0));          // A: confirm / dash
   }
   padSet('KeyJ',b(5)||b(7));                          // R1 / R2: fire (hold to charge)
@@ -4399,8 +4402,8 @@ function padPoll(){
   padSet('KeyT',b(4));padSet('KeyL',b(6));            // L1: mission list   L2: codex
   padSet('KeyN',b(8));padSet('KeyP',b(9)&&state==='play');   // Select: minimap   Start: pause
   if(free&&Math.hypot(rx,ry)>0.35){
-    mouse.x=clamp(P.x-cam.x+rx*72,2,W-3);mouse.y=clamp(P.y-cam.y+HUD+ry*72,HUD+2,H-3);mouse.inBounds=true;PAD.aim=true;
-  }else if(PAD.aim){PAD.aim=false;mouse.inBounds=false;}
+    mouse.x=clamp(P.x-cam.x+rx*72,2,W-3);mouse.y=clamp(P.y-cam.y+HUD+ry*72,HUD+2,H-3);mouse.inBounds=true;PAD.aim=true;PAD.own=true;
+  }else if(PAD.aim){PAD.aim=false;if(PAD.own){mouse.inBounds=false;PAD.own=false;}}
 }
 addEventListener('keydown',e=>{if(e.code==='F2'){PAD.diag=!PAD.diag;e.preventDefault();}});
 window.padDump=()=>JSON.stringify([...(navigator.getGamepads()||[])].filter(Boolean).map(g=>({id:g.id,mapping:g.mapping,axes:g.axes.map(v=>+v.toFixed(2)),btn:g.buttons.map(b=>b.pressed?1:0).join('')})));
