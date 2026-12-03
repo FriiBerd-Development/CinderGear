@@ -12,8 +12,10 @@
 - **Run recap** on the game-over and win screens.
 - **Tutorial floor** (once completed it is saved and gives an achievement).
 - **Custom campaigns:** chain Map Lab maps into a campaign, with `CGC1:` share codes.
-- **Gamepad support** (sticks to move and aim, triggers to fire, buttons to dash, use and pause). Menus use an on-screen cursor driven by the left stick, A clicks. Works with controllers that report sticks on non-standard axes, such as some Switch Pro Controller setups.
 - **4 new enemies** (frostling, arcer, cinderling, wraith), **3 new flames** (prism, leech, tempest) and **3 new mission types**.
+
+**Changes**
+- Brine Aqueducts (floors 11-20) now has a snow floor, so it no longer blends into the walls.
 
 **Fixes**
 - A damaged or hand-edited save in localStorage no longer blocks the game or crashes the Map Lab. Bad fields are repaired on load.

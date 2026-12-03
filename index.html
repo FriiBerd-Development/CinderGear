@@ -620,6 +620,12 @@ function recolor(rows,map){return rows.map(r=>r.split('').map(ch=>map[ch]!==unde
 // ---- procedural tile matrices ----
 function floorArr(seed,fc=1,gc=0){const r=rng(seed);return grid(16,16,(x,y)=>{const off=y<8?0:4;if(y%8===0||(x+off)%8===0)return gc;const q=r();if(q<.05)return 5;if(q<.075)return 13;return fc;});}
 const F0=floorArr(11);
+// Snow floor for the Brine Aqueducts: light packed snow with drifts and sparse cold shadow lines, so it reads clearly against the dark blue walls.
+function snowArr(seed){const r=rng(seed);return grid(16,16,(x,y)=>{
+  const dr=Math.sin((x+seed)*0.9)+Math.cos((y*1.3+seed)*0.7);   // soft drift pattern
+  if((y===0&&x%5!==2)||(x===0&&y%7<3))return 13;                  // faint seams, not a hard tile grid
+  const q=r();if(q<.05)return 12;if(q<.12)return 7;if(q<.17)return 13;
+  return dr>0.7?7:6;});}
 function wallArr(seed,tc=6,bc=5){const r=rng(seed);return grid(16,16,(x,y)=>{const row=y>>2,off=(row%2)*4;if(y%4===3)return 0;if((x+off)%8===0)return 0;if(y%4===0)return tc;const q=r();return q<.1?13:(q<.18?1:bc);});}
 function crackArr(){const a=wallArr(5),r=rng(77);let cx=7;for(let y=0;y<16;y++){a[y][cx]=0;if(r()<.4&&cx<15)a[y][cx+1]=4;cx+=r()<.33?-1:(r()<.5?1:0);cx=Math.max(3,Math.min(12,cx));}let bx=4;for(let y=3;y<10;y++){a[y][bx]=0;bx+=r()<.5?1:0;}return a;}
 function vwallArr(){const a=wallArr(9),r=rng(99);[[2,13],[7,9],[12,15]].forEach(([c,len])=>{for(let y=0;y<len;y++){const x=c+(y%4<2?0:1);a[y][x]=3;if(y%3===0&&x+1<16)a[y][x+1]=11;if(y%5===2&&x-1>=0)a[y][x-1]=11;}});for(let i=0;i<10;i++){a[r()*16|0][r()*16|0]=3;}return a;}
@@ -684,7 +690,7 @@ const WRAITH_A=["................",".....777777.....","....77cccc77....","...7cc
 const WRAITH_B=["................",".....777777.....","....77cccc77....","...7cccccccc7...","...7c00cc00c7...","...7c00cc00c7...","...7cccccccc7...","...7cccccccc7...","...7cc7cc7cc7...","....7c7777c7....","....77.77.77....","................","................","................","................","................"];
 
 function buildSprites(){
-  SP.biomeFloors=BIOMES.map((b,bi)=>[11,22,33].map(s=>spr(floorArr(s+bi*17,b.floorCol,b.groutCol))));
+  SP.biomeFloors=BIOMES.map((b,bi)=>[11,22,33].map(s=>spr(bi===1?snowArr(s+bi*17):floorArr(s+bi*17,b.floorCol,b.groutCol))));
   SP.biomeWalls=BIOMES.map((b,bi)=>spr(wallArr(5+bi*13,b.wallTop,b.wallBody)));
   SP.floor=[F0,floorArr(22),floorArr(33)].map(a=>spr(a));
   SP.wall=spr(wallArr(5));SP.crack=spr(crackArr());SP.vwall=spr(vwallArr());SP.vine=spr(vineArr());
@@ -913,7 +919,7 @@ function updateMousePos(e){
   mouse.y=Math.max(0,Math.min(H-1,(e.clientY-r.top)/r.height*H));
   mouse.inBounds=true;
 }
-cv.addEventListener('pointermove',e=>{updateMousePos(e);if(typeof PAD!=='undefined')PAD.own=false;});
+cv.addEventListener('pointermove',updateMousePos);
 cv.addEventListener('pointerenter',e=>{updateMousePos(e);mouse.inBounds=true;});
 cv.addEventListener('pointerleave',()=>{mouse.inBounds=false;mouse.lDown=false;mouse.rDown=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -2812,7 +2818,7 @@ function renderHUD(){
   if(CON.god)drawText('GOD',173,5,10);
   else if(P.charging&&frame%20<14)drawText('REF+',173,5,11);
   const fs=G.mode==='endless'?'FLR '+pad2(G.floor):'FLR '+pad2(G.floor)+'/50';drawText(fs,W-4-textW(fs),5,7);
-  {const tg=(G.mode==='normal'||G.mode==='custom'?'':({daily:'DAILY',endless:'ENDLESS',rush:'RUSH',tutorial:'TUTORIAL',camp:'CAMPAIGN'}[G.mode]||''))+(G.muts&&G.muts.length?(G.mode==='normal'?'':' ')+'+'+G.muts.length+'M':'');if(tg)drawText(tg,W-4-textW(tg),11,13);}
+  {const tg=(G.mode==='normal'||G.mode==='custom'?'':({daily:'DAILY',endless:'ENDLESS',rush:'RUSH',tutorial:'TUTORIAL',camp:'CAMPAIGN'}[G.mode]||''))+(G.muts&&G.muts.length?(G.mode==='normal'?'':' ')+'+'+G.muts.length+'M':'');if(tg)drawText(tg,224-textW(tg),11,13);}
   const crown=isFinal();blit(F.keyHeld?(crown?SP.crown:SP.key):(crown?SP.crownDim:SP.keyDim),4,17);
   blit(SP.gem[0],17,17);drawText('X'+G.gems,27,19,12);
   let ux=Math.max(52,27+textW('X'+G.gems)+5);
@@ -2930,7 +2936,6 @@ function renderTitle(){
   drawTextC('SEED: '+RUN_SEED+(seedLocked?' LOCKED':'')+'  [R] NEW',169,13);
   {const mn=SAVE.mut.filter(id=>MUTS.some(m=>m.id===id)).length;drawTextC(mn?'MUTATORS ON: '+mn+'  (+'+(mn*25)+'% SHARDS)':'REACH FLOOR 50. CLAIM THE SOLAR CROWN.',179,mn?10:14);}
   drawTextS(VER+' / 50-FLOOR',4,4,13,0);
-  if(PAD.on)drawText('PAD OK',W-4-textW('PAD OK'),4,11);
   for(const [bx,lbl] of [[TBTN,'BUILDER [B]'],[TLAB,'MAP LAB'],[THUB,'MORE [H]']]){const hov=inBox(bx),c=hov?10:5;
    rect(bx.x,bx.y,bx.w,bx.h,hov?1:0);rect(bx.x,bx.y,bx.w,1,c);rect(bx.x,bx.y+bx.h-1,bx.w,1,c);rect(bx.x,bx.y,1,bx.h,c);rect(bx.x+bx.w-1,bx.y,1,bx.h,c);
    drawText(lbl,bx.x+Math.round((bx.w-textW(lbl))/2),bx.y+3,hov?10:11);}
@@ -3068,7 +3073,7 @@ function render(){
   if(paused&&state==='play')renderPause();
   if(CUSTOM&&CUSTOM.kind==='tutorial'&&state==='play'&&!paused&&!bigMap)renderTutorial();
   if(loreOpen)renderLoreOverlay();
-  renderToasts();renderPadCursor();renderPadDiag();
+  renderToasts();
   if(CON.open)renderConsoleOverlay();
   if(mouse.inBounds&&((state!=='play'&&state!=='build')||paused||loreOpen||shrineMenu||CON.open)){
     // menu cursor: a little flame arrow, brighter when it is over something clickable
@@ -4079,8 +4084,6 @@ function snapPatch(fn){if(!CUSTOM)return;try{const o=JSON.parse(CUSTOM.snap);fn(
 const TOASTS=[];
 function toast(s){TOASTS.push({t:3.4,s:String(s)});while(TOASTS.length>4)TOASTS.shift();}
 function updateToasts(dt){for(let i=TOASTS.length-1;i>=0;i--){TOASTS[i].t-=dt;if(TOASTS[i].t<=0)TOASTS.splice(i,1);}}
-function renderPadDiag(){if(!PAD.diag)return;const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).find(g=>g&&g.connected);rect(0,HUD,W,70,0);if(!gp){drawText('NO GAMEPAD SEEN',4,HUD+4,8);return;}drawText('PAD '+(gp.mapping||'NONSTD')+' AXES '+gp.axes.length+' BTN '+gp.buttons.length,4,HUD+3,10);let y=HUD+12;gp.axes.forEach((v,i)=>{const x=4+(i%5)*50,yy=y+Math.floor(i/5)*9;drawText(i+':'+(Math.round(v*100)/100),x,yy,Math.abs(v)>0.3?11:7);});drawText('F2 OR L3+R3 CLOSES',4,HUD+62,5);}
-function renderPadCursor(){if(!PAD.on||!PAD.cur)return;const x=Math.round(mouse.x),y=Math.round(mouse.y);for(let i=0;i<7;i++){rect(x,y+i,Math.max(1,6-i)+1,1,0);}for(let i=0;i<7;i++){rect(x+(i<1?0:1),y+i,Math.max(1,6-i),1,i<6?7:10);}}
 function renderToasts(){let y=34;for(const q of TOASTS){const w=textW(q.s)+10,x=Math.round((W-w)/2);rect(x,y,w,11,0);rect(x,y,w,1,10);rect(x,y+10,w,1,10);drawText(q.s,x+5,y+3,7);y+=12;}}
 
 // ---- achievements & cosmetics ----
@@ -4286,7 +4289,7 @@ const TUT_STEPS=[
   ['DASH: SPACE OR RIGHT CLICK','DASHING MAKES YOU INVINCIBLE.'],
   ['MELT AN ENEMY','FUEL IS YOUR HEALTH. WATCH THE BAR.'],
   ['GRAB A GEM','GEMS BUY UPGRADES IN THE SHOP.'],
-  ['FINISH THE MISSIONS','LIST ON THE RIGHT. [T] HIDES IT.'],
+  ['FINISH THE MISSIONS','LIST ON THE LEFT. [T] HIDES IT.'],
   ['TAKE THE KEY TO THE EXIT','THE GLOWING DOOR ENDS THE FLOOR.']];
 function tutMap(){return sanitizeMap({name:'TUTORIAL',seed:4242,floor:1,rooms:10,water:10,clutter:30,enemies:60,danger:10,boss:0,shrines:0,ms:['gem'],edits:{}});}
 function tutStart(){
@@ -4309,9 +4312,10 @@ function tutUpdate(){
 function renderTutorial(){
   if(!TUT)return;
   const t=TUT_STEPS[TUT.step],c=TUT.flash>0&&(frame>>2)%2?10:11;
-  rect(12,34,232,23,0);rect(12,34,232,1,c);rect(12,56,232,1,c);
-  drawTextC(t[0],38,10);drawTextC(t[1],47,6);
-  drawText((TUT.step+1)+'/'+TUT_STEPS.length,222,38,5);
+  const by=H-26;   // bottom of the screen, so it never covers the mission list, minimap or HUD
+  rect(12,by,232,23,0);rect(12,by,232,1,c);rect(12,by+22,232,1,c);
+  drawTextC(t[0],by+4,10);drawTextC(t[1],by+13,6);
+  drawText((TUT.step+1)+'/'+TUT_STEPS.length,222,by+4,5);
 }
 function customDone(){
   if(!CUSTOM)return;
@@ -4353,60 +4357,6 @@ function campAdvance(){const c=CUSTOM.camp;c.idx=Math.min(c.list.length-1,c.idx+
   campSync();
 })();
 
-// ================= V8 GAMEPAD (Gamepad API drives the same keys the keyboard does) =================
-const PAD={on:false,keys:{},aim:false};
-function padSet(code,v){
-  if(v){if(!PAD.keys[code]){PAD.keys[code]=1;pressed[code]=true;}keys[code]=true;}
-  else if(PAD.keys[code]){PAD.keys[code]=0;keys[code]=false;}
-}
-function padRelease(){PAD.ui=false;PAD.cur=false;if(PAD.a){PAD.a=false;mouse.lDown=false;}PAD.own=false;for(const c in PAD.keys)if(PAD.keys[c]){PAD.keys[c]=0;keys[c]=false;}if(PAD.aim){PAD.aim=false;mouse.inBounds=false;}}
-function padPoll(){
-  if(!navigator.getGamepads)return;
-  let gp=null;try{for(const g of navigator.getGamepads()||[])if(g&&g.connected){gp=g;break;}}catch(e){}
-  if(!gp){if(PAD.on){PAD.on=false;padRelease();}return;}
-  if(!PAD.on){PAD.on=true;toast('GAMEPAD CONNECTED');}
-  const ax=gp.axes||[],b=i=>!!(gp.buttons&&gp.buttons[i]&&gp.buttons[i].pressed),dz=0.3;
-  if(!PAD.any&&gp.buttons&&gp.buttons.some(x=>x&&x.pressed)){PAD.any=true;initAudio();}
-  // Non-standard pads (e.g. a Switch Pro Controller seen as a generic HID device) put sticks on other axes and can idle off-centre.
-  // Remember each axis's resting value, subtract it, and for the right stick pick whichever candidate pair is moving.
-  if(PAD.id!==gp.id||!PAD.base){PAD.id=gp.id;PAD.base=ax.map(v=>Math.abs(v)<=1.05?v:0);PAD.rp=null;PAD.std=gp.mapping==='standard';}
-  // Some drivers report a stick over a smaller range than -1..1, so scale each axis by the largest swing seen (never below 0.25).
-  PAD.mx=PAD.mx||[];
-  const av=i=>{const v=ax[i]||0;if(Math.abs(v)>1.05)return 0;const d=v-(PAD.std?0:(PAD.base[i]||0));PAD.mx[i]=Math.max(PAD.mx[i]||0,Math.abs(d));return PAD.std?d:Math.max(-1,Math.min(1,d/Math.max(0.25,Math.min(1,PAD.mx[i]))));};
-  const lx=av(0),ly=av(1);let rx=0,ry=0;
-  if(PAD.std||ax.length<4){rx=av(2);ry=av(3);}
-  else{rx=av(2);ry=av(3);if(ax.length>5&&Math.abs(av(5))>Math.abs(ry))ry=av(5);}   // Z/Rz layout: right stick is axes 2 and 5
-  {const ch=b(10)&&b(11);if(ch&&!PAD.ch)PAD.diag=!PAD.diag;PAD.ch=ch;}
-  const free=state==='play'&&!paused&&!shrineMenu&&!loreOpen&&!bigMap&&!CON.open;
-  padSet('ArrowLeft',(free&&lx<-dz)||b(14));padSet('ArrowRight',(free&&lx>dz)||b(15));padSet('ArrowUp',(free&&ly<-dz)||b(12));padSet('ArrowDown',(free&&ly>dz)||b(13));
-  // Menus: the left stick drives an on-screen cursor and A clicks it (R in the end screens = Y).
-  if(!free){
-    if(!PAD.ui){PAD.ui=true;PAD.own=false;}
-    if(!PAD.own){PAD.cx=mouse.inBounds?mouse.x:(PAD.cx==null?W/2:PAD.cx);PAD.cy=mouse.inBounds?mouse.y:(PAD.cy==null?H/2:PAD.cy);}
-    const sp=150/60,sx=Math.hypot(lx,ly)>dz?lx:rx*0.6,sy=Math.hypot(lx,ly)>dz?ly:ry*0.6,moved=Math.hypot(sx,sy)>dz;
-    const a=b(0);
-    if(moved||a){PAD.own=true;}
-    if(moved){PAD.cx=clamp(PAD.cx+sx*sp,0,W-1);PAD.cy=clamp(PAD.cy+sy*sp,0,H-1);}
-    if(PAD.own){mouse.x=PAD.cx;mouse.y=PAD.cy;mouse.inBounds=true;}
-    PAD.cur=PAD.own;
-    if(a&&!PAD.a)mouse.lHit=true;if(a||PAD.a)mouse.lDown=a;PAD.a=a;   // never touch the mouse button unless A is involved
-    padSet('Enter',false);padSet('Space',false);padSet('KeyR',b(3)&&(state==='over'||state==='win'||state==='title'));
-  }else{
-    if(PAD.ui){PAD.ui=false;PAD.cur=false;if(PAD.a){PAD.a=false;mouse.lDown=false;}if(PAD.own){mouse.inBounds=false;PAD.own=false;}}
-    padSet('Enter',b(0));padSet('Space',b(0));          // A: confirm / dash
-  }
-  padSet('KeyJ',b(5)||b(7));                          // R1 / R2: fire (hold to charge)
-  padSet('KeyK',b(1)&&free);                          // B: dash while playing
-  padSet('Escape',b(1)&&!free);                       // B: back everywhere else
-  padSet('KeyE',b(2));padSet('KeyV',b(3)&&free);            // X: use   Y: big map
-  padSet('KeyT',b(4));padSet('KeyL',b(6));            // L1: mission list   L2: codex
-  padSet('KeyN',b(8));padSet('KeyP',b(9)&&state==='play');   // Select: minimap   Start: pause
-  if(free&&Math.hypot(rx,ry)>0.35){
-    mouse.x=clamp(P.x-cam.x+rx*72,2,W-3);mouse.y=clamp(P.y-cam.y+HUD+ry*72,HUD+2,H-3);mouse.inBounds=true;PAD.aim=true;PAD.own=true;
-  }else if(PAD.aim){PAD.aim=false;if(PAD.own){mouse.inBounds=false;PAD.own=false;}}
-}
-addEventListener('keydown',e=>{if(e.code==='F2'){PAD.diag=!PAD.diag;e.preventDefault();}});
-window.padDump=()=>JSON.stringify([...(navigator.getGamepads()||[])].filter(Boolean).map(g=>({id:g.id,mapping:g.mapping,axes:g.axes.map(v=>+v.toFixed(2)),btn:g.buttons.map(b=>b.pressed?1:0).join('')})));
 // ===== V8 END =====
 
 
@@ -4416,7 +4366,6 @@ let last=performance.now(),acc=0;const STEP=1/60;
 function loop(now){
   const t0=performance.now();
   const raw=now-last;let d=raw/1000;last=now;if(d>0.1)d=0.1;acc+=d;
-  padPoll();
   let n=0;while(acc>=STEP&&n<6){update(STEP);clearInputEdge();acc-=STEP;n++;}
   if(n>=6)acc=0;
   const t1=performance.now();
