@@ -2818,7 +2818,7 @@ function renderHUD(){
   if(CON.god)drawText('GOD',173,5,10);
   else if(P.charging&&frame%20<14)drawText('REF+',173,5,11);
   const fs=G.mode==='endless'?'FLR '+pad2(G.floor):'FLR '+pad2(G.floor)+'/50';drawText(fs,W-4-textW(fs),5,7);
-  {const tg=(G.mode==='normal'||G.mode==='custom'?'':({daily:'DAILY',endless:'ENDLESS',rush:'RUSH',tutorial:'TUTORIAL',camp:'CAMPAIGN'}[G.mode]||''))+(G.muts&&G.muts.length?(G.mode==='normal'?'':' ')+'+'+G.muts.length+'M':'');if(tg)drawText(tg,W-4-textW(tg),11,13);}
+  {const tg=(G.mode==='normal'||G.mode==='custom'?'':({daily:'DAILY',endless:'ENDLESS',rush:'RUSH',tutorial:'TUTORIAL',camp:'CAMPAIGN'}[G.mode]||''))+(G.muts&&G.muts.length?(G.mode==='normal'?'':' ')+'+'+G.muts.length+'M':'');if(tg)drawText(tg,224-textW(tg),11,13);}
   const crown=isFinal();blit(F.keyHeld?(crown?SP.crown:SP.key):(crown?SP.crownDim:SP.keyDim),4,17);
   blit(SP.gem[0],17,17);drawText('X'+G.gems,27,19,12);
   let ux=Math.max(52,27+textW('X'+G.gems)+5);
@@ -4289,7 +4289,7 @@ const TUT_STEPS=[
   ['DASH: SPACE OR RIGHT CLICK','DASHING MAKES YOU INVINCIBLE.'],
   ['MELT AN ENEMY','FUEL IS YOUR HEALTH. WATCH THE BAR.'],
   ['GRAB A GEM','GEMS BUY UPGRADES IN THE SHOP.'],
-  ['FINISH THE MISSIONS','LIST ON THE RIGHT. [T] HIDES IT.'],
+  ['FINISH THE MISSIONS','LIST ON THE LEFT. [T] HIDES IT.'],
   ['TAKE THE KEY TO THE EXIT','THE GLOWING DOOR ENDS THE FLOOR.']];
 function tutMap(){return sanitizeMap({name:'TUTORIAL',seed:4242,floor:1,rooms:10,water:10,clutter:30,enemies:60,danger:10,boss:0,shrines:0,ms:['gem'],edits:{}});}
 function tutStart(){
@@ -4312,9 +4312,10 @@ function tutUpdate(){
 function renderTutorial(){
   if(!TUT)return;
   const t=TUT_STEPS[TUT.step],c=TUT.flash>0&&(frame>>2)%2?10:11;
-  rect(12,34,232,23,0);rect(12,34,232,1,c);rect(12,56,232,1,c);
-  drawTextC(t[0],38,10);drawTextC(t[1],47,6);
-  drawText((TUT.step+1)+'/'+TUT_STEPS.length,222,38,5);
+  const by=H-26;   // bottom of the screen, so it never covers the mission list, minimap or HUD
+  rect(12,by,232,23,0);rect(12,by,232,1,c);rect(12,by+22,232,1,c);
+  drawTextC(t[0],by+4,10);drawTextC(t[1],by+13,6);
+  drawText((TUT.step+1)+'/'+TUT_STEPS.length,222,by+4,5);
 }
 function customDone(){
   if(!CUSTOM)return;
