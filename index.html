@@ -1914,7 +1914,7 @@ const UPG=[
 ];
 const REROLL_COST=5;
 // Gem economy (v9): gems are scarce. Enemies rarely drop them, floors hold only a few, and shrines pay little.
-const ECON={dropChance:0.08,loose:n=>1+Math.floor(n/12),crate:1,boss:4,shrine1:6,shrine2:8};
+const ECON={dropChance:0.14,loose:n=>3+Math.floor(n/8),crate:2,boss:5,shrine1:8,shrine2:10};
 function rollOffers(){
   const avail=shuffle(UPG.filter(u=>u.stack||!G.upg[u.id]));
   const offers=avail.slice(0,3);

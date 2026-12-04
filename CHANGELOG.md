@@ -15,7 +15,7 @@
 - **4 new enemies** (frostling, arcer, cinderling, wraith), **3 new flames** (prism, leech, tempest) and **3 new mission types**.
 
 **Changes**
-- **Economy rebalance:** gems are far scarcer. Enemies drop one only about 8% of the time (elites always), floors hold 1 + floor/12 loose gems, crates give 1, bosses 4, shrines 6-8 (was 15-20), rerolls cost 5, and the GEMS mission is capped at 6 and never asks for more gems than the floor holds.
+- **Economy rebalance:** gems are far scarcer. Enemies drop one about 14% of the time (elites always), floors hold 3 + floor/8 loose gems, crates give 2, bosses 5, shrines 8-10 (was 15-20), rerolls cost 5, and the GEMS mission is capped at 6 and never asks for more gems than the floor holds.
 - **36 new shop upgrades** (50 total): Overclock, Long Barrel, Heavy Slag, Lucky Spark, Executioner, Rear Vent, Wide Bore, Quick Charge, Twin Blast, Concussion, Ash Plating, Long Grace, Ember Heart, Scavenger, Ember Keeper, Scorched Skin, First Aegis, Last Stand, Slow Burn, Runner Soles, Long Dash, Quick Recovery, Ram Plating, Phase Step, Haggler, Loaded Dice, Prospector, Lucky Coin, Bounty Hunter, Boss Tithe, Floor Feed, Interest, Flame Nova, Static Shock, Adrenaline and Vacuum.
 - Brine Aqueducts (floors 11-20) now has a snow floor, so it no longer blends into the walls.
 
