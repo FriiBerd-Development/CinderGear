@@ -42,6 +42,9 @@ Full history in [CHANGELOG.md](CHANGELOG.md).
 </p>
 
 
+## Helpful Tools: 
+Diagram: [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/friiberd-development/cindergear?utm_source=readme&utm_medium=badge)
+
 
 
 ## Controls
