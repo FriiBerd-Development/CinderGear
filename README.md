@@ -9,16 +9,18 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 No install, no build step, no backend. Everything is in `index.html`.
 
 
-# Current Version: CinderGear 7.2
+# Current Version: V8 Kid Nova
+We added a new **Permanent** character to our game: His name is Kid Nova, inspired from our fellow friend: [Kid Nova](https://open.spotify.com/artist/11TF4d0imShI9eX5EFCA2i)
+To get him, you will need: 100K Shards
 
-Patch notes:
-Bug fixes
-Economy fixes: Gems amount nerfed
-36 new items to get in the shop
-Full history in [CHANGELOG.md](CHANGELOG.md).
+## Kid Nova Specifications:
+1. Damage taken: 97% less. In my test, 20 hits of 40 damage cost no fuel, because the regen outpaced them.
+2. Fuel: +600 max, no passive drain, and +6 per second regen.
+3. Offence and speed: 5x damage, 2x fire rate, piercing and split shots, and 35% faster.
+4. Flames can bounce off of walls!
 
-## NEXT VERSION: CinderGear 8
-(earlier versions are possible if bugs are found)
+## New Trinket: 
+Ricochet, your flames can now bounce off of walls!
 
 ## Features
 
