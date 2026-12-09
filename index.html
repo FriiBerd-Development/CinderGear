@@ -202,7 +202,7 @@ const FLAMES=[
   {id:'leech',name:'LEECH EMBER',c1:2,c2:8,c3:14,cost:130,desc:'KILLS REFUEL / -10 FUEL',fuelMod:-10,spdMod:1,dmgMod:1,pierce:false,siphon:true},
   {id:'tempest',name:'TEMPEST',c1:13,c2:12,c3:7,cost:90,desc:'FAST FIRE / -10 FUEL',fuelMod:-10,spdMod:1.05,dmgMod:1,pierce:false,rof:0.7},
   // Kid NOVA: the endgame flame. 97% less damage, no passive drain, fast regen, huge fuel pool, 5x damage, pierce + split shots.
-  {id:'nova',name:'KID NOVA',c1:12,c2:7,c3:10,cost:100000,desc:'ALMOST INVINCIBLE. 5X DMG. BOUNCY',bounce:4,fuelMod:600,spdMod:1.35,dmgMod:5,pierce:true,split:true,rof:0.5,hurtMul:0.03,noDrain:true,regen:6}
+  {id:'nova',song:'nova',name:'KID NOVA',c1:12,c2:7,c3:10,cost:100000,desc:'ALMOST INVINCIBLE. 5X DMG. BOUNCY',bounce:4,fuelMod:600,spdMod:1.35,dmgMod:5,pierce:true,split:true,rof:0.5,hurtMul:0.03,noDrain:true,regen:6}
 ];
 let SAVE={bank:0,unlocked:['amber'],selected:'amber',bestFloor:1,lore:[],checkpoints:[1],maps:[],
   stats:{},ach:[],mut:[],cos:'flame',daily:{},camp:{name:'CAMPAIGN',maps:[]},tut:0};
@@ -855,6 +855,17 @@ const BIOME_TRACKS=[
 ];
 const BOSS_TRACK={rootShift:5,bpm:146,leadWave:'sawtooth',chords:[[0,1,7],[0,3,7],[1,5,8],[-2,1,5]],bassPat:[1,1,2,1,1,1,2,1,1,1,2,1,2,2,1,2],lead:[[12,13,12,7,12,13,15,13,12,13,12,7,8,7,5,3],[12,15,14,12,10,12,13,12,10,8,7,5,7,8,10,12],[13,17,15,13,12,13,15,17,19,17,15,13,12,10,8,7],[12,0,19,0,18,0,15,0,13,0,12,0,7,0,0,0]]};
 const TITLE_TRACK={rootShift:0,bpm:98,leadWave:'triangle',chords:[[0,3,7],[-4,0,3],[-2,2,5],[-5,-1,2]],bassPat:[1,0,0,0,2,0,0,0,1,0,0,0,2,0,0,0],lead:[[12,0,7,0,15,0,14,0,12,0,0,0,0,0,0,0],[8,0,5,0,12,0,10,0,8,0,0,0,0,0,0,0],[10,0,7,0,14,0,12,0,10,0,0,0,0,0,0,0],[11,0,7,0,14,0,16,0,12,0,0,0,0,0,0,0]]};
+const HUB_TRACK={rootShift:2,bpm:104,leadWave:'triangle',chords:[[0,4,7],[5,9,12],[-3,0,4],[-5,-1,2]],bassPat:[1,0,0,1,0,0,2,0,1,0,0,1,0,2,0,0],lead:[[12,0,0,16,0,14,0,0,12,0,9,0,0,0,0,0],[14,0,0,17,0,16,0,0,14,0,12,0,0,0,0,0],[12,0,0,16,0,19,0,0,16,0,14,0,12,0,0,0],[11,0,14,0,12,0,0,0,0,0,0,0,0,0,0,0]]};
+const OVER_TRACK={rootShift:0,bpm:72,leadWave:'triangle',chords:[[0,3,7],[-4,0,3],[-5,-1,2],[0,3,7]],bassPat:[1,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0],lead:[[12,0,0,0,0,0,10,0,0,0,7,0,0,0,0,0],[8,0,0,0,0,0,7,0,0,0,5,0,0,0,0,0],[10,0,0,0,0,0,8,0,0,0,7,0,0,0,0,0],[7,0,0,0,3,0,0,0,0,0,0,0,0,0,0,0]]};
+const NOVA_TRACK={rootShift:2,bpm:150,leadWave:'sawtooth',chords:[[0,3,7],[-2,2,5],[-4,0,3],[-5,-1,2]],bassPat:[1,1,2,1,1,2,1,1,1,1,2,1,2,1,2,2],lead:[[12,0,15,0,17,0,15,0,12,0,15,0,19,0,17,0],[10,0,14,0,15,0,14,0,10,0,14,0,17,0,15,0],[8,0,12,0,15,0,12,0,8,0,12,0,15,0,17,0],[7,0,11,0,14,0,12,0,19,0,17,15,14,12,11,0]]};
+const SONGS={nova:NOVA_TRACK}; // flame.song -> track (plays while that flame is equipped)
+const BIOME_ALT=[
+  {rootShift:2,bpm:128,leadWave:'sawtooth',chords:[[0,3,7],[-2,2,5],[-5,-1,2],[-4,0,3]],bassPat:[1,0,1,2,0,1,0,2,1,0,1,2,0,1,2,0],lead:[[7,0,10,12,0,10,7,0,5,0,7,10,0,7,5,0],[5,0,8,10,0,8,5,0,3,0,5,8,0,5,3,0],[3,0,7,10,0,12,10,0,7,0,5,3,0,2,3,0],[2,0,5,7,0,5,2,0,0,0,0,0,0,0,0,0]]},
+  {rootShift:8,bpm:108,leadWave:'triangle',chords:[[0,3,7],[3,7,10],[-4,0,3],[-2,2,5]],bassPat:[1,0,0,0,2,0,0,0,1,0,0,0,2,0,1,0],lead:[[19,0,0,15,0,0,17,0,0,14,0,0,15,0,0,0],[19,0,0,15,0,0,22,0,0,19,0,0,17,0,0,0],[17,0,0,14,0,0,15,0,0,12,0,0,14,0,0,0],[15,0,0,12,0,0,14,0,12,0,10,0,0,0,0,0]]},
+  {rootShift:11,bpm:140,leadWave:'square',chords:[[0,3,7],[0,3,8],[-2,1,5],[-5,-1,2]],bassPat:[1,1,0,1,1,0,2,0,1,1,0,1,1,0,2,2],lead:[[12,0,12,15,0,12,0,10,12,0,12,15,0,17,0,15],[12,0,12,15,0,12,0,10,8,0,10,12,0,10,0,8],[10,0,10,13,0,10,0,8,10,0,10,13,0,15,0,13],[7,0,8,0,10,0,11,0,12,0,0,0,0,0,0,0]]},
+  {rootShift:6,bpm:122,leadWave:'sawtooth',chords:[[0,3,7],[-4,0,3],[-2,2,5],[-7,-4,0]],bassPat:[1,0,2,0,1,0,2,0,1,0,2,0,1,2,1,0],lead:[[0,0,12,0,0,10,0,12,0,0,15,0,12,0,10,0],[0,0,8,0,0,7,0,8,0,0,12,0,8,0,7,0],[0,0,10,0,0,8,0,10,0,0,14,0,10,0,8,0],[0,0,7,0,0,5,0,7,10,0,7,0,5,0,3,0]]},
+  {rootShift:4,bpm:136,leadWave:'square',chords:[[0,3,7],[-2,2,5],[-4,0,3],[-5,-1,2]],bassPat:[1,0,2,1,0,2,1,0,1,0,2,1,0,2,1,2],lead:[[12,15,19,15,12,15,19,15,12,15,19,22,19,15,12,15],[10,14,17,14,10,14,17,14,10,14,17,20,17,14,10,14],[8,12,15,12,8,12,15,12,8,12,15,19,15,12,8,12],[7,11,14,11,7,11,14,11,7,11,14,17,14,11,7,12]]}
+]; // B-sides: second half (floors 6-10) of each biome
 const SHOP_TRACK={rootShift:3,bpm:112,leadWave:'square',chords:[[0,4,7],[5,9,12],[7,11,14],[0,4,7]],bassPat:[1,0,2,0,1,0,2,0,1,0,2,0,1,2,1,0],lead:[[12,0,16,14,12,0,9,0,7,0,9,12,14,0,0,0],[17,0,16,14,12,0,14,0,16,0,14,12,9,0,0,0],[14,0,16,17,19,0,17,16,14,0,12,11,12,0,14,0],[16,0,12,0,19,0,0,0,12,0,0,0,0,0,0,0]]};
 const WIN_TRACK={rootShift:3,bpm:128,leadWave:'square',chords:[[0,4,7],[-4,0,3],[-2,2,5],[0,4,7]],bassPat:[1,0,1,2,1,0,1,2,1,0,1,2,1,1,2,2],lead:[[12,0,12,12,16,0,19,0,24,0,23,21,19,0,0,0],[20,0,20,20,24,0,27,0,24,0,20,17,15,0,0,0],[22,0,22,22,26,0,29,0,26,0,22,19,17,0,0,0],[24,0,19,0,24,0,28,0,31,0,0,0,0,0,0,0]]};
 
@@ -862,9 +873,13 @@ function getActiveTrack(){
   if(state==='title'||state==='loading'||state==='cutscene')return TITLE_TRACK;
   if(state==='shop')return SHOP_TRACK;
   if(state==='win')return WIN_TRACK;
+  if(state==='over')return OVER_TRACK;
+  if(state==='hub')return HUB_TRACK;
   if(G&&G.floor%5===0&&state==='play')return BOSS_TRACK;
+  const sg=SONGS[getFlame().song];
+  if(sg&&state==='play')return sg;
   const bi=G?Math.min(4,Math.floor((G.floor-1)/10)):0;
-  return BIOME_TRACKS[bi];
+  return G&&(G.floor-1)%10>=5?BIOME_ALT[bi]:BIOME_TRACKS[bi];
 }
 function sched(){
   if(!AC||document.hidden)return;
