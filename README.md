@@ -147,6 +147,4 @@ This is an open-source project and contributions are welcome.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide. Bug reports and balance feedback are welcome as issues; include the floor number and the seed (shown in the `DEBUG` panel) so it can be reproduced.
 
-## License
 
-Released under the [MIT License](LICENCE.md). You can use, modify and share the game freely, as long as the license notice stays with it.
