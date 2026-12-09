@@ -995,6 +995,7 @@ function runConsoleCmd(raw){
       conPrint('SPAWNBARREL / SPAWNSHRINE / KEY',12);
       conPrint('CHECKPOINT / UNLOCKALL / FLAME <ID>',12);
       conPrint('PATHS / SEED <N> / LAB / SHARDS <N>',12);
+      conPrint('SETSHARDS <N> / SETGEMS <N>',12);
       CON.buf='';sfx('blip');return;
     case'CLEAR':case'CLS':
       CON.log=[];CON.buf='';sfx('blip');return;
@@ -1023,6 +1024,8 @@ function runConsoleCmd(raw){
     case'HEAL':case'REFILL':
       if(G){G.fuel=G.maxFuel;if(P){P.dead=false;P.inv=1.5;}}
       res='FUEL RESTORED TO 100%';break;
+    case'SETSHARDS':{const n=Math.floor(+arg);if(!Number.isFinite(n)||n<0||n>1e9||arg===''){res='USAGE: SETSHARDS <0-1000000000>';ok=false;break;}SAVE.bank=n;if(!CUSTOM)saveGame();res='SHARDS SET TO '+n;break;}
+    case'SETGEMS':{const n=Math.floor(+arg);if(!G){res='START A RUN FIRST';ok=false;break;}if(!Number.isFinite(n)||n<0||n>1e9||arg===''){res='USAGE: SETGEMS <0-1000000000>';ok=false;break;}G.gems=n;res='GEMS SET TO '+n;break;}
     case'GEMS999':case'GEMS':
       if(G)G.gems+=999;SAVE.bank+=999;saveGame();
       res='ADDED +999 GEMS & SHARDS';break;
