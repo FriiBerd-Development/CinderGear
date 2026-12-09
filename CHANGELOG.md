@@ -15,6 +15,8 @@
 - **4 new enemies** (frostling, arcer, cinderling, wraith), **3 new flames** (prism, leech, tempest) and **3 new mission types**.
 
 **Changes**
+- **Kid NOVA** (100,000 shards): an adult-looking character with long dark messy hair, pale face and a dark jacket. Takes 97% less damage, never loses fuel passively, regains 6 fuel per second, +600 max fuel, 35% faster, 5x damage, 2x fire rate, piercing and split shots.
+- New console command `SHARDS <N>` (type it in the debug console, Tab during a run) adds shards for testing.
 - **Better touch controls:** a right-hand aim stick (flick = shot, hold = charged blast, with a dotted aim guide) replaces the FIRE button. Back, Retry and Quit buttons appear on menus, end screens and the pause screen. Save, Settings and Debug move to the top on touch devices, the layout respects phone notches, the title shows touch hints, and getting hurt vibrates the phone.
 - **Economy rebalance:** gems are far scarcer. Enemies drop one about 14% of the time (elites always), floors hold 3 + floor/8 loose gems, crates give 2, bosses 5, shrines 8-10 (was 15-20), rerolls cost 5, and the GEMS mission is capped at 6 and never asks for more gems than the floor holds.
 - **36 new shop upgrades** (50 total): Overclock, Long Barrel, Heavy Slag, Lucky Spark, Executioner, Rear Vent, Wide Bore, Quick Charge, Twin Blast, Concussion, Ash Plating, Long Grace, Ember Heart, Scavenger, Ember Keeper, Scorched Skin, First Aegis, Last Stand, Slow Burn, Runner Soles, Long Dash, Quick Recovery, Ram Plating, Phase Step, Haggler, Loaded Dice, Prospector, Lucky Coin, Bounty Hunter, Boss Tithe, Floor Feed, Interest, Flame Nova, Static Shock, Adrenaline and Vacuum.

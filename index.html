@@ -200,7 +200,9 @@ const FLAMES=[
   {id:'solar',name:'SOLAR CROWN',c1:9,c2:10,c3:7,cost:150,desc:'2X DMG + PIERCING +25 FUEL',fuelMod:25,spdMod:1.15,dmgMod:2,pierce:true},
   {id:'prism',name:'PRISM LENS',c1:14,c2:13,c3:7,cost:110,desc:'SPLIT SHOT / -10% DMG',fuelMod:0,spdMod:1,dmgMod:0.9,pierce:false,split:true},
   {id:'leech',name:'LEECH EMBER',c1:2,c2:8,c3:14,cost:130,desc:'KILLS REFUEL / -10 FUEL',fuelMod:-10,spdMod:1,dmgMod:1,pierce:false,siphon:true},
-  {id:'tempest',name:'TEMPEST',c1:13,c2:12,c3:7,cost:90,desc:'FAST FIRE / -10 FUEL',fuelMod:-10,spdMod:1.05,dmgMod:1,pierce:false,rof:0.7}
+  {id:'tempest',name:'TEMPEST',c1:13,c2:12,c3:7,cost:90,desc:'FAST FIRE / -10 FUEL',fuelMod:-10,spdMod:1.05,dmgMod:1,pierce:false,rof:0.7},
+  // Kid NOVA: the endgame flame. 97% less damage, no passive drain, fast regen, huge fuel pool, 5x damage, pierce + split shots.
+  {id:'nova',name:'KID NOVA',c1:12,c2:7,c3:10,cost:100000,desc:'ALMOST INVINCIBLE. 5X DMG',fuelMod:600,spdMod:1.35,dmgMod:5,pierce:true,split:true,rof:0.5,hurtMul:0.03,noDrain:true,regen:6}
 ];
 let SAVE={bank:0,unlocked:['amber'],selected:'amber',bestFloor:1,lore:[],checkpoints:[1],maps:[],
   stats:{},ach:[],mut:[],cos:'flame',daily:{},camp:{name:'CAMPAIGN',maps:[]},tut:0};
@@ -668,6 +670,8 @@ function exitArr(open,f){return grid(16,16,(x,y)=>{if(x<2||x>13||y<1)return 5;co
 
 // ---- hand-drawn sprite matrices ----
 const PLAYER_A=[".......8........","......88........",".....898....8...","....8998...88...","....89a98.898...","...89aa9989a8...","...89aaa99a98...","..89aa7aaaa98...","..89a777aaa988..","..8a7777777a98..",".89a7077707a98..",".89a7077707a98..",".89aa77777aa98..","..89aa777aa98...","...889aaa988....",".....88888......"];
+const NOVA_A=["....0d000d00....", "...00d0dd0d00...", "8.00d0dd0dd0d0.9", "..0d0d0d0d00d0..", "..0d0d0770d0d0..", "..0d07077070d0..", "..0d07776770d0..", "..0d07755770d0..", "..0d0067760d0...", "..0d00d5665d00..", "a00ddd55665dd0..", ".00ddd0550ddd08.", ".0ddd0d550ddd0..", "..0ddd0dd0ddd0..", "...0dd0.0dd0....", "....0000.0000..."];
+const NOVA_B=["....0d000d00....", "...00d0dd0d00...", "9.00d0dd0dd0d0.8", "..0d0d0d0d00d0..", "..0d0d0770d0d0..", "..0d07077070d0..", "..0d07776770d0..", "..0d07755770d0..", "..0d0677760d0...", "..0d00d5665d00..", "800ddd55665dd0..", ".00ddd0550ddd0a.", ".0ddd0d550ddd0..", "..0ddd0dd0ddd0..", "...0dd00.0dd0...", "....000.00000..."];
 const PLAYER_B=["........8.......","........88......","...8....898.....","...88..8998.....","...898.89a98....","...8a9889aa98...","...89a99aaa98...","..89aaaa7aa98...","..889aaa777a98..","..8a7777777a98..",".89a7077707a98..",".89a7077707a98..",".89aa77777aa98..","..89aa777aa98...","...889aaa988....",".....88888......"];
 const CLOCK_A=["................",".....55555......","....5666665.....","....5688865.....","....5666665.....",".....55555......","...444444444....","..49999999994...","..49a99a99a94...","..49999999994...","..44955555944...","...499999994....","....4444444.....","....55...55.....","...555...555....","................"];
 const CLOCK_B=CLOCK_A.slice(0,13).concat(["...55.....55....","..555.....555...","................"]);
@@ -722,7 +726,7 @@ function buildSprites(){
   SP.playerSets={};
   for(const fl of FLAMES){
     const map={'8':fl.c1.toString(16),'9':fl.c2.toString(16),'a':fl.c3.toString(16)};
-    SP.playerSets[fl.id]=makeSet([recolor(PLAYER_A,map),recolor(PLAYER_B,map)]);
+    SP.playerSets[fl.id]=fl.id==='nova'?makeSet([recolor(NOVA_A,map),recolor(NOVA_B,map)]):makeSet([recolor(PLAYER_A,map),recolor(PLAYER_B,map)]);
   }
   SP.clock=makeSet([CLOCK_A,CLOCK_B]);SP.drone=makeSet([DRONE_A,DRONE_B]);
   SP.beetle=makeSet([BEETLE_A,BEETLE_B]);SP.turret=makeSet([TURRET_A,TURRET_B]);
@@ -984,12 +988,13 @@ function runConsoleCmd(raw){
     case'LAB':
       labOpen();res='MAP LAB OPENED';
       break;
+    case'SHARDS':{const n=Math.floor(+arg);if(!Number.isFinite(n)||n<=0||n>1e9){res='USAGE: SHARDS <N>';ok=false;break;}SAVE.bank=Math.min(1e9,SAVE.bank+n);if(!CUSTOM)saveGame();res='+'+n+' SHARDS (TOTAL '+SAVE.bank+')';break;}
     case'HELP2':
       conPrint('GEMS999 / ALLUPG / GIVEUPG <ID>',12);
       conPrint('SUMMON <CLOCK|DRONE|BEETLE|KNIGHT|BOSS>',12);
       conPrint('SPAWNBARREL / SPAWNSHRINE / KEY',12);
       conPrint('CHECKPOINT / UNLOCKALL / FLAME <ID>',12);
-      conPrint('PATHS / SEED <N> / LAB',12);
+      conPrint('PATHS / SEED <N> / LAB / SHARDS <N>',12);
       CON.buf='';sfx('blip');return;
     case'CLEAR':case'CLS':
       CON.log=[];CON.buf='';sfx('blip');return;
@@ -1799,7 +1804,7 @@ function gainFuel(n,x,y){G.fuel=Math.min(G.maxFuel,G.fuel+n);addText('+'+n,x,y-8
 function hurtPlayer(amt,sx,sy){
   if(P.dead||P.inv>0||CON.god)return;
   if(G.upg.aegis&&!G.aegisUsed){G.aegisUsed=true;P.inv=1;sfx('reflect');addText('BLOCKED',P.x,P.y-12,12);sparks(P.x,P.y,14,[12,7,6],90);return;}
-  amt=Math.max(1,Math.round(amt*dmgScale()*(G.upg.plating?0.85:1)));G.fuel-=amt;G.hurtFloor=true;P.inv=G.upg.grace?1.5:1;P.hurtT=1;
+  amt=Math.max(1,Math.round(amt*dmgScale()*(G.upg.plating?0.85:1)*(getFlame().hurtMul||1)));G.fuel-=amt;G.hurtFloor=true;P.inv=G.upg.grace?1.5:1;P.hurtT=1;
   if(TOUCH&&navigator.vibrate)try{navigator.vibrate(amt>=12?60:30);}catch(e){}
   if(G.upg.thorns)for(const o of F.enemies)if(o.hp>0&&Math.hypot(o.x-P.x,o.y-P.y)<28){damageEnemy(o,3);sparks(o.x,o.y,5,[8,9,10]);}
   const d=Math.hypot(P.x-sx,P.y-sy)||1;P.kx=(P.x-sx)/d*170;P.ky=(P.y-sy)/d*170;
@@ -2190,7 +2195,8 @@ function updatePlayer(dt){
 
   if(G.upg.regen&&!CON.infFuel)G.fuel=Math.min(G.maxFuel,G.fuel+0.4*dt);
   if(G.adrT>0){G.adrT-=dt;if(G.adrT<=0)G.adr=0;}
-  if(!CON.infFuel)G.fuel-=(G.upg.cryo?0.25:0.5)*(G.upg.slowburn?0.75:1)*(1+G.floor*0.02)*(DIFF_DRAIN[OPT.diff]||1)*dt;
+  if(getFlame().regen&&!CON.infFuel)G.fuel=Math.min(G.maxFuel,G.fuel+getFlame().regen*dt);
+  if(!CON.infFuel)G.fuel-=(getFlame().noDrain?0:1)*(G.upg.cryo?0.25:0.5)*(G.upg.slowburn?0.75:1)*(1+G.floor*0.02)*(DIFF_DRAIN[OPT.diff]||1)*dt;
   let near=false;
   for(let yy=ccy-1;yy<=ccy+1;yy++)for(let xx=ccx-1;xx<=ccx+1;xx++){if(xx<0||yy<0||xx>=GW||yy>=GH)continue;const t=tAt(xx,yy),i=yy*GW+xx;if(t===T.BRAZ||t===T.CAMP||F.burn[i]>0){if(Math.hypot(xx*16+8-p.x,yy*16+8-p.y)<24)near=true;}}
   p.charging=near&&G.fuel<G.maxFuel;

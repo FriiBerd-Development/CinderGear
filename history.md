@@ -54,6 +54,12 @@ Recorded from what was shared at the time, so some detail is thin.
 - **Touch hints** on the title screen replace the keyboard controls, and getting hit vibrates the phone.
 - **Merge:** the maintainer's commits on `dev-testing` (README tools section and PR merges) were merged in before pushing.
 
+## Session of 9 December 2026: Kid NOVA
+
+- Added the **Kid NOVA** flame for 100,000 shards: an adult-looking character sprite (long dark messy hair, pale face, dark jacket) with near-invincibility, huge fuel pool, no passive drain, fast regen, high speed and damage.
+- Added a `SHARDS <N>` console command for testing.
+- Found that a save with 11K shards could not buy anything because all eight existing flames were already owned.
+
 ## Still open
 
 - `CONTRIBUTING.md` milestone list is out of date.
