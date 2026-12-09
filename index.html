@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CINDERGEAR V.7</title>
 <style>
 html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -37,6 +37,15 @@ body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBt
 #touchUI .tAim{left:auto;right:18px;border-color:rgba(255,160,40,.6);background:rgba(255,160,40,.12)}
 #touchUI .tAim .tKnob{background:rgba(255,170,60,.65)}
 #touchUI .tAim .tLab{position:absolute;left:0;right:0;top:50px;text-align:center;color:rgba(255,255,255,.5);font:bold 11px Arial,sans-serif;pointer-events:none}
+#touchUI .tMenu{display:none}
+#touchUI[data-st=menu] .tMenu{display:flex}
+#touchUI[data-st=menu] #tDash{display:none}
+#touchUI .tSmall{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#touchUI .tPad{bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+#touchUI .tPad:not(.tAim){left:calc(18px + env(safe-area-inset-left,0px))}
+#touchUI .tAim{right:calc(18px + env(safe-area-inset-right,0px))}
+body.touch #saveBtn,body.touch #setBtn,body.touch #dbgBtn{bottom:auto!important;top:8px}
+html,body{overscroll-behavior:none;touch-action:manipulation}
 #touchUI.lefty .tPad{left:auto!important;right:18px}
 #touchUI.lefty .tAim{right:auto;left:18px}
 #touchUI.lefty #tDash,#touchUI.lefty #tUse{right:auto!important;left:162px}
@@ -122,9 +131,12 @@ body.big #setPanel *,body.big #savePanel *,body.big #labPanel *,body.big #saveBt
 <div class="tPad tAim" id="tAim"><div class="tKnob" id="tAimKnob"></div><div class="tLab">AIM / FIRE</div></div>
 <div class="tBtn" id="tDash" data-key="Space" style="right:162px;bottom:54px">DASH</div>
 <div class="tBtn" id="tUse" data-key="KeyE" style="right:162px;bottom:128px;width:52px;height:52px">USE</div>
-<div class="tSmall" data-key="KeyP" style="left:calc(50% + 28px);bottom:12px">Pause</div>
-<div class="tSmall" data-key="Enter" style="left:calc(50% - 23px);bottom:12px">OK</div>
-<div class="tSmall" data-key="KeyN" style="left:calc(50% - 74px);bottom:12px">Map</div></div>
+<div class="tSmall" data-key="KeyP" style="left:calc(50% + 28px)">Pause</div>
+<div class="tSmall" data-key="Enter" style="left:calc(50% - 23px)">OK</div>
+<div class="tSmall" data-key="KeyN" style="left:calc(50% - 74px)">Map</div>
+<div class="tSmall tMenu" data-key="Escape" style="left:calc(50% - 74px);bottom:calc(54px + env(safe-area-inset-bottom,0px));align-items:center;justify-content:center">Back</div>
+<div class="tSmall tMenu" data-key="KeyR" style="left:calc(50% - 23px);bottom:calc(54px + env(safe-area-inset-bottom,0px));align-items:center;justify-content:center">Retry</div>
+<div class="tSmall tMenu" data-key="KeyQ" style="left:calc(50% + 28px);bottom:calc(54px + env(safe-area-inset-bottom,0px));align-items:center;justify-content:center">Quit</div></div>
 <div id="savePanel" role="dialog" aria-label="Save backup"><b>Save backup</b>
 <p>Your progress and maps live in this browser. Download a <b>.cindergear</b> file to back them up or move to another device, then load it there. A short text code works too.</p>
 <textarea id="saveText" spellcheck="false" placeholder="Save code appears here. Paste a code to import."></textarea>
@@ -916,6 +928,7 @@ function conPrint(txt,c=7){
 }
 let loreOpen=false,lorePage=0;
 
+let TOUCH=false,touchSt='';
 const TA={x:1,y:0,on:false,rel:0};   // touch aim stick: direction, held, and a short grace so the release shot still goes the right way
 function updateMousePos(e){
   const r=cv.getBoundingClientRect();
@@ -1787,6 +1800,7 @@ function hurtPlayer(amt,sx,sy){
   if(P.dead||P.inv>0||CON.god)return;
   if(G.upg.aegis&&!G.aegisUsed){G.aegisUsed=true;P.inv=1;sfx('reflect');addText('BLOCKED',P.x,P.y-12,12);sparks(P.x,P.y,14,[12,7,6],90);return;}
   amt=Math.max(1,Math.round(amt*dmgScale()*(G.upg.plating?0.85:1)));G.fuel-=amt;G.hurtFloor=true;P.inv=G.upg.grace?1.5:1;P.hurtT=1;
+  if(TOUCH&&navigator.vibrate)try{navigator.vibrate(amt>=12?60:30);}catch(e){}
   if(G.upg.thorns)for(const o of F.enemies)if(o.hp>0&&Math.hypot(o.x-P.x,o.y-P.y)<28){damageEnemy(o,3);sparks(o.x,o.y,5,[8,9,10]);}
   const d=Math.hypot(P.x-sx,P.y-sy)||1;P.kx=(P.x-sx)/d*170;P.ky=(P.y-sy)/d*170;
   shake=Math.max(shake,4);hitstop=3;sfx('hurt');addText('-'+amt,P.x,P.y-10,8);sparks(P.x,P.y,10,[8,2,9]);
@@ -3013,9 +3027,9 @@ function renderTitle(){
   drawTextC(cpLabel,117,11);
   drawTextC('SHARDS: '+SAVE.bank+'  BEST: '+pad2(SAVE.bestFloor)+'  LORE: '+SAVE.lore.length+'/50',127,12);
 
-  const L=[['WASD + MOUSE','MOVE & AIM'],['CLICK/J: SHOOT','HOLD: CHARGED SHOT'],['K/RMB/SPACE: DASH','[E] USE  [L] CODEX'],['[P] PAUSE','[F1] DEBUG PANEL']];
+  const L=TOUCH?[['LEFT STICK','MOVE'],['RIGHT STICK','AIM + FIRE'],['FLICK: SHOT','HOLD: CHARGED'],['DASH / USE','BUTTONS']]:[['WASD + MOUSE','MOVE & AIM'],['CLICK/J: SHOOT','HOLD: CHARGED SHOT'],['K/RMB/SPACE: DASH','[E] USE  [L] CODEX'],['[P] PAUSE','[F1] DEBUG PANEL']];
   L.forEach(([a,b],k)=>{drawText(a,24,137+k*8,10);drawText(b,130,137+k*8,6);});
-  drawTextC('SEED: '+RUN_SEED+(seedLocked?' LOCKED':'')+'  [R] NEW',169,13);
+  drawTextC('SEED: '+RUN_SEED+(seedLocked?' LOCKED':'')+(TOUCH?'  (RETRY = NEW)':'  [R] NEW'),169,13);
   {const mn=SAVE.mut.filter(id=>MUTS.some(m=>m.id===id)).length;drawTextC(mn?'MUTATORS ON: '+mn+'  (+'+(mn*25)+'% SHARDS)':'REACH FLOOR 50. CLAIM THE SOLAR CROWN.',179,mn?10:14);}
   drawTextS(VER+' / 50-FLOOR',4,4,13,0);
   for(const [bx,lbl] of [[TBTN,'BUILDER [B]'],[TLAB,'MAP LAB'],[THUB,'MORE [H]']]){const hov=inBox(bx),c=hov?10:5;
@@ -3137,6 +3151,7 @@ function restartRun(){
 }
 
 function render(){
+  if(TOUCH){const st=(state==='play'&&!paused&&!shrineMenu&&!loreOpen&&!bigMap&&!CON.open)?'play':'menu';if(st!==touchSt){touchSt=st;const u=document.getElementById('touchUI');if(u)u.dataset.st=st;}}
   ctx.fillStyle=PAL[0];ctx.fillRect(0,0,W,H);
   if(state==='loading')renderLoading();
   else if(state==='cutscene')renderCutscene();
@@ -3282,7 +3297,7 @@ function saveDecode(code){
   try{mode=localStorage.getItem('cindergear_touch_v1')||'auto';}catch(e){}
   $('setTouch').value=mode;
   const coarse=()=>{try{return matchMedia('(pointer:coarse)').matches;}catch(e){return false;}};
-  const apply=()=>{ui.style.display=(mode==='on'||(mode==='auto'&&(coarse()||seenTouch)))?'block':'none';};
+  const apply=()=>{const on=(mode==='on'||(mode==='auto'&&(coarse()||seenTouch)));ui.style.display=on?'block':'none';TOUCH=on;document.body.classList.toggle('touch',on);};
   $('setTouch').addEventListener('change',e=>{mode=e.target.value;try{localStorage.setItem('cindergear_touch_v1',mode);}catch(x){}apply();});
   addEventListener('touchstart',()=>{if(!seenTouch){seenTouch=true;apply();}},{passive:true});
   apply();
