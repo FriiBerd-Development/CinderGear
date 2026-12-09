@@ -2,6 +2,8 @@
 
 ## 8
 
+- 8 new soundtracks: hub theme, game-over theme, Kid NOVA's own theme (plays while NOVA is equipped), and a B-side for each biome (floors 6-10 of every 10).
+
 **New**
 - **Hub** (`H` or the HUB button on the title screen): daily run, endless mode, boss rush, mutators, stats, achievements and cosmetics.
 - **Daily run:** one seed and one forced mutator per date. Your best result per day is recorded.
