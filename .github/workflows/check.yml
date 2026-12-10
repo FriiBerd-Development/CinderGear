@@ -34,3 +34,8 @@ jobs:
         run: |
           ls -l index.html
           test $(stat -c%s index.html) -lt 2000000
+
+      - name: Smoke test (boot the game and play a few floors)
+        run: |
+          pip install playwright
+          python3 tests/smoke.py

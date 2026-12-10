@@ -175,7 +175,7 @@ let R=Math.random;const ri=(a,b)=>a+Math.floor(R()*(b-a+1)); // R is swapped for
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const pad2=n=>(n<10?'0':'')+n;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const VER='V7';
+const VER='V9';
 function fmtTime(s){s=Math.max(0,s||0);const m=Math.floor(s/60),r=s-m*60;return pad2(m)+':'+pad2(Math.floor(r))+'.'+Math.floor((r%1)*10);}
 // ---- run seed (deterministic floor generation) ----
 function randSeed(){return 1+Math.floor(Math.random()*999999);}
@@ -362,7 +362,7 @@ function clearInputEdge(){
 }
 function startLoading(nextMode,label){
   clearInputEdge();
-  loadState={active:true,t:0,dur:8.0,nextMode:nextMode||'title',label:label||'IGNITING FURNACE'};
+  loadState={active:true,t:0,dur:(nextMode==='newrun'?3.0:8.0),nextMode:nextMode||'title',label:label||'IGNITING FURNACE'};
   state='loading';
 }
 
@@ -612,7 +612,7 @@ function renderCutscene(){
   const wrapped=wrapText(ln.s.slice(0,CS.charIdx),38);
   wrapped.forEach((l,i)=>{if(ty+i*9<CINE_Y1+46)drawText(l,14,ty+i*9,7);});
   drawText((CS.lineIdx+1)+'/'+CS.data.lines.length,14,CINE_Y1+46,13);
-  if(Math.floor(time*3)%2===0)drawText(CS.lineIdx<CS.data.lines.length-1?'[ENTER] NEXT':'[ENTER] CONTINUE  [ESC] SKIP',138,CINE_Y1+46,10);
+  if(Math.floor(time*3)%2===0)drawText(CS.lineIdx<CS.data.lines.length-1?'[ENTER] NEXT  [ESC] SKIP':'[ENTER] CONTINUE  [ESC] SKIP',138,CINE_Y1+46,10);
 }
 
 // ================= SPRITE ENGINE =================
@@ -1885,6 +1885,9 @@ function killEnemy(e){
   }
   if(!G.kt)G.kt=[];G.kt.push(G.time);while(G.kt.length&&G.time-G.kt[0]>8)G.kt.shift();
   if(G.kt.length>=4){G.kt.length=0;missionAdd('combo',1);addText('COMBO!',P.x,P.y-20,10);}
+  // v9 kill chain: kills within 3s of each other build a chain; every 5th link pays shards
+  G.chain=(G.chainT>0?G.chain:0)+1;G.chainT=3;G.chainBest=Math.max(G.chainBest||0,G.chain);
+  if(G.chain%5===0){const cb=Math.max(1,Math.round(G.chain/5*shardMul()));SAVE.bank+=cb;addText('+'+cb+' SHARDS',P.x,P.y-30,10);sfx('unlock');}
   if(G.upg.siphon)gainFuel(20,e.x,e.y);
   if(G.upg.scav)gainFuel(3,e.x,e.y);
   if(G.upg.nova){const kx=e.x>>4,ky=e.y>>4;for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)ignite(kx+ox,ky+oy);}
@@ -2533,6 +2536,7 @@ function updatePlay(dt){
   if(F.msgT>0)F.msgT-=dt;
   if(F.banner&&F.banner.t>0)F.banner.t-=dt;
   if(!P.dead)G.time+=dt;
+  if(G.chainT>0){G.chainT-=dt;if(G.chainT<=0)G.chain=0;}
   updateFx(dt);
   if(P.dead){deathT-=dt;if(deathT<=0){state='over';}}
 }
@@ -2936,6 +2940,7 @@ function renderRadar(){
   line(hx,hy,hx-Math.cos(a+0.6)*3,hy-Math.sin(a+0.6)*3,col);
 }
 function renderHUD(){
+  if(G&&G.chain>=2&&G.chainT>0&&!P.dead){const cw=Math.round(Math.min(1,G.chainT/3)*40);drawTextC('X'+G.chain+' CHAIN',H-14,G.chain>=10?8:10,1);rect(128-20,H-6,40,2,5);rect(128-20,H-6,cw,2,G.chain>=10?8:10);}
   rect(0,0,W,HUD,0);rect(0,HUD-2,W,1,1);rect(0,HUD-1,W,1,5);
   drawText('FUEL',4,5,7);
   const bx=30,by=4,bw=94,bh=7;rect(bx-1,by-1,bw+2,bh+2,5);rect(bx,by,bw,bh,1);
