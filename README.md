@@ -13,6 +13,8 @@ No install, no build step, no backend. Everything is in `index.html`.
 We added a new **Permanent** character to our game: His name is Kid Nova, inspired from our fellow friend: [Kid Nova](https://open.spotify.com/artist/11TF4d0imShI9eX5EFCA2i)
 To get him, you will need: 100K Shards
 
+Also added: New Soundtracks, in `chipTune` 
+
 ## Kid Nova Specifications:
 1. Damage taken: 97% less. In my test, 20 hits of 40 damage cost no fuel, because the regen outpaced them.
 2. Fuel: +600 max, no passive drain, and +6 per second regen.
