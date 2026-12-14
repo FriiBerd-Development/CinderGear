@@ -20,6 +20,8 @@ Var Status
 
 !define MUI_WELCOMEPAGE_TITLE "Thank you for downloading CinderGear!"
 !define MUI_WELCOMEPAGE_TEXT "Press Next to set up the game, or Cancel to leave."
+!define MUI_ICON "icon.ico"
+!define MUI_UNICON "icon.ico"
 !insertmacro MUI_PAGE_WELCOME
 Page custom ImportPage
 Page custom ScopePage ScopeLeave
