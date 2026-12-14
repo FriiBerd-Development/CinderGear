@@ -1,0 +1,87 @@
+const { app, BrowserWindow, Menu, ipcMain, dialog, net } = require('electron');
+const fs = require('fs');
+const path = require('path');
+
+let savePath, defaultPath, booted = false;
+
+// The installer writes the chosen save file's path here (UTF-16 with BOM).
+function chosenPath() {
+  try {
+    const b = fs.readFileSync(path.join(app.getPath('userData'), 'save-path.txt'));
+    const s = b[0] === 0xff && b[1] === 0xfe ? b.toString('utf16le', 2) : b.toString('utf8');
+    return s.trim() || null;
+  } catch { return null; }
+}
+
+function readSave(file) {
+  const o = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
+  if (o && o.kind !== 'maps') {
+    if (o.game === 'cindergear' && o.save) return JSON.stringify(o.save);
+    if ('bank' in o || 'unlocked' in o || 'checkpoints' in o) return JSON.stringify(o);
+  }
+  throw new Error('not a CinderGear save');
+}
+
+// Setting returnValue sends the reply at once, so it is set exactly one time.
+function bootSave() {
+  if (booted) return null; // in-game reloads keep what the game just stored
+  booted = true;
+  if (!fs.existsSync(savePath)) return null;
+  try {
+    const save = readSave(savePath);
+    const backup = savePath + '.backup';
+    if (savePath !== defaultPath && !fs.existsSync(backup)) fs.copyFileSync(savePath, backup);
+    return save;
+  } catch {
+    dialog.showMessageBoxSync({ type: 'warning', title: 'CinderGear',
+      message: 'This save file could not be read, so it was left untouched:\n' + savePath });
+    savePath = defaultPath;
+    try { return readSave(defaultPath); } catch { return null; }
+  }
+}
+ipcMain.on('cg-boot', (e) => { e.returnValue = bootSave(); });
+
+ipcMain.on('cg-write', (e, raw) => {
+  try {
+    const data = { game: 'cindergear', version: 1, exported: new Date().toISOString(), save: JSON.parse(raw) };
+    fs.mkdirSync(path.dirname(savePath), { recursive: true });
+    fs.writeFileSync(savePath + '.tmp', JSON.stringify(data));
+    fs.renameSync(savePath + '.tmp', savePath);
+    e.returnValue = true;
+  } catch { e.returnValue = false; }
+});
+
+// Auto-update: get the game from the main branch; offline, use the last copy or the bundled one.
+const GAME_URL = 'https://raw.githubusercontent.com/FriiBerd-Development/CinderGear/main/index.html';
+async function latestGame() {
+  const cached = path.join(app.getPath('userData'), 'game.html');
+  try {
+    const res = await net.fetch(GAME_URL, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    const html = res.ok ? await res.text() : '';
+    if (html.includes('<title>CINDERGEAR') && html.trimEnd().endsWith('</html>')) {
+      fs.mkdirSync(path.dirname(cached), { recursive: true });
+      fs.writeFileSync(cached + '.tmp', html);
+      fs.renameSync(cached + '.tmp', cached);
+    }
+  } catch {}
+  return fs.existsSync(cached) ? cached : path.join(__dirname, 'index.html');
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else app.whenReady().then(async () => {
+  defaultPath = path.join(app.getPath('userData'), 'save.cindergear');
+  savePath = chosenPath() || defaultPath;
+  Menu.setApplicationMenu(null);
+  const game = await latestGame();
+  const win = new BrowserWindow({
+    width: 1280, height: 800, backgroundColor: '#000000', title: 'CinderGear',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: false }
+  });
+  win.loadFile(game);
+  win.webContents.on('before-input-event', (e, i) => {
+    if (i.type === 'keyDown' && i.key === 'F11') win.setFullScreen(!win.isFullScreen());
+  });
+  app.on('second-instance', () => { if (win.isMinimized()) win.restore(); win.focus(); });
+});
+
+app.on('window-all-closed', () => app.quit());
