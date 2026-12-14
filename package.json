@@ -1,0 +1,65 @@
+{
+  "name": "cindergear",
+  "version": "6.0.0",
+  "description": "A retro action-roguelite in a single HTML file. You are **Unit-09**, the last living spark in a frozen citadel. Descend 50 floors, burn through the Council's machines and rekindle the world.",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux",
+    "dist:mac": "electron-builder --mac",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "build": {
+    "appId": "com.friiberd.cindergear",
+    "productName": "CinderGear",
+    "copyright": "Copyright Â© 2026 FriiBerd-Development",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron-main.js",
+      "icons/**/*"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "icons/icon.ico"
+    },
+    "portable": {
+      "artifactName": "CinderGear-${version}-portable.${ext}"
+    },
+    "linux": {
+      "target": "AppImage",
+      "icon": "icons"
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "icons/icon.icns"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "FriiBerd-Development",
+      "repo": "CinderGear"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FriiBerd-Development/CinderGear.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/FriiBerd-Development/CinderGear/issues"
+  },
+  "homepage": "https://github.com/FriiBerd-Development/CinderGear#readme",
+  "devDependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}
