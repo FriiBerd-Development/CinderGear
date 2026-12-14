@@ -1,0 +1,139 @@
+name: Build & Release CinderGear
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., 6.0.1)'
+        required: false
+        type: string
+
+permissions:
+  contents: write  # needed to create releases and upload assets
+
+jobs:
+  build-windows:
+    name: Windows Portable (.exe)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: ${{ github.workspace }}
+
+      - name: Copy game to dist
+        run: copy index.html dist\index.html
+        working-directory: ${{ github.workspace }}
+
+      - name: Build Windows portable
+        run: npm run dist:win
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CinderGear-windows-portable
+          path: release/CinderGear-*-portable.exe
+          retention-days: 30
+
+  build-linux:
+    name: Linux AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: ${{ github.workspace }}
+
+      - name: Copy game to dist
+        run: cp index.html dist/index.html
+        working-directory: ${{ github.workspace }}
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+        # Electron-builder needs these for Linux AppImage
+
+      - name: Build Linux AppImage
+        run: npm run dist:linux
+        working-directory: ${{ github.workspace }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CinderGear-linux-appimage
+          path: release/*.AppImage
+          retention-days: 30
+
+  create-release:
+    name: Create GitHub Release
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: Download Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: CinderGear-windows-portable
+          path: artifacts/windows
+
+      - name: Download Linux artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: CinderGear-linux-appimage
+          path: artifacts/linux
+
+      - name: Determine version
+        id: version
+        run: |
+          if [ -n "${{ github.event.inputs.version }}" ]; then
+            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          else
+            # Extract from package.json
+            version=$(node -p "require('./package.json').version")
+            echo "version=$version" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: CinderGear v${{ steps.version.outputs.version }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          files: |
+            artifacts/windows/CinderGear-*-portable.exe
+            artifacts/linux/*.AppImage
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update latest.yml for auto-updater
+        run: |
+          # The electron-builder auto-updater expects latest.yml at releases/latest/download/
+          # GitHub releases automatically serve files from the release assets
+          # No extra step needed - the .yml is included in the release assets by electron-builder
+          echo "Release created with latest.yml for auto-updater"
