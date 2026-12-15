@@ -8,6 +8,8 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 **Windows app:** [Download CinderGear-Setup.exe](https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/CinderGear-Setup.exe) (see [Windows app](#windows-app))
 
+**Linux app:** [AppImage](https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/CinderGear-linux-x64.AppImage) or [.deb](https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/CinderGear-linux-x64.deb) (see [Linux app](#linux-app))
+
 The web version needs no install, no build step and no backend. Everything is in `index.html`.
 
 
@@ -121,6 +123,21 @@ In the Windows app, progress is saved to a `.cindergear` file instead (see below
 The app saves your progress to the imported file, or to `%APPDATA%\CinderGear\save.cindergear` if you imported none. The original file is also copied once to a `.backup` next to it. The app loads the game from the latest release each time it starts, so new versions arrive when a release is published. Offline, it uses the last copy it downloaded.
 
 The installer isn't code-signed yet, so Windows may warn you: click **More info → Run anyway**. See the [Code signing policy](#code-signing-policy) and the [Privacy policy](#privacy-policy). Details for maintainers are in [installer/README.md](installer/README.md).
+
+## Linux app
+
+The web version already runs in any Linux browser. For a standalone window with the same auto-updating and save file as the Windows app:
+
+1. Download `CinderGear-linux-x64.AppImage` (any distro) or `CinderGear-linux-x64.deb` (Debian, Ubuntu, Mint) from the [latest release](https://github.com/FriiBerd-Development/CinderGear/releases/latest).
+2. **AppImage:** make it runnable and start it:
+
+       chmod +x CinderGear-linux-x64.AppImage
+       ./CinderGear-linux-x64.AppImage
+
+   **.deb:** `sudo apt install ./CinderGear-linux-x64.deb`, then start CinderGear from your app menu.
+3. Your progress is saved to `~/.config/CinderGear/save.cindergear`. To bring a save over from the web version, copy your exported `.cindergear` file to that path before the first launch.
+
+Press **F11** for fullscreen. If an AppImage won't start, install FUSE 2 (`sudo apt install libfuse2`) or run it with `--appimage-extract-and-run`.
 
 ## Code signing policy
 

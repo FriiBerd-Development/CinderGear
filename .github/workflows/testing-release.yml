@@ -2,7 +2,8 @@ name: Testing release
 
 # Every push to dev-testing publishes a pre-release called "testing" with:
 #  - index.html (the dev-testing game), which the testing installer downloads at launch
-#  - CinderGear-Testing-Setup.exe (same installer, but it pulls its game from the testing release)
+#  - CinderGear-Testing-Setup.exe (Windows) and CinderGear-Testing-linux-x64.AppImage / .deb (Linux);
+#    same apps as the stable ones, but they pull their game from the testing release
 # It is a pre-release, so it never becomes "latest" and normal players are not affected.
 on:
   push:
@@ -17,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  testing:
+  windows:
     runs-on: windows-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -56,6 +57,61 @@ jobs:
           npm run build
           Move-Item CinderGear-Setup.exe CinderGear-Testing-Setup.exe
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testing-windows
+          path: installer/CinderGear-Testing-Setup.exe
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Point the app at the testing release
+        working-directory: installer
+        run: |
+          old='releases/latest/download/index.html'
+          new='releases/download/testing/index.html'
+          grep -q "$old" main.js || { echo "Update URL not found in main.js"; exit 1; }
+          sed -i "s#$old#$new#" main.js
+
+      - name: Build the Linux app
+        working-directory: installer
+        run: |
+          npm ci
+          npm run build:linux
+          cp dist/*.AppImage CinderGear-Testing-linux-x64.AppImage
+          cp dist/*.deb CinderGear-Testing-linux-x64.deb
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: testing-linux
+          path: |
+            installer/CinderGear-Testing-linux-x64.AppImage
+            installer/CinderGear-Testing-linux-x64.deb
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: builds
+          merge-multiple: true
+
       - name: Publish the testing pre-release
         shell: bash
         run: |
@@ -73,7 +129,7 @@ jobs:
             if [ -n "$log" ]; then echo "$log"; else echo "No gameplay changes yet."; fi
           } > notes.md
           gh release delete testing --cleanup-tag --yes || true
-          gh release create testing index.html installer/CinderGear-Testing-Setup.exe \
+          gh release create testing index.html builds/* \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Testing (dev-testing build $short)" \

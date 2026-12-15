@@ -46,3 +46,29 @@ jobs:
       - name: Attach the installer
         shell: bash
         run: gh release upload "$TAG" installer/CinderGear-Setup.exe --clobber
+
+  attach-linux:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build the Linux app
+        working-directory: installer
+        run: |
+          npm ci
+          npm run build:linux
+          cp dist/*.AppImage CinderGear-linux-x64.AppImage
+          cp dist/*.deb CinderGear-linux-x64.deb
+
+      - name: Attach the Linux app
+        run: gh release upload "$TAG" installer/CinderGear-linux-x64.AppImage installer/CinderGear-linux-x64.deb --clobber
