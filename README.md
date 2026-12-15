@@ -127,6 +127,8 @@ All team members use multi-factor authentication on GitHub and on SignPath.
 
 ## Privacy policy
 
+The full policy is in [PRIVACY.md](PRIVACY.md). In short:
+
 The Windows app and the web version don't collect, store or send any personal information to us. Your progress stays on your device, in your browser or in your `.cindergear` file.
 
 The only network request the Windows app makes is downloading the game file (`index.html`) from this project's GitHub releases when it starts, so GitHub sees that request as it would for any download from its site. This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
