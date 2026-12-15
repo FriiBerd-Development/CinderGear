@@ -107,7 +107,29 @@ In the Windows app, progress is saved to a `.cindergear` file instead (see below
 
 The app saves your progress to the imported file, or to `%APPDATA%\CinderGear\save.cindergear` if you imported none. The original file is also copied once to a `.backup` next to it. The app loads the game from the latest release each time it starts, so new versions arrive when a release is published. Offline, it uses the last copy it downloaded.
 
-The installer isn't code-signed yet, so Windows may warn you: click **More info → Run anyway**. Details for maintainers are in [installer/README.md](installer/README.md).
+The installer isn't code-signed yet, so Windows may warn you: click **More info → Run anyway**. See the [Code signing policy](#code-signing-policy) and the [Privacy policy](#privacy-policy). Details for maintainers are in [installer/README.md](installer/README.md).
+
+## Code signing policy
+
+Status: we have applied to the [SignPath Foundation](https://signpath.org/) open-source program. Once the application is approved, the Windows installer (`CinderGear-Setup.exe`) in our [releases](https://github.com/FriiBerd-Development/CinderGear/releases) will be signed with free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Until then, releases are unsigned and Windows may warn you.
+
+Only builds made by our GitHub Actions workflow from the source in this repository are signed. The web version is not a signed program.
+
+Team roles:
+
+| Role | Who | What they may do |
+|---|---|---|
+| Authors | Contributors, through pull requests | Propose changes to the code |
+| Reviewers | [theo-friiberd](https://github.com/theo-friiberd) | Review and merge pull requests |
+| Approvers | [theo-friiberd](https://github.com/theo-friiberd) | Approve each release before it is signed |
+
+All team members use multi-factor authentication on GitHub and on SignPath.
+
+## Privacy policy
+
+The Windows app and the web version don't collect, store or send any personal information to us. Your progress stays on your device, in your browser or in your `.cindergear` file.
+
+The only network request the Windows app makes is downloading the game file (`index.html`) from this project's GitHub releases when it starts, so GitHub sees that request as it would for any download from its site. This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 ## Settings
 

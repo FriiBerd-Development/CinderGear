@@ -18,8 +18,10 @@
       "preload.js"
     ],
     "win": {
-      "icon": "icon.ico"
-    }
+      "icon": "icon.ico",
+      "legalTrademarks": "CinderGear"
+    },
+    "copyright": "FriiBerd-Development, GPL-3.0"
   },
   "devDependencies": {
     "electron": "^45.7.0",
