@@ -60,7 +60,8 @@ jobs:
         shell: bash
         run: |
           short="${GITHUB_SHA:0:7}"
-          # Patch notes = every commit since the last stable release (merge commits left out)
+          # Patch notes = player-facing changes only: commits that touch the game (index.html) since the last stable
+          # release, with merges and technical commits (ci/test/chore/docs/refactor/build/revert) left out
           last=$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')
           if [ -n "$last" ] && git rev-parse -q --verify "refs/tags/$last" >/dev/null; then range="$last..HEAD"; else range="-30"; fi
           {
@@ -68,7 +69,8 @@ jobs:
             echo "Installing it replaces a normal CinderGear install; uninstall it to go back to the stable version."
             echo
             echo "## Changes since ${last:-the start}"
-            git log $range --no-merges --pretty='- %s'
+            log=$(git log $range --no-merges -i --invert-grep --grep='^\(ci\|test\|chore\|docs\|refactor\|build\|revert\)\b' --pretty='- %s' -- index.html)
+            if [ -n "$log" ]; then echo "$log"; else echo "No gameplay changes yet."; fi
           } > notes.md
           gh release delete testing --cleanup-tag --yes || true
           gh release create testing index.html installer/CinderGear-Testing-Setup.exe \
