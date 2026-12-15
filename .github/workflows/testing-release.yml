@@ -23,6 +23,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
 
       - uses: actions/setup-node@v4
         with:
@@ -57,9 +60,19 @@ jobs:
         shell: bash
         run: |
           short="${GITHUB_SHA:0:7}"
+          # Patch notes = every commit since the last stable release (merge commits left out)
+          last=$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')
+          if [ -n "$last" ] && git rev-parse -q --verify "refs/tags/$last" >/dev/null; then range="$last..HEAD"; else range="-30"; fi
+          {
+            echo "Automatic build of the dev-testing branch at commit $short. Unstable: it can break."
+            echo "Installing it replaces a normal CinderGear install; uninstall it to go back to the stable version."
+            echo
+            echo "## Changes since ${last:-the start}"
+            git log $range --no-merges --pretty='- %s'
+          } > notes.md
           gh release delete testing --cleanup-tag --yes || true
           gh release create testing index.html installer/CinderGear-Testing-Setup.exe \
             --prerelease \
             --target "$GITHUB_SHA" \
             --title "Testing (dev-testing build $short)" \
-            --notes "Automatic build of the dev-testing branch at commit $short. Unstable: it can break. Installing it replaces a normal CinderGear install; uninstall it to go back to the stable version."
+            --notes-file notes.md
