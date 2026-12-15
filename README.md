@@ -6,7 +6,9 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 **Play it:** [Press Here](https://friiberd-development.github.io/CinderGear/)
 
-No install, no build step, no backend. Everything is in `index.html`.
+**Windows app:** [Download CinderGear-Setup.exe](https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/CinderGear-Setup.exe) (see [Windows app](#windows-app))
+
+The web version needs no install, no build step and no backend. Everything is in `index.html`.
 
 
 # Current Version: V8 Kid Nova
@@ -93,7 +95,19 @@ Click **MAP LAB** on the title screen, use **Back to Lab** in the builder, or ty
 
 ## Saves
 
-Progress is saved in `localStorage`. The **Save** button exports it to a `.cindergear` file (or a text code) so you can back it up or move to another device. Map files are separate: import them from the Map Lab.
+In the browser, progress is saved in `localStorage`. The **Save** button exports it to a `.cindergear` file (or a text code) so you can back it up or move to another device. Map files are separate: import them from the Map Lab.
+
+In the Windows app, progress is saved to a `.cindergear` file instead (see below).
+
+## Windows app
+
+1. Download `CinderGear-Setup.exe` from the [latest release](https://github.com/FriiBerd-Development/CinderGear/releases/latest) and run it.
+2. To bring your progress from the web version, press **Save** in the browser, choose **Download .cindergear file**, then pick that file on the installer's import page (the **?** button shows these steps). You can skip this step.
+3. Choose **Just me** (no admin needed) or **All users** (Windows asks for admin).
+
+The app saves your progress to the imported file, or to `%APPDATA%\CinderGear\save.cindergear` if you imported none. The original file is also copied once to a `.backup` next to it. The app loads the game from the latest release each time it starts, so new versions arrive when a release is published. Offline, it uses the last copy it downloaded.
+
+The installer isn't code-signed yet, so Windows may warn you: click **More info → Run anyway**. Details for maintainers are in [installer/README.md](installer/README.md).
 
 ## Settings
 
@@ -143,7 +157,7 @@ A few rules though:
 
 This is an open-source project and contributions are welcome.
 
-**Workflow:** `main` is the stable, live version (GitHub Pages is served from it). All pull requests go to the **`dev-testing`** branch. Changes are tested there, then merged into `main` by a maintainer.
+**Workflow:** `main` is the stable version (GitHub Pages is served from it). The Windows app only updates when a maintainer publishes a [release](https://github.com/FriiBerd-Development/CinderGear/releases). All pull requests go to the **`dev-testing`** branch. Changes are tested there, then merged into `main` by a maintainer.
 
 1. Fork the repo and create a branch from `dev-testing`
 2. Make your change in `index.html` and test it in a browser, using the `DEBUG` panel for performance
