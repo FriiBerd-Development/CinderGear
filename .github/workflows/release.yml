@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   attach:
+    if: ${{ !github.event.release.prerelease }}
     runs-on: windows-latest
     env:
       TAG: ${{ github.event.release.tag_name }}

@@ -1,0 +1,65 @@
+name: Testing release
+
+# Every push to dev-testing publishes a pre-release called "testing" with:
+#  - index.html (the dev-testing game), which the testing installer downloads at launch
+#  - CinderGear-Testing-Setup.exe (same installer, but it pulls its game from the testing release)
+# It is a pre-release, so it never becomes "latest" and normal players are not affected.
+on:
+  push:
+    branches: [dev-testing]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: testing-release
+  cancel-in-progress: true
+
+jobs:
+  testing:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS"
+          if (-not (Test-Path "$nsis\makensis.exe")) { choco install nsis -y --no-progress }
+          $nsis | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Point the installer at the testing release
+        shell: pwsh
+        working-directory: installer
+        run: |
+          $f = 'main.js'
+          $old = 'releases/latest/download/index.html'
+          $new = 'releases/download/testing/index.html'
+          $t = Get-Content $f -Raw
+          if (-not $t.Contains($old)) { throw "Update URL not found in main.js" }
+          Set-Content $f -Value $t.Replace($old, $new) -NoNewline
+
+      - name: Build the installer
+        working-directory: installer
+        run: |
+          npm ci
+          npm run build
+          Move-Item CinderGear-Setup.exe CinderGear-Testing-Setup.exe
+
+      - name: Publish the testing pre-release
+        shell: bash
+        run: |
+          short="${GITHUB_SHA:0:7}"
+          gh release delete testing --cleanup-tag --yes || true
+          gh release create testing index.html installer/CinderGear-Testing-Setup.exe \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Testing (dev-testing build $short)" \
+            --notes "Automatic build of the dev-testing branch at commit $short. Unstable: it can break. Installing it replaces a normal CinderGear install; uninstall it to go back to the stable version."
