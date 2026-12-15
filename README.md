@@ -6,7 +6,9 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 **Play it:** [Press Here](https://friiberd-development.github.io/CinderGear/)
 
-No install, no build step, no backend. Everything is in `index.html`.
+**Windows app:** [Download CinderGear-Setup.exe](https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/CinderGear-Setup.exe) (see [Windows app](#windows-app))
+
+The web version needs no install, no build step and no backend. Everything is in `index.html`.
 
 
 # Current Version: V8 Kid Nova
@@ -93,7 +95,43 @@ Click **MAP LAB** on the title screen, use **Back to Lab** in the builder, or ty
 
 ## Saves
 
-Progress is saved in `localStorage`. The **Save** button exports it to a `.cindergear` file (or a text code) so you can back it up or move to another device. Map files are separate: import them from the Map Lab.
+In the browser, progress is saved in `localStorage`. The **Save** button exports it to a `.cindergear` file (or a text code) so you can back it up or move to another device. Map files are separate: import them from the Map Lab.
+
+In the Windows app, progress is saved to a `.cindergear` file instead (see below).
+
+## Windows app
+
+1. Download `CinderGear-Setup.exe` from the [latest release](https://github.com/FriiBerd-Development/CinderGear/releases/latest) and run it.
+2. To bring your progress from the web version, press **Save** in the browser, choose **Download .cindergear file**, then pick that file on the installer's import page (the **?** button shows these steps). You can skip this step.
+3. Choose **Just me** (no admin needed) or **All users** (Windows asks for admin).
+
+The app saves your progress to the imported file, or to `%APPDATA%\CinderGear\save.cindergear` if you imported none. The original file is also copied once to a `.backup` next to it. The app loads the game from the latest release each time it starts, so new versions arrive when a release is published. Offline, it uses the last copy it downloaded.
+
+The installer isn't code-signed yet, so Windows may warn you: click **More info → Run anyway**. See the [Code signing policy](#code-signing-policy) and the [Privacy policy](#privacy-policy). Details for maintainers are in [installer/README.md](installer/README.md).
+
+## Code signing policy
+
+Status: we have applied to the [SignPath Foundation](https://signpath.org/) open-source program. Once the application is approved, the Windows installer (`CinderGear-Setup.exe`) in our [releases](https://github.com/FriiBerd-Development/CinderGear/releases) will be signed with free code signing provided by [SignPath.io](https://signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). Until then, releases are unsigned and Windows may warn you.
+
+Only builds made by our GitHub Actions workflow from the source in this repository are signed. The web version is not a signed program.
+
+Team roles:
+
+| Role | Who | What they may do |
+|---|---|---|
+| Authors | Contributors, through pull requests | Propose changes to the code |
+| Reviewers | [theo-friiberd](https://github.com/theo-friiberd) | Review and merge pull requests |
+| Approvers | [theo-friiberd](https://github.com/theo-friiberd) | Approve each release before it is signed |
+
+All team members use multi-factor authentication on GitHub and on SignPath.
+
+## Privacy policy
+
+The full policy is in [PRIVACY.md](PRIVACY.md). In short:
+
+The Windows app and the web version don't collect, store or send any personal information to us. Your progress stays on your device, in your browser or in your `.cindergear` file.
+
+The only network request the Windows app makes is downloading the game file (`index.html`) from this project's GitHub releases when it starts, so GitHub sees that request as it would for any download from its site. This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 ## Settings
 
@@ -143,7 +181,7 @@ A few rules though:
 
 This is an open-source project and contributions are welcome.
 
-**Workflow:** `main` is the stable, live version (GitHub Pages is served from it). All pull requests go to the **`dev-testing`** branch. Changes are tested there, then merged into `main` by a maintainer.
+**Workflow:** `main` is the stable version (GitHub Pages is served from it). The Windows app only updates when a maintainer publishes a [release](https://github.com/FriiBerd-Development/CinderGear/releases). All pull requests go to the **`dev-testing`** branch. Changes are tested there, then merged into `main` by a maintainer.
 
 1. Fork the repo and create a branch from `dev-testing`
 2. Make your change in `index.html` and test it in a browser, using the `DEBUG` panel for performance

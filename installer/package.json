@@ -1,7 +1,7 @@
 {
   "name": "cindergear",
   "productName": "CinderGear",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "description": "CinderGear roguelite",
   "author": "FriiBerd-Development",
   "license": "GPL-3.0",
@@ -18,8 +18,10 @@
       "preload.js"
     ],
     "win": {
-      "icon": "icon.ico"
-    }
+      "icon": "icon.ico",
+      "legalTrademarks": "CinderGear"
+    },
+    "copyright": "FriiBerd-Development, GPL-3.0"
   },
   "devDependencies": {
     "electron": "^45.7.0",

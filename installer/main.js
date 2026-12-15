@@ -51,8 +51,8 @@ ipcMain.on('cg-write', (e, raw) => {
   } catch { e.returnValue = false; }
 });
 
-// Auto-update: get the game from the main branch; offline, use the last copy or the bundled one.
-const GAME_URL = 'https://raw.githubusercontent.com/FriiBerd-Development/CinderGear/main/index.html';
+// Auto-update: get the game from the latest GitHub Release; offline, use the last copy or the bundled one.
+const GAME_URL = 'https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/index.html';
 async function latestGame() {
   const cached = path.join(app.getPath('userData'), 'game.html');
   try {
