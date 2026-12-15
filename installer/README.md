@@ -29,3 +29,5 @@ Only needed to work on the installer. It needs Node.js and NSIS (`makensis` on y
 This writes `CinderGear-Setup.exe`. Pushes to `dev-testing` also build it on GitHub, and the file is under **Actions → the run → Artifacts**.
 
 The installer is not code-signed yet, so Windows SmartScreen may show a warning: click **More info → Run anyway**.
+
+Tested on a Windows 11 PC
