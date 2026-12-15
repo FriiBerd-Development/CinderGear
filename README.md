@@ -11,7 +11,20 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 The web version needs no install, no build step and no backend. Everything is in `index.html`.
 
 
-# Current Version: V8 Kid Nova
+# Current Version: CinderGear V8.5 + Kill Chains
+
+## Patch notes
+
+**New**
+- **Kill chains:** kills within 3 seconds of each other link into a chain. A counter with a timer bar shows at the bottom of the screen, and every 5th link pays bonus shards, so the longer the chain, the bigger the payout.
+- **A theme for every flame:** Cobalt Core, Wildfire, Void Plasma, Solar Crown, Prism Lens, Leech Ember and Tempest each have their own song while equipped. Amber Spark keeps the normal level music.
+
+**Fixed and improved**
+- The version label was out of date in places. The window title, loading screen and HUD now all show V8.5.
+- Story cutscenes now show the `[ESC] SKIP` hint on every line, not only the last one.
+- The loading screen after you press Start is shorter (3 seconds instead of 8). The one when the game launches is unchanged.
+
+## V8: Kid Nova
 We added a new **Permanent** character to our game: His name is Kid Nova, inspired from our fellow friend: [Kid Nova](https://open.spotify.com/artist/11TF4d0imShI9eX5EFCA2i)
 To get him, you will need: 100K Shards
 

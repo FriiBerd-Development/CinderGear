@@ -11,10 +11,10 @@ SetCompressor /SOLID lzma
 InstallDir "$LOCALAPPDATA\Programs\CinderGear"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\CinderGear"
 
-VIProductVersion "8.0.0.0"
+VIProductVersion "8.5.0.0"
 VIAddVersionKey "ProductName" "CinderGear"
-VIAddVersionKey "ProductVersion" "8.0.0"
-VIAddVersionKey "FileVersion" "8.0.0.0"
+VIAddVersionKey "ProductVersion" "8.5.0"
+VIAddVersionKey "FileVersion" "8.5.0.0"
 VIAddVersionKey "FileDescription" "CinderGear Setup"
 VIAddVersionKey "CompanyName" "FriiBerd-Development"
 VIAddVersionKey "LegalCopyright" "FriiBerd-Development, GPL-3.0"
