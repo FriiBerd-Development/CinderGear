@@ -1,0 +1,80 @@
+name: Testing release
+
+# Every push to dev-testing publishes a pre-release called "testing" with:
+#  - index.html (the dev-testing game), which the testing installer downloads at launch
+#  - CinderGear-Testing-Setup.exe (same installer, but it pulls its game from the testing release)
+# It is a pre-release, so it never becomes "latest" and normal players are not affected.
+on:
+  push:
+    branches: [dev-testing]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: testing-release
+  cancel-in-progress: true
+
+jobs:
+  testing:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install NSIS
+        shell: pwsh
+        run: |
+          $nsis = "${env:ProgramFiles(x86)}\NSIS"
+          if (-not (Test-Path "$nsis\makensis.exe")) { choco install nsis -y --no-progress }
+          $nsis | Out-File -FilePath $env:GITHUB_PATH -Append
+
+      - name: Point the installer at the testing release
+        shell: pwsh
+        working-directory: installer
+        run: |
+          $f = 'main.js'
+          $old = 'releases/latest/download/index.html'
+          $new = 'releases/download/testing/index.html'
+          $t = Get-Content $f -Raw
+          if (-not $t.Contains($old)) { throw "Update URL not found in main.js" }
+          Set-Content $f -Value $t.Replace($old, $new) -NoNewline
+
+      - name: Build the installer
+        working-directory: installer
+        run: |
+          npm ci
+          npm run build
+          Move-Item CinderGear-Setup.exe CinderGear-Testing-Setup.exe
+
+      - name: Publish the testing pre-release
+        shell: bash
+        run: |
+          short="${GITHUB_SHA:0:7}"
+          # Patch notes = player-facing changes only: commits that touch the game (index.html) since the last stable
+          # release, with merges and technical commits (ci/test/chore/docs/refactor/build/revert) left out
+          last=$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')
+          if [ -n "$last" ] && git rev-parse -q --verify "refs/tags/$last" >/dev/null; then range="$last..HEAD"; else range="-30"; fi
+          {
+            echo "Automatic build of the dev-testing branch at commit $short. Unstable: it can break."
+            echo "Installing it replaces a normal CinderGear install; uninstall it to go back to the stable version."
+            echo
+            echo "## Changes since ${last:-the start}"
+            log=$(git log $range --no-merges -i --invert-grep --grep='^\(ci\|test\|chore\|docs\|refactor\|build\|revert\)\b' --pretty='- %s' -- index.html)
+            if [ -n "$log" ]; then echo "$log"; else echo "No gameplay changes yet."; fi
+          } > notes.md
+          gh release delete testing --cleanup-tag --yes || true
+          gh release create testing index.html installer/CinderGear-Testing-Setup.exe \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Testing (dev-testing build $short)" \
+            --notes-file notes.md
