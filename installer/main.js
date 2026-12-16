@@ -4,6 +4,10 @@ const path = require('path');
 
 let savePath, defaultPath, booted = false;
 
+// Linux: AppImage and .deb builds cannot use Chromium's SUID sandbox helper on many distros
+// (for example Ubuntu 23.10+ blocks it), so the app would not start. The window only ever loads CinderGear's own game page.
+if (process.platform === 'linux') app.commandLine.appendSwitch('no-sandbox');
+
 // The installer writes the chosen save file's path here (UTF-16 with BOM).
 function chosenPath() {
   try {

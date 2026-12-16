@@ -8,7 +8,9 @@
   "main": "main.js",
   "scripts": {
     "prebuild": "node -e \"require('fs').copyFileSync('../index.html','index.html')\"",
-    "build": "electron-builder --win dir --x64 && makensis installer.nsi"
+    "build": "electron-builder --win dir --x64 && makensis installer.nsi",
+    "build:linux": "electron-builder --linux AppImage deb --x64",
+    "prebuild:linux": "node -e \"require('fs').copyFileSync('../index.html','index.html')\""
   },
   "build": {
     "appId": "com.friiberd.cindergear",
@@ -21,10 +23,22 @@
       "icon": "icon.ico",
       "legalTrademarks": "CinderGear"
     },
-    "copyright": "FriiBerd-Development, GPL-3.0"
+    "copyright": "FriiBerd-Development, GPL-3.0",
+    "linux": {
+      "icon": "icon.png",
+      "category": "Game",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "artifactName": "CinderGear-${version}-linux-${arch}.${ext}",
+      "maintainer": "FriiBerd-Development <noreply@github.com>",
+      "synopsis": "CinderGear roguelite"
+    }
   },
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0"
-  }
+  },
+  "homepage": "https://github.com/FriiBerd-Development/CinderGear"
 }
