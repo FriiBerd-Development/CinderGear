@@ -2691,45 +2691,58 @@ function update(dt){
   if(state==='play'&&hit('KeyP','Escape')){paused=!paused;sfx('blip');if(paused)return;}
   if(paused){if(CUSTOM&&hit('KeyB')){paused=false;labReturn();return;}if(hit('KeyQ')){finishRun(false,true);goTitle();return;}if(hit('KeyR')){paused=false;restartRun();}return;}
   if(state==='title'){
-    if(hit('KeyO')){netOpenUI();return;}
-    if(hit('Digit2','Numpad2')){COOP=!COOP;sfx(COOP?'unlock':'blip');}
-    if(COOP&&hit('Digit3','Numpad3')){const un=FLAMES.filter(f=>SAVE.unlocked.includes(f.id));const k=un.findIndex(f=>f.id===P2FLAME);P2FLAME=un[(k+1)%un.length].id;sfx('blip');}
-    if(hit('KeyR')){seedLocked=false;RUN_SEED=randSeed();sfx('blip');}
-    if(hit('KeyA','ArrowLeft'))cycleFlame(-1);
-    if(hit('KeyD','ArrowRight'))cycleFlame(1);
-    if(hit('KeyW','ArrowUp'))cycleCheckpoint(-1);
-    if(hit('KeyS','ArrowDown'))cycleCheckpoint(1);
-    if(mouse.lHit&&mouse.y>=96&&mouse.y<=114){
-      if(mouse.x<W/2)cycleFlame(-1);else cycleFlame(1);
-    }
-    if(mouse.lHit&&mouse.y>=116&&mouse.y<=128){
-      cycleCheckpoint(1);
-    }
-    const onBuilder=inBox(TBTN),onLab=inBox(TLAB),onHub=inBox(THUB);
-    if(hit('KeyB')||(mouse.lHit&&onBuilder)){sfx('unlock');buildStart();}
-    else if(mouse.lHit&&onLab){sfx('unlock');labOpen();}
-    else if(hit('KeyH')||(mouse.lHit&&onHub)){hubOpen();}
-    else if(hit('Enter','NumpadEnter')||(mouse.lHit&&mouse.y>185)){
-      const cur=getPreviewFlame();
-      if(!SAVE.unlocked.includes(cur.id)){
-        if(SAVE.bank>=cur.cost){
-          SAVE.bank-=cur.cost;
-          SAVE.unlocked.push(cur.id);
-          SAVE.selected=cur.id;
-          saveGame();
-          sfx('unlock');
-        }else{
-          sfx('deny');
-          return;
-        }
-      }else{
-        SAVE.selected=cur.id;
-        saveGame();
-        sfx('unlock');
-        startLoading('newrun','IGNITING UNIT-09');
+    const moved=mouse.x!==TM.lx||mouse.y!==TM.ly;TM.lx=mouse.x;TM.ly=mouse.y;
+    const cur=getPreviewFlame(),owned=SAVE.unlocked.includes(cur.id);
+    const startRun=co=>{COOP=co;SAVE.selected=cur.id;saveGame();sfx('unlock');startLoading('newrun','IGNITING UNIT-09');};
+    const askBuy=()=>{TM.pop='buy';TM.psel=0;sfx('blip');};
+    const doBuy=()=>{if(SAVE.bank>=cur.cost){SAVE.bank-=cur.cost;SAVE.unlocked.push(cur.id);SAVE.selected=cur.id;saveGame();sfx('unlock');TM.pop=null;}else sfx('deny');};
+    const pickFlame=f=>{previewFlameId=f.id;if(SAVE.unlocked.includes(f.id)){SAVE.selected=f.id;saveGame();sfx('blip');}else askBuy();};
+    if(TM.pop==='buy'){
+      if(hit('Escape'))TM.pop=null;
+      if(hit('KeyA','KeyD','ArrowLeft','ArrowRight'))TM.psel^=1;
+      const clickBuy=mouse.lHit&&inBox(TBP_BUY),clickNo=mouse.lHit&&inBox(TBP_NO);
+      if(clickNo||(hit('Enter','NumpadEnter','Space')&&TM.psel===1))TM.pop=null;
+      else if(clickBuy||hit('Enter','NumpadEnter','Space'))doBuy();
+    }else if(TM.pop==='multi'){
+      if(hit('Escape'))TM.pop=null;
+      if(hit('KeyW','ArrowUp'))TM.msel=(TM.msel+3)%4;
+      if(hit('KeyS','ArrowDown'))TM.msel=(TM.msel+1)%4;
+      TMP_ITEMS.forEach((b,k)=>{if(inBox(b)&&(moved||mouse.lHit))TM.msel=k;});
+      const cycleP2=d=>{const un=FLAMES.filter(f=>SAVE.unlocked.includes(f.id));const k=Math.max(0,un.findIndex(f=>f.id===P2FLAME));P2FLAME=un[(k+d+un.length)%un.length].id;sfx('blip');};
+      let go=hit('Enter','NumpadEnter','Space')?TM.msel:-1;
+      if(mouse.lHit)TMP_ITEMS.forEach((b,k)=>{if(inBox(b))go=k;});
+      if(TM.msel===2&&hit('KeyA','ArrowLeft'))cycleP2(-1);
+      if(TM.msel===2&&hit('KeyD','ArrowRight'))cycleP2(1);
+      if(go===0){TM.pop=null;startRun(true);}
+      else if(go===1){TM.pop=null;netOpenUI();}
+      else if(go===2)cycleP2(1);
+      else if(go===3)TM.pop=null;
+    }else{
+      if(hit('KeyR')){seedLocked=false;RUN_SEED=randSeed();sfx('blip');}
+      if(hit('KeyA'))cycleFlame(-1);
+      if(hit('KeyD'))cycleFlame(1);
+      if(hit('ArrowLeft'))cycleCheckpoint(-1);
+      if(hit('ArrowRight'))cycleCheckpoint(1);
+      if(hit('KeyW','ArrowUp')){TM.sel=(TM.sel+1)%2;sfx('blip');}
+      if(hit('KeyS','ArrowDown')){TM.sel=(TM.sel+1)%2;sfx('blip');}
+      if(inBox(TB_SP)&&moved)TM.sel=0;
+      if(inBox(TB_MP)&&moved)TM.sel=1;
+      let act=-1;
+      if(hit('Enter','NumpadEnter'))act=TM.sel;
+      if(mouse.lHit){
+        if(inBox(TB_SP))act=0;else if(inBox(TB_MP))act=1;
+        else if(inBox(TB_START))cycleCheckpoint(1);
+        else if(inBox(TFL_BIG)){if(!owned)askBuy();}
+        else FLAMES.forEach((f,k)=>{if(inBox(tflBox(k)))pickFlame(f);});
       }
+      if(act===0){if(!owned)askBuy();else startRun(false);}
+      else if(act===1){if(!owned)askBuy();else{TM.pop='multi';TM.msel=0;sfx('blip');}}
+      const onBuilder=inBox(TBTN),onLab=inBox(TLAB),onHub=inBox(THUB);
+      if(hit('KeyB')||(mouse.lHit&&onBuilder)){sfx('unlock');buildStart();}
+      else if(mouse.lHit&&onLab){sfx('unlock');labOpen();}
+      else if(hit('KeyH')||(mouse.lHit&&onHub)){hubOpen();}
     }
-    if(R()<.5)part(112+R()*32,68,(R()-.5)*20,-30-R()*40,[8,9,10][ri(0,2)],0.8+R()*0.6,-10);
+    if(R()<.5)part(150+R()*24,76,(R()-.5)*20,-30-R()*30,[8,9,10][ri(0,2)],0.6+R()*0.5,-10);
     updateFx(dt);
   }
   else if(state==='hub')updateHub(dt);
@@ -3370,42 +3383,80 @@ function renderLoreOverlay(){
 
 const TFV=Array.from({length:16*14},()=>ri(0,2));
 const CURSOR_MENU=['k........','kk.......','kyk......','kyyk.....','kyyyk....','kyyyyk...','kyyyyyk..','kyyyyyyk.','kyyyoookk','kyokyk...','kk.kyyk..','k..kyyk..','....kk...'];
-const TBTN={x:10,y:186,w:72,h:12},TLAB={x:92,y:186,w:72,h:12},THUB={x:174,y:186,w:72,h:12};
+const TBTN={x:14,y:182,w:16,h:16},TLAB={x:34,y:182,w:16,h:16},THUB={x:54,y:182,w:16,h:16};
 const inBox=(b)=>mouse.inBounds&&mouse.x>=b.x&&mouse.x<b.x+b.w&&mouse.y>=b.y&&mouse.y<b.y+b.h;
+let TM={sel:0,pop:null,psel:0,msel:0};
+const TB_SP={x:20,y:72,w:108,h:22},TB_MP={x:20,y:100,w:108,h:22},TB_START={x:20,y:128,w:108,h:10};
+const TFL_X=198,TFL_Y=68;
+const tflBox=k=>({x:TFL_X+(k%3)*18,y:TFL_Y+Math.floor(k/3)*18,w:16,h:16});
+const TFL_BIG={x:136,y:66,w:56,h:56};
+const TBP_BUY={x:56,y:154,w:68,h:14},TBP_NO={x:132,y:154,w:68,h:14};
+const TMP_ITEMS=[{x:52,y:88,w:152,h:16},{x:52,y:108,w:152,h:16},{x:52,y:128,w:152,h:16},{x:52,y:148,w:152,h:16}];
+function tFrame(b,c,fill){if(fill!==undefined)rect(b.x,b.y,b.w,b.h,fill);rect(b.x,b.y,b.w,1,c);rect(b.x,b.y+b.h-1,b.w,1,c);rect(b.x,b.y,1,b.h,c);rect(b.x+b.w-1,b.y,1,b.h,c);}
+function tDim(x,y,w,h){for(let j=0;j<h;j++)for(let i=(j&1);i<w;i+=2)px(x+i,y+j,0);}
+function tLock(cx,cy){rect(cx-3,cy-1,7,5,10);rect(cx-2,cy-4,1,3,10);rect(cx+2,cy-4,1,3,10);rect(cx-2,cy-5,5,1,10);px(cx,cy+1,0);}
+function tIcon(kind,b,hov){
+  tFrame(b,hov?10:5,hov?1:0);const x=b.x,y=b.y,c=hov?10:11;
+  if(kind==='builder'){rect(x+3,y+4,8,4,c);rect(x+6,y+8,2,6,9);}               // hammer
+  else if(kind==='lab'){for(let i=0;i<3;i++){rect(x+3,y+4+i*3,10,1,c);rect(x+4+i*3,y+3,1,10,c);}for(let k=0;k<5;k++)px(x+9+k-1,y+8-k+1,10);} // grid + pencil
+  else{for(let i=0;i<3;i++)rect(x+3+i*4,y+7,2,2,c);}                            // more (...)
+}
+function tBigFlame(fl,x,y,w,af,owned){const set=SP.playerSets[fl.id]||SP.playerSets.amber;blit(set.n[af],x,y,w,w);if(!owned){tDim(x,y,w,w);tLock(x+w/2,y+w/2);}}
 function renderTitle(){
   const af=Math.floor(time*6)%2;
   for(let y=0;y<14;y++)for(let x=0;x<16;x++){const wall=y===0||y===13||x===0||x===15;blit(wall?SP.wall:SP.floor[TFV[y*16+x]],x*16,y*16);if(y===0&&(x===2||x===6||x===9||x===13))blit(SP.torch[(af+x)%2],x*16,0);}
   const fl=()=>R()*6;
-  applyLight([{x:40,y:8,r:46+fl()},{x:104,y:8,r:46+fl()},{x:152,y:8,r:46+fl()},{x:216,y:8,r:46+fl()},{x:128,y:52,r:70+fl()},{x:128,y:150,r:96}],3,224);
-  rect(14,82,228,116,0);rect(14,82,228,1,5);rect(14,197,228,1,5);
-  const curFl=getPreviewFlame();
-  const pset=SP.playerSets[curFl.id]||SP.playerSets.amber;
-  blit(pset.n[af],100,8,56,56);
-  for(const p of parts){ctx.fillStyle=PAL[p.c];ctx.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s);}
-  drawTextC('CINDERGEAR',64,10,2,8);
-  drawTextC('50-FLOOR ABYSSAL DESCENT',86,9);
-
-  const owned=SAVE.unlocked.includes(curFl.id);
-  const coreLabel='< '+curFl.name+(owned?'':' ['+curFl.cost+' SHARDS]')+' >';
-  drawTextC(coreLabel,97,owned?curFl.c2:8);
-  drawTextC(curFl.desc,106,6);
-
-  const cpLabel='START: FLR '+pad2(selectedCheckpoint)+(SAVE.checkpoints.length>1?' (W/S)':'');
-  drawTextC(cpLabel,117,11);
-  drawTextC('SHARDS: '+SAVE.bank+'  BEST: '+pad2(SAVE.bestFloor)+'  LORE: '+SAVE.lore.length+'/50',127,12);
-
-  const L=TOUCH?[['LEFT STICK','MOVE'],['RIGHT STICK','AIM + FIRE'],['FLICK: SHOT','HOLD: CHARGED'],['DASH / USE','BUTTONS']]:[['WASD + MOUSE','MOVE & AIM'],['CLICK/J: SHOOT','HOLD: CHARGED SHOT'],['K/RMB/SPACE: DASH','[E] USE  [L] CODEX'],['[P] PAUSE','[F1] DEBUG PANEL']];
-  L.forEach(([a,b],k)=>{drawText(a,24,137+k*8,10);drawText(b,130,137+k*8,6);});
-  drawTextC('SEED: '+RUN_SEED+(seedLocked?' LOCKED':'')+(TOUCH?'  (RETRY = NEW)':'  [R] NEW'),169,13);
-  {const mn=SAVE.mut.filter(id=>MUTS.some(m=>m.id===id)).length;drawTextC(mn?'MUTATORS ON: '+mn+'  (+'+(mn*25)+'% SHARDS)':'REACH FLOOR 50. CLAIM THE SOLAR CROWN.',179,mn?10:14);}
+  applyLight([{x:40,y:8,r:46+fl()},{x:104,y:8,r:46+fl()},{x:152,y:8,r:46+fl()},{x:216,y:8,r:46+fl()},{x:190,y:100,r:60+fl()},{x:128,y:150,r:96}],3,224);
+  rect(8,18,240,196,0);tFrame({x:8,y:18,w:240,h:196},5);
   drawTextS(VER+' / 50-FLOOR',4,4,13,0);
-  for(const [bx,lbl] of [[TBTN,'BUILDER [B]'],[TLAB,'MAP LAB'],[THUB,'MORE [H]']]){const hov=inBox(bx),c=hov?10:5;
-   rect(bx.x,bx.y,bx.w,bx.h,hov?1:0);rect(bx.x,bx.y,bx.w,1,c);rect(bx.x,bx.y+bx.h-1,bx.w,1,c);rect(bx.x,bx.y,1,bx.h,c);rect(bx.x+bx.w-1,bx.y,1,bx.h,c);
-   drawText(lbl,bx.x+Math.round((bx.w-textW(lbl))/2),bx.y+3,hov?10:11);}
-  const prompt=owned?'[PRESS ENTER TO IGNITE]':(SAVE.bank>=curFl.cost?'[PRESS ENTER TO UNLOCK]':'[LOCKED - EARN SHARDS]');
-  if(Math.floor(time*2.5)%2===0)drawTextC(prompt,203,owned?10:(SAVE.bank>=curFl.cost?11:8));
-  if(COOP){const pf=FLAMES.find(f=>f.id===P2FLAME)||FLAMES[0];drawTextC('CO-OP ON  P2: '+pf.name.toUpperCase()+'  [3] CHANGE',190,12);}
-  drawTextC(COOP?'A/D FLAME W/S FLOOR 2 CO-OP OFF O ONLINE':'A/D FLAME W/S FLOOR 2 CO-OP O ONLINE',214,5);
+  // title
+  drawTextC('CINDERGEAR',26,10,2,8);rect(16,43,224,2,8);rect(16,45,224,1,9);
+  drawTextC('50-FLOOR ABYSSAL DESCENT',50,6);
+  const cur=getPreviewFlame(),owned=SAVE.unlocked.includes(cur.id),popup=TM.pop;
+  // menu (left)
+  const items=[[TB_SP,'SINGLEPLAYER'],[TB_MP,'MULTIPLAYER']];
+  items.forEach(([b,l],k)=>{const sel=TM.sel===k&&!popup;tFrame(b,sel?10:5,sel?1:0);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+8,sel?10:11);
+    if(sel&&(frame>>4)%2){drawText('>',b.x-8,b.y+8,9);drawText('<',b.x+b.w+3,b.y+8,9);}});
+  drawText('START: FLR '+pad2(selectedCheckpoint),TB_START.x+Math.round((TB_START.w-textW('START: FLR '+pad2(selectedCheckpoint)))/2),TB_START.y+2,SAVE.checkpoints.length>1?11:6);
+  if(SAVE.checkpoints.length>1)drawText('< >',TB_START.x+TB_START.w-18,TB_START.y+2,5);
+  drawText('SEED: '+RUN_SEED+(seedLocked?' LOCKED':''),20,150,13);drawText(TOUCH?'':'[R] NEW SEED',20,158,5);
+  {const mn=SAVE.mut.filter(id=>MUTS.some(m=>m.id===id)).length;if(mn)drawText('MUTATORS: '+mn+' (+'+(mn*25)+'% SHARDS)',20,170,10);}
+  // flame (right)
+  for(const p of parts){ctx.fillStyle=PAL[p.c];ctx.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s);}
+  tBigFlame(cur,138,70,48,af,owned);
+  FLAMES.forEach((f,k)=>{const b=tflBox(k),ow=SAVE.unlocked.includes(f.id),sel=f.id===cur.id,hov=inBox(b)&&!popup;
+    tFrame(b,sel?10:(hov?9:5),1);const set=SP.playerSets[f.id]||SP.playerSets.amber;blit(set.w[0],b.x,b.y,16,16);
+    if(!ow){tDim(b.x,b.y,16,16);tLock(b.x+8,b.y+8);}
+    if(f.id===SAVE.selected)rect(b.x+13,b.y+1,2,2,10);});
+  const nm=cur.name,nx=Math.round(186-textW(nm)/2);drawText(nm,nx,128,owned?cur.c2:8);
+  wrapText(cur.desc,17).slice(0,2).forEach((l,k)=>drawText(l,Math.round(186-textW(l)/2),138+k*8,6));
+  const st=owned?(cur.id===SAVE.selected?'SELECTED':'UNLOCKED'):'LOCKED - '+cur.cost+' SHARDS';drawText(st,Math.round(186-textW(st)/2),156,owned?10:8);
+  drawText('SHARDS: '+SAVE.bank,Math.round(186-textW('SHARDS: '+SAVE.bank)/2),170,12);
+  const bl='BEST '+pad2(SAVE.bestFloor)+'  LORE '+SAVE.lore.length+'/50';drawText(bl,Math.round(186-textW(bl)/2),179,6);
+  // small icons (bottom-left)
+  const icons=[['builder',TBTN,'BUILDER [B]'],['lab',TLAB,'MAP LAB'],['more',THUB,'MORE [H]']];
+  let tip=null;for(const [k,b,l] of icons){const hov=inBox(b)&&!popup;tIcon(k,b,hov);if(hov)tip=l;}
+  if(tip)drawText(tip,76,187,10);
+  drawText('W/S MENU  A/D FLAME  </>: FLOOR',14,203,5);
+  // popups
+  if(popup==='buy'){
+    tFrame({x:44,y:60,w:168,h:114},10,0);rect(45,61,166,1,8);
+    drawTextC('UNLOCK THIS FLAME?',68,10);
+    tBigFlame(cur,52,82,32,af,true);
+    drawText(cur.name,92,84,cur.c2);wrapText(cur.desc,18).slice(0,3).forEach((l,k)=>drawText(l,92,95+k*8,6));
+    const can=SAVE.bank>=cur.cost;
+    drawText('COST: '+cur.cost+' SHARDS',52,124,11);drawText('BALANCE: '+SAVE.bank+' SHARDS',52,134,can?12:8);
+    if(!can)drawText('NEED '+(cur.cost-SAVE.bank)+' MORE',52,143,8);
+    const hb=inBox(TBP_BUY),hn=inBox(TBP_NO);
+    tFrame(TBP_BUY,can?(TM.psel===0||hb?10:9):5,can&&(TM.psel===0||hb)?1:0);drawText('BUY',TBP_BUY.x+Math.round((TBP_BUY.w-18)/2),TBP_BUY.y+4,can?10:5);
+    tFrame(TBP_NO,TM.psel===1||hn?10:5,TM.psel===1||hn?1:0);drawText('CANCEL',TBP_NO.x+Math.round((TBP_NO.w-36)/2),TBP_NO.y+4,11);
+  }else if(popup==='multi'){
+    tFrame({x:40,y:62,w:176,h:108},10,0);rect(41,63,174,1,8);
+    drawTextC('MULTIPLAYER',70,10);
+    const pf=FLAMES.find(f=>f.id===P2FLAME)||FLAMES[0];
+    const labels=['LOCAL CO-OP (1 KEYBOARD)','ONLINE CO-OP','P2 FLAME: '+pf.name,'BACK'];
+    labels.forEach((l,k)=>{const b=TMP_ITEMS[k],sel=TM.msel===k||inBox(b);tFrame(b,sel?10:5,sel?1:0);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+5,sel?10:11);});
+  }
 }
 function renderEnd(){
   ctx.drawImage(SP.dither,0,0);
