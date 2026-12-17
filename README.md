@@ -20,24 +20,13 @@ The web version needs no install, no build step and no backend. Everything is in
 **New**
 - **Co-op multiplayer:** play as a team of two. Both players share the same floors, upgrades and shards, but each has their own fuel bar. If a player runs out of fuel they are downed, and their partner can stand next to them for 2 seconds to revive them. The run only ends when both are down.
 - **Local co-op:** two players on one keyboard. Player 1 uses WASD, J to fire and Space to dash. Player 2 uses the arrow keys, `.` to fire, `/` to dash and `,` to interact. Each player can pick their own flame.
-- **Online co-op:** play with a friend over the internet. One player hosts and sends a short code, the other pastes it and sends a reply code back. No account or server needed. Open it from Multiplayer on the title screen.
+- **Online co-op:** play with a friend over the internet. The host gets a short 6-character room code, and the friend types it in to join. If the room code doesn't work on your network, long copy-paste codes are still there as a backup. Open it from Multiplayer on the title screen.
 - Enemies are tougher in co-op and chase whichever player is closest.
 
 **Redesigned title screen**
 - A cleaner menu with Singleplayer and Multiplayer.
 - Pick your flame from a grid on the right. Selecting a locked flame opens a popup with its price and your shard balance, so you can buy it right there.
 - Builder, Map Lab and More are now small icons in the corner.
-
-## V8.5: Kill Chains
-
-**New**
-- **Kill chains:** kills within 3 seconds of each other link into a chain. A counter with a timer bar shows at the bottom of the screen, and every 5th link pays bonus shards, so the longer the chain, the bigger the payout.
-- **A theme for every flame:** Cobalt Core, Wildfire, Void Plasma, Solar Crown, Prism Lens, Leech Ember and Tempest each have their own song while equipped. Amber Spark keeps the normal level music.
-
-**Fixed and improved**
-- The version label was out of date in places. The window title, loading screen and HUD now all show V8.5.
-- Story cutscenes now show the `[ESC] SKIP` hint on every line, not only the last one.
-- The loading screen after you press Start is shorter (3 seconds instead of 8). The one when the game launches is unchanged.
 
 ## V8: Kid Nova
 We added a new **Permanent** character to our game: His name is Kid Nova, inspired from our fellow friend: [Kid Nova](https://open.spotify.com/artist/11TF4d0imShI9eX5EFCA2i)
