@@ -13,9 +13,22 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 The web version needs no install, no build step and no backend. Everything is in `index.html`.
 
 
-# Current Version: CinderGear V8.5 + Kill Chains
+# Current Version: CinderGear V10 + Multiplayer
 
 ## Patch notes
+
+**New**
+- **Co-op multiplayer:** play as a team of two. Both players share the same floors, upgrades and shards, but each has their own fuel bar. If a player runs out of fuel they are downed, and their partner can stand next to them for 2 seconds to revive them. The run only ends when both are down.
+- **Local co-op:** two players on one keyboard. Player 1 uses WASD, J to fire and Space to dash. Player 2 uses the arrow keys, `.` to fire, `/` to dash and `,` to interact. Each player can pick their own flame.
+- **Online co-op:** play with a friend over the internet. One player hosts and sends a short code, the other pastes it and sends a reply code back. No account or server needed. Open it from Multiplayer on the title screen.
+- Enemies are tougher in co-op and chase whichever player is closest.
+
+**Redesigned title screen**
+- A cleaner menu with Singleplayer and Multiplayer.
+- Pick your flame from a grid on the right. Selecting a locked flame opens a popup with its price and your shard balance, so you can buy it right there.
+- Builder, Map Lab and More are now small icons in the corner.
+
+## V8.5: Kill Chains
 
 **New**
 - **Kill chains:** kills within 3 seconds of each other link into a chain. A counter with a timer bar shows at the bottom of the screen, and every 5th link pays bonus shards, so the longer the chain, the bigger the payout.
