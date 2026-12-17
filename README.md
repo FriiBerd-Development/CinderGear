@@ -20,7 +20,7 @@ The web version needs no install, no build step and no backend. Everything is in
 **New**
 - **Co-op multiplayer:** play as a team of two. Both players share the same floors, upgrades and shards, but each has their own fuel bar. If a player runs out of fuel they are downed, and their partner can stand next to them for 2 seconds to revive them. The run only ends when both are down.
 - **Local co-op:** two players on one keyboard. Player 1 uses WASD, J to fire and Space to dash. Player 2 uses the arrow keys, `.` to fire, `/` to dash and `,` to interact. Each player can pick their own flame.
-- **Online co-op:** play with a friend over the internet. One player hosts and sends a short code, the other pastes it and sends a reply code back. No account or server needed. Open it from Multiplayer on the title screen.
+- **Online co-op:** play with a friend over the internet. The host gets a short 6-character room code, and the friend types it in to join. If the room code doesn't work on your network, long copy-paste codes are still there as a backup. Open it from Multiplayer on the title screen.
 - Enemies are tougher in co-op and chase whichever player is closest.
 
 **Redesigned title screen**

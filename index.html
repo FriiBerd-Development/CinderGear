@@ -2816,7 +2816,7 @@ function netGather(pc){
 }
 function netBindDC(dc){
   NET.dc=dc;
-  dc.onopen=()=>{NET.open=true;netStatus('CONNECTED!');netSend({t:'hello',flame:SAVE.unlocked.includes(SAVE.selected)?SAVE.selected:'amber'});setTimeout(()=>{if(NET.open)netUIClose();},900);};
+  dc.onopen=()=>{sigClose();NET.open=true;netStatus('CONNECTED!');netSend({t:'hello',flame:SAVE.unlocked.includes(SAVE.selected)?SAVE.selected:'amber'});setTimeout(()=>{if(NET.open)netUIClose();},900);};
   dc.onclose=()=>netPeerLost();
   dc.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}netMsg(m);};
 }
@@ -2838,7 +2838,65 @@ async function netJoin(code){
   await pc.setLocalDescription(await pc.createAnswer());await netGather(pc);
   return sigEncode({t:'a',d:pc.localDescription.toJSON?pc.localDescription.toJSON():{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
 }
+// --- short room codes: signalling through the free public PeerJS broker (only used to swap the connection details) ---
+const SIG_URL=window.CG_SIG||'wss://0.peerjs.com/peerjs?key=peerjs';
+const RC_ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function rcGen(n=6){let c='';for(let i=0;i<n;i++)c+=RC_ALPHA[Math.floor(Math.random()*RC_ALPHA.length)];return c;}
+function sigOpen(id){
+  return new Promise((res,rej)=>{
+    let ok=false,ws;
+    try{ws=new WebSocket(SIG_URL+'&id='+id+'&token='+rcGen(10));}catch(e){return rej(new Error('Matchmaking is unavailable'));}
+    const fail=m=>{if(!ok){ok=true;try{ws.close();}catch(e){}rej(new Error(m));}};
+    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
+      if(m.type==='OPEN'&&!ok){ok=true;ws.hb=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'HEARTBEAT'}));},5000);res(ws);}
+      else if(m.type==='ID-TAKEN')fail('TAKEN');
+      else if(m.type==='ERROR'&&!ok)fail(m.payload&&m.payload.msg||'Matchmaking error');
+      else if(ws.onsig)ws.onsig(m);};
+    ws.onerror=()=>fail('Could not reach the matchmaking server. Try the long codes instead.');
+    ws.onclose=()=>{clearInterval(ws.hb);if(!ok)fail('Could not reach the matchmaking server. Try the long codes instead.');};
+    setTimeout(()=>fail('The matchmaking server did not answer. Try the long codes instead.'),8000);
+  });
+}
+function sigClose(){const w=NET.ws;NET.ws=null;if(w){clearInterval(w.hb);w.onsig=null;try{w.close();}catch(e){}}}
+const sdpOf=pc=>({type:pc.localDescription.type,sdp:pc.localDescription.sdp});
+async function netHostRoom(){
+  netStop(true);NET.role='host';
+  let ws=null,code='';
+  for(let i=0;i<6&&!ws;i++){code=rcGen();try{ws=await sigOpen('cindergear-'+code);}catch(e){if(e.message!=='TAKEN')throw e;}}
+  if(!ws)throw new Error('Could not reserve a room code. Try again.');
+  NET.ws=ws;
+  ws.onsig=async m=>{
+    const p=m.payload||{};
+    if(m.type==='OFFER'&&p.k==='join'&&!NET.pc){
+      const pc=netMkPC();netBindDC(pc.createDataChannel('g'));
+      await pc.setLocalDescription(await pc.createOffer());await netGather(pc);
+      if(ws.readyState===1)ws.send(JSON.stringify({type:'OFFER',dst:m.src,payload:{k:'o',d:sdpOf(pc)}}));
+      netStatus('PLAYER FOUND, CONNECTING...');
+    }else if(m.type==='ANSWER'&&p.k==='a'&&NET.pc&&!NET.pc.remoteDescription){await NET.pc.setRemoteDescription(p.d);}
+  };
+  return code;
+}
+async function netJoinRoom(code){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length<4)throw new Error('Type the room code first.');
+  netStop(true);NET.role='guest';
+  const ws=await sigOpen('cindergear-g'+rcGen(8));NET.ws=ws;
+  const pc=netMkPC();pc.ondatachannel=e=>netBindDC(e.channel);
+  return new Promise((res,rej)=>{
+    const to=setTimeout(()=>rej(new Error('No answer from the host. Check the code.')),14000);
+    ws.onsig=async m=>{
+      const p=m.payload||{};
+      if(m.type==='EXPIRE'){clearTimeout(to);rej(new Error('Room not found. Check the code.'));}
+      else if(m.type==='OFFER'&&p.k==='o'){
+        try{await pc.setRemoteDescription(p.d);await pc.setLocalDescription(await pc.createAnswer());await netGather(pc);
+          ws.send(JSON.stringify({type:'ANSWER',dst:m.src,payload:{k:'a',d:sdpOf(pc)}}));clearTimeout(to);res();}catch(e){clearTimeout(to);rej(e);}
+      }
+    };
+    ws.send(JSON.stringify({type:'OFFER',dst:'cindergear-'+code,payload:{k:'join'}}));
+  });
+}
 function netStop(keepUI){
+  sigClose();
   try{if(NET.dc)NET.dc.close();}catch(e){}try{if(NET.pc)NET.pc.close();}catch(e){}
   NET.dc=null;NET.pc=null;NET.open=false;NET.started=false;NET.role=null;NET.evs.length=0;NET.inp={};NET.inpHit={};NET.hitAcc={};NET.sent=null;NET.snap=null;NET.emap.clear();
 }
@@ -2996,8 +3054,11 @@ function netOpenUI(){
   d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:60;display:flex;align-items:center;justify-content:center;font-family:monospace;color:#ffb347;font-size:14px';
   d.innerHTML='<div style="width:min(560px,92vw);max-height:92vh;overflow:auto;border:2px solid #ff8a1f;padding:16px;background:#14101c">'
    +'<div style="font-size:20px;margin-bottom:8px">ONLINE CO-OP</div>'
-   +'<div style="color:#bbb;margin-bottom:10px">Play together over the internet. No server needed: you swap two short codes (in Discord, WhatsApp...). The host runs the game, the guest joins.</div>'
-   +'<div id="netMain"><button id="nHost">HOST A GAME</button> <button id="nJoin">JOIN A GAME</button> <button id="nClose">CLOSE</button></div>'
+   +'<div style="color:#bbb;margin-bottom:10px">Play together over the internet. The host gets a room code and the guest types it in. The host runs the game, the guest joins.</div>'
+   +'<div id="netMain"><button id="nHostR">HOST A GAME</button> <button id="nJoinR">JOIN A GAME</button> <button id="nClose">CLOSE</button>'
+   +'<div style="margin-top:12px;color:#888">Room code not working? <a href="#" id="nManH" style="color:#ffb347">long code: host</a> / <a href="#" id="nManJ" style="color:#ffb347">long code: join</a></div></div>'
+   +'<div id="netRoomH" style="display:none"><div>Tell your friend this room code:</div><div id="nRoom" style="font-size:44px;letter-spacing:10px;margin:10px 0;color:#fff">......</div><button id="nCopyR">COPY</button><div style="color:#bbb;margin-top:8px">Keep this window open. The game starts when they join.</div></div>'
+   +'<div id="netRoomJ" style="display:none"><div>Type the room code from your friend:</div><input id="nCode" maxlength="8" autocomplete="off" style="font:inherit;font-size:36px;letter-spacing:8px;width:100%;text-transform:uppercase;text-align:center;margin:10px 0"><button id="nGo">JOIN</button></div>'
    +'<div id="netHost" style="display:none"><div>1) Send this code to your friend:</div><textarea id="nOffer" readonly rows="4" style="width:100%"></textarea><button id="nCopyO">COPY</button>'
    +'<div style="margin-top:8px">2) Paste the reply code they send back:</div><textarea id="nAns" rows="4" style="width:100%"></textarea><button id="nConn">CONNECT</button></div>'
    +'<div id="netJoin" style="display:none"><div>1) Paste the host\'s code:</div><textarea id="nOff2" rows="4" style="width:100%"></textarea><button id="nMake">CREATE REPLY</button>'
@@ -3006,12 +3067,17 @@ function netOpenUI(){
    +'<div style="margin-top:8px"><button id="nBack" style="display:none">BACK</button> <button id="nClose2" style="display:none">CLOSE</button></div></div>';
   document.body.appendChild(d);
   const $=id=>document.getElementById(id);
-  const show=w=>{$('netMain').style.display=w==='main'?'':'none';$('netHost').style.display=w==='host'?'':'none';$('netJoin').style.display=w==='join'?'':'none';$('nBack').style.display=w==='main'?'none':'';$('nClose2').style.display=w==='main'?'none':'';};
+  const show=w=>{$('netMain').style.display=w==='main'?'':'none';$('netRoomH').style.display=w==='roomH'?'':'none';$('netRoomJ').style.display=w==='roomJ'?'':'none';$('netHost').style.display=w==='host'?'':'none';$('netJoin').style.display=w==='join'?'':'none';$('nBack').style.display=w==='main'?'none':'';$('nClose2').style.display=w==='main'?'none':'';};
   const cp=id=>{const t=$(id);t.select();try{navigator.clipboard.writeText(t.value);netStatus('COPIED');}catch(e){document.execCommand('copy');}};
   $('nClose').onclick=$('nClose2').onclick=()=>{if(!NET.open)netStop();netUIClose();};
   $('nBack').onclick=()=>{netStop();show('main');netStatus('');};
-  $('nHost').onclick=async()=>{show('host');netStatus('MAKING CODE...');try{$('nOffer').value=await netHostCreate();netStatus('SEND THE CODE, THEN PASTE THEIR REPLY');}catch(e){netStatus('ERROR: '+e.message);}};
-  $('nJoin').onclick=()=>{show('join');netStatus('');};
+  $('nHostR').onclick=async()=>{show('roomH');netStatus('GETTING A ROOM CODE...');$('nRoom').textContent='......';try{$('nRoom').textContent=await netHostRoom();netStatus('WAITING FOR YOUR FRIEND...');}catch(e){netStatus('ERROR: '+e.message);}};
+  $('nJoinR').onclick=()=>{show('roomJ');netStatus('');setTimeout(()=>$('nCode').focus(),50);};
+  const go=async()=>{try{netStatus('CONNECTING...');await netJoinRoom($('nCode').value);netStatus('FOUND THE HOST, CONNECTING...');}catch(e){netStatus('ERROR: '+e.message);netStop();}};
+  $('nGo').onclick=go;$('nCode').onkeydown=e=>{if(e.key==='Enter')go();};
+  $('nCopyR').onclick=()=>{try{navigator.clipboard.writeText($('nRoom').textContent);netStatus('COPIED');}catch(e){}};
+    const legacyHost=async()=>{show('host');netStatus('MAKING CODE...');try{$('nOffer').value=await netHostCreate();netStatus('SEND THE CODE, THEN PASTE THEIR REPLY');}catch(e){netStatus('ERROR: '+e.message);}};
+  $('nManH').onclick=ev=>{ev.preventDefault();legacyHost();};$('nManJ').onclick=ev=>{ev.preventDefault();show('join');netStatus('');};
   $('nCopyO').onclick=()=>cp('nOffer');$('nCopyA').onclick=()=>cp('nAns2');
   $('nConn').onclick=async()=>{try{netStatus('CONNECTING...');await netHostAccept($('nAns').value);}catch(e){netStatus('ERROR: '+e.message);}};
   $('nMake').onclick=async()=>{try{netStatus('MAKING REPLY...');$('nAns2').value=await netJoin($('nOff2').value);netStatus('SEND THE REPLY TO THE HOST AND WAIT');}catch(e){netStatus('ERROR: '+e.message);}};
