@@ -257,7 +257,7 @@ function unlockCheckpoint(flr){
   }
   return false;
 }
-function getFlame(){return FLAMES.find(f=>f.id===SAVE.selected)||FLAMES[0];}
+function getFlame(){if(G&&G.coop&&P&&P.idx===1)return FLAMES.find(f=>f.id===P2FLAME)||FLAMES[0];return FLAMES.find(f=>f.id===SAVE.selected)||FLAMES[0];}
 function getPreviewFlame(){return FLAMES.find(f=>f.id===previewFlameId)||getFlame();}
 
 // ================= BIOMES, BOSSES & 50-FLOOR FULL STORY DATABASE =================
@@ -1213,6 +1213,18 @@ const isFlam=t=>t===T.VINE||t===T.CRATE||t===T.VWALL;
 
 // ================= GLOBAL STATE =================
 let state='loading',time=0,frame=0,G=null,F=null,P=null,S=null;
+// ---- CO-OP (2 players, same screen) ----
+let COOP=false,PLS=[],P2FLAME='amber';
+const isCoop=()=>!!(G&&G.coop&&PLS.length>1);
+const CTRL1C={L:['KeyA'],R:['KeyD'],U:['KeyW'],D:['KeyS'],fire:['KeyJ','KeyZ'],dash:['Space','KeyK','KeyX'],use:['KeyE'],mouse:true};
+const CTRL1={L:['KeyA','ArrowLeft'],R:['KeyD','ArrowRight'],U:['KeyW','ArrowUp'],D:['KeyS','ArrowDown'],fire:['KeyJ','KeyZ'],dash:['Space','KeyK','KeyX'],use:['KeyE'],mouse:true};
+const CTRL2={L:['ArrowLeft'],R:['ArrowRight'],U:['ArrowUp'],D:['ArrowDown'],fire:['Period'],dash:['Slash'],use:['Comma'],mouse:false};
+function ctrlOf(p){return p.idx===1?CTRL2:(isCoop()?CTRL1C:CTRL1);}
+function lead(){return PLS.find(q=>!q.dead)||PLS[0]||P;}
+function allDead(){return PLS.length>0&&PLS.every(q=>q.dead);}
+function forEachPlayer(fn){const o=P;for(const q of PLS){P=q;fn(q);}P=o;}
+function nearestAlive(x,y){let b=null,bd=1e9;for(const q of PLS){if(q.dead)continue;const d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;b=q;}}return b||lead();}
+function camFocus(){const a=PLS.filter(q=>!q.dead);const l=a.length?a:PLS;if(!l.length)return{x:P.x,y:P.y};let x=0,y=0;for(const q of l){x+=q.x;y+=q.y;}return{x:x/l.length,y:y/l.length};}
 let paused=false,shrineMenu=null;
 let parts=[],texts=[],shake=0,hitstop=0,clearT=0,deathT=0;
 
@@ -1334,9 +1346,9 @@ function addText(s,x,y,c){texts.push({s:String(s),x,y,c,t:0.95});}
 // ================= OPEN WORLD: 100x100 FLOORS, CAMERA, MISSIONS =================
 const ACT_R=220;                      // enemies farther than this (px) from Unit-09 stay dormant (bosses: 340)
 const cam={x:0,y:0};
-function camSnap(){cam.x=clamp(P.x-W/2,0,WW-W);cam.y=clamp(P.y-VH/2,0,WH-VH);}
+function camSnap(){const c=camFocus();cam.x=clamp(c.x-W/2,0,WW-W);cam.y=clamp(c.y-VH/2,0,WH-VH);}
 function camFollow(dt){
-  const tx=clamp(P.x-W/2,0,WW-W),ty=clamp(P.y-VH/2,0,WH-VH),k=1-Math.pow(0.0004,dt);
+  const c=camFocus(),tx=clamp(c.x-W/2,0,WW-W),ty=clamp(c.y-VH/2,0,WH-VH),k=1-Math.pow(0.0004,dt);
   cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
 function dmgScale(){return (1+(G.floor-1)*0.025)*(CUSTOM?0.5+CUSTOM.map.danger/100:1)*(DIFF_DMG[OPT.diff]||1)*(hasMut('glass')?1.8:1);}   // incoming damage grows with depth
@@ -1358,7 +1370,7 @@ function enemyTypes(n){
 // ---- enemies ----
 function mkEnemy(type,cx,cy,n,elite){
   const tier=Math.floor((n-1)/10);
-  const scale=(1+tier*0.35)*(1.25+n*0.012);   // v6: far tougher than v5
+  const scale=(1+tier*0.35)*(1.25+n*0.012)*(G&&G.coop?1.6:1);   // v6: far tougher than v5
   const e={type,x:cx*16+8,y:cy*16+8,hw:5,hh:5,hp:3,flash:0,kx:0,ky:0,state:'patrol',t:0,anim:R()*2,dir:{x:1,y:0},face:1,burnT:0,burnCd:0,bob:0,spin:0,path:[],pathT:0,pgx:-9,pgy:-9,direct:false,huntCd:0,memT:0,tgOn:false,lx:0,ly:0,phase2:false,spd:1+Math.min(0.45,n*0.009),elite:false};
   if(type==='clock'){e.hp=Math.round((3+Math.floor(n/4))*scale);const h=R()<.5;e.dir=h?{x:1,y:0}:{x:0,y:1};if(R()<.5){e.dir.x*=-1;e.dir.y*=-1;}e.t=2+R()*2;}
   if(type==='drone'){e.hp=Math.round((2+Math.floor(n/5))*scale);e.fireT=1+R()*2;e.state='hover';e.wx=0;e.wy=0;e.wt=0;}
@@ -1375,7 +1387,7 @@ function mkEnemy(type,cx,cy,n,elite){
     // past floor 50 (endless) the ten bosses come back in order, 4% tougher per floor
     const bk=n>50&&n%5===0?5+((n/5-1)%10)*5:n,bd0=BOSS_DATA[n]||BOSS_DATA[bk]||{name:'IRON WARDEN',hp:36+n*5,type:'warden'};
     const bd=n>50?Object.assign({},bd0,{hp:Math.round(bd0.hp*(1+(n-50)*0.04))}):bd0;
-    e.hp=Math.round(bd.hp*1.7);e.hw=7;e.hh=7;e.state='chase';e.t=1.0;e.boss=true;e.bossType=bd.type;e.bossName=bd.name;e.bossFloor=BOSS_DATA[n]?n:bk;e.atkCycle=0;
+    e.hp=Math.round(bd.hp*1.7*(G&&G.coop?1.6:1));e.hw=7;e.hh=7;e.state='chase';e.t=1.0;e.boss=true;e.bossType=bd.type;e.bossName=bd.name;e.bossFloor=BOSS_DATA[n]?n:bk;e.atkCycle=0;
   }else if(elite){e.elite=true;e.hp=Math.round(e.hp*2.2);e.spd+=0.22;}
   if(!e.boss&&G&&hasMut('iron'))e.hp=Math.round(e.hp*1.5);
   e.maxhp=e.hp;
@@ -1484,6 +1496,7 @@ function renderMinimap(){
   for(const e of F.enemies){if(e.hp<=0)continue;const ex=e.x>>4,ey=e.y>>4;if(Math.hypot(e.x-P.x,e.y-P.y)<260)mk(ex,ey,e.boss?8:(e.elite?14:2),e.boss?3:1);}
   for(const it of F.items)if(it.type==='key')mk(it.x>>4,it.y>>4,(frame>>2)%2?10:7,2);
   if((frame>>3)%2||P.dead)mk(pcx,pcy,7,2);else mk(pcx,pcy,10,2);
+  for(const q of PLS)if(q.idx===1)mk(q.x>>4,q.y>>4,12,2);
 }
 function renderBigMap(){
   if(!F||!MM.cv)return;
@@ -1499,6 +1512,7 @@ function renderBigMap(){
   if(F.ritual&&sn(F.ritual.x,F.ritual.y))mk(F.ritual.x>>4,F.ritual.y>>4,9,3);
   for(const it of F.items)if(it.type==='key'&&sn(it.x,it.y))mk(it.x>>4,it.y>>4,(frame>>2)%2?10:7,3);
   mk(P.x>>4,P.y>>4,(frame>>3)%2?7:10,4);
+  for(const q of PLS)if(q.idx===1)mk(q.x>>4,q.y>>4,12,4);
   drawText('MAP',4,4,10);
   const hint='V / ESC CLOSE';drawText(hint,W-4-textW(hint),4,6);
   drawText('EXIT',4,30,11);drawText('BEACON',4,40,13);drawText('YOU',4,50,10);
@@ -1806,6 +1820,9 @@ function newRun(skipIntro=false,startFlr=1,mode){
     upg:{core:tierBonus,blue:startFlr>=11,trail:startFlr>=16,siphon:startFlr>=6||!!fl.siphon,magnet:startFlr>=6,veil:false,split:startFlr>=26||!!fl.split,arc:startFlr>=21,phoenix:false,pierce:fl.pierce,cryo:startFlr>=31,alchemy:false,dynamo:false,greed:false},
     stats:{kills:0,barrels:0,gems:0},time:0,seed:CUSTOM?CUSTOM.map.seed:RUN_SEED,
     mode:md,muts,step:md==='rush'?5:1,startFlr,kitTier:tierBonus,bestAtStart:SAVE.bestFloor,bank0:SAVE.bank,hurtFloor:false,recorded:false,killedBy:'',restoreSeed:null,date:md==='daily'?dateNum():0,records:[],endPage:0};
+  G.coop=COOP&&md!=='tutorial'&&!CUSTOM;
+  delete G.fuel;G.fuels=[baseFuel,baseFuel];
+  Object.defineProperty(G,'fuel',{get(){return this.fuels[P&&P.idx?1:0];},set(v){this.fuels[P&&P.idx?1:0]=v;},configurable:true,enumerable:true});
   loadFloor();
   clearInputEdge();
   if(skipIntro){
@@ -1821,7 +1838,12 @@ function loadFloor(){
   if(progOK()&&G.floor<=50&&G.floor>SAVE.bestFloor){SAVE.bestFloor=G.floor;saveGame();}
   G.hurtFloor=false;G.aegisUsed=false;
   F=genFloor(G.floor,CUSTOM?CUSTOM.map:null);parts=[];texts=[];shake=0;hitstop=0;shrineMenu=null;paused=false;
-  P={x:F.spawn.x*16+8,y:F.spawn.y*16+8,hw:5,hh:5,fx:0,fy:-1,kx:0,ky:0,dashT:0,dashCd:0,shootCd:0,inv:0,hurtT:0,invis:0,boost:0,anim:0,dead:false,charging:false,ddx:0,ddy:0,lastTrail:null,moving:false,waterT:0,chg:0,chgOn:false,chgReady:false,slowT:0};
+  const mkP=(x,y,idx)=>Object.assign({x:x,y:y,idx:idx,rev:0,hw:5,hh:5,fx:0,fy:-1,kx:0,ky:0,dashT:0,dashCd:0,shootCd:0,inv:0,hurtT:0,invis:0,boost:0,anim:0,dead:false,charging:false,ddx:0,ddy:0,lastTrail:null,moving:false,waterT:0,chg:0,chgOn:false,chgReady:false,slowT:0},{});
+  PLS=[mkP(F.spawn.x*16+8,F.spawn.y*16+8,0)];
+  if(G.coop){let sp=null;for(const [ox,oy] of [[14,0],[-14,0],[0,14],[0,-14],[20,10],[-20,10],[10,20],[-10,-20]]){if(!rectSolid(PLS[0].x+ox,PLS[0].y+oy,5,5,'p')){sp=[PLS[0].x+ox,PLS[0].y+oy];break;}}
+    PLS.push(mkP(sp?sp[0]:PLS[0].x,sp?sp[1]:PLS[0].y,1));
+    G.fuels.forEach((f,k)=>{if(f<=0)G.fuels[k]=Math.round(G.maxFuel*0.5);});}
+  P=PLS[0];
   camSnap();mmInit();
   if(G.upg.feed&&G.fuel<G.maxFuel)gainFuel(Math.min(20,Math.round(G.maxFuel-G.fuel)),P.x,P.y);
 }
@@ -1846,7 +1868,9 @@ function killPlayer(){
     for(const e of F.enemies)if(e.hp>0&&Math.hypot(e.x-P.x,e.y-P.y)<48)damageEnemy(e,5);
     return;
   }
-  G.killedBy=deathCause();G.fuel=0;P.dead=true;deathT=1.6;hitstop=4;shake=7;sfx('boom');sparks(P.x,P.y,40,[8,9,10,7],120);smoke(P.x,P.y,16);
+  G.fuel=0;P.dead=true;P.rev=0;P.chgOn=false;P.chg=0;P.dashT=0;
+  if(PLS.length>1&&!PLS.every(q=>q.dead)){hitstop=3;shake=5;sfx('boom');addText('DOWN!',P.x,P.y-14,8);sparks(P.x,P.y,24,[8,9,10,7],100);return;}
+  G.killedBy=deathCause();deathT=1.6;hitstop=4;shake=7;sfx('boom');sparks(P.x,P.y,40,[8,9,10,7],120);smoke(P.x,P.y,16);
 }
 function damageEnemy(e,d){
   if(e.hp<=0)return;
@@ -1861,10 +1885,10 @@ function killEnemy(e){
   if(e.elite)missionAdd('elite',1);
   if(e.type==='cinderling'&&!e.boomed){e.boomed=true;sparks(e.x,e.y,26,[8,9,10,7],120);smoke(e.x,e.y,8);shake=Math.max(shake,4);sfx('boom');
     const cx=e.x>>4,cy=e.y>>4;for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++)ignite(cx+ox,cy+oy);
-    if(Math.hypot(P.x-e.x,P.y-e.y)<26&&!P.dead)hurtPlayer(20,e.x,e.y);
+    forEachPlayer(()=>{if(Math.hypot(P.x-e.x,P.y-e.y)<26&&!P.dead)hurtPlayer(20,e.x,e.y);});
     for(const o of F.enemies)if(o!==e&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<26)damageEnemy(o,3);}
   if(e.type==='sapper'&&!e.boomed){e.boomed=true;sparks(e.x,e.y,30,[8,9,10,7],130);smoke(e.x,e.y,8);shake=Math.max(shake,5);sfx('boom');
-    if(Math.hypot(P.x-e.x,P.y-e.y)<28&&!P.dead)hurtPlayer(26,e.x,e.y);
+    forEachPlayer(()=>{if(Math.hypot(P.x-e.x,P.y-e.y)<28&&!P.dead)hurtPlayer(26,e.x,e.y);});
     for(const o of F.enemies)if(o!==e&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<28)damageEnemy(o,3);}
   sparks(e.x,e.y,e.boss?42:16,cols,e.boss?120:80);smoke(e.x,e.y,e.boss?14:6);
   if(e.type==='drone')drips(e.x,e.y,8);
@@ -2037,7 +2061,7 @@ function renderShop(){
 }
 
 function applyUpg(id){
-  if(id==='core'){G.upg.core++;G.maxFuel+=25;G.fuel=G.maxFuel;}
+  if(id==='core'){G.upg.core++;G.maxFuel+=25;G.fuels=G.fuels.map(()=>G.maxFuel);}
   else G.upg[id]=true;
 }
 
@@ -2061,17 +2085,17 @@ function explode(cx,cy){
     else if(t===T.ICE){F.map[j]=T.WATER;steamBurst(x*16+8,y*16+8,8);}
     else if(t===T.WATER){F.map[j]=T.STEAM;F.steamT[j]=5;steamBurst(x*16+8,y*16+8,10);}}
   for(const e of F.enemies){const d=Math.hypot(e.x-ex,e.y-ey);if(d<30&&e.hp>0){damageEnemy(e,4);if(!e.boss){e.kx=(e.x-ex)/(d||1)*220;e.ky=(e.y-ey)/(d||1)*220;}}}
-  if(!P.dead&&!CON.god){const d=Math.hypot(P.x-ex,P.y-ey);if(d<28){hurtPlayer(20,ex,ey);P.kx=(P.x-ex)/(d||1)*200;P.ky=(P.y-ey)/(d||1)*200;}}
+  forEachPlayer(()=>{if(!P.dead&&!CON.god){const d=Math.hypot(P.x-ex,P.y-ey);if(d<28){hurtPlayer(20,ex,ey);P.kx=(P.x-ex)/(d||1)*200;P.ky=(P.y-ey)/(d||1)*200;}}});
   for(const it of F.items){const d=Math.hypot(it.x-ex,it.y-ey);if(d<30&&it.type!=='key'){it.vx+=(it.x-ex)/(d||1)*80;it.vy+=(it.y-ey)/(d||1)*80;}}
 }
 function floodWater(cx,cy){const set=new Set(),q=[[cx,cy]];set.add(cy*GW+cx);while(q.length){const [x,y]=q.pop();for(const [dx,dy] of DIR4){const a=x+dx,b=y+dy;if(tAt(a,b)!==T.WATER)continue;const j=b*GW+a;if(!set.has(j)){set.add(j);q.push([a,b]);}}}return set;}
 function discharge(e,hurtP=true){
   sfx('zap');shake=Math.max(shake,2);sparks(e.x,e.y,16,[10,7,10,12],90);
-  if(hurtP&&!P.dead&&Math.hypot(P.x-e.x,P.y-e.y)<22)hurtPlayer(20,e.x,e.y);
+  if(hurtP)forEachPlayer(()=>{if(!P.dead&&Math.hypot(P.x-e.x,P.y-e.y)<22)hurtPlayer(20,e.x,e.y);});
   const cx=Math.floor(e.x/16),cy=Math.floor(e.y/16);
   if(tAt(cx,cy)===T.WATER){const set=floodWater(cx,cy);for(const j of set){F.arcs.push({i:j,t:0.45});if(R()<.5)sparks((j%GW)*16+8,(j/GW|0)*16+8,3,[10,7],50);}
     shake=Math.max(shake,4);
-    const pj=Math.floor(P.y/16)*GW+Math.floor(P.x/16);if(hurtP&&set.has(pj))hurtPlayer(20,P.x,P.y);
+    if(hurtP)forEachPlayer(()=>{const pj=Math.floor(P.y/16)*GW+Math.floor(P.x/16);if(!P.dead&&set.has(pj))hurtPlayer(20,P.x,P.y);});
     for(const o of F.enemies)if(o!==e&&o.hp>0&&set.has(Math.floor(o.y/16)*GW+Math.floor(o.x/16)))damageEnemy(o,3);}
 }
 function updateTiles(dt){
@@ -2118,23 +2142,24 @@ function updatePlayer(dt){
   const p=P;if(p.dead)return;
   if(CON.infFuel)G.fuel=G.maxFuel;
   const fl=getFlame();
-  const ix=(down('KeyD','ArrowRight')?1:0)-(down('KeyA','ArrowLeft')?1:0);
-  const iy=(down('KeyS','ArrowDown')?1:0)-(down('KeyW','ArrowUp')?1:0);
+  const c=ctrlOf(p);
+  const ix=(down(...c.R)?1:0)-(down(...c.L)?1:0);
+  const iy=(down(...c.D)?1:0)-(down(...c.U)?1:0);
   if(ix||iy){if(ix&&iy){if(!(p.fx===ix&&p.fy===0)&&!(p.fy===iy&&p.fx===0)){p.fx=ix;p.fy=0;}}else{p.fx=ix;p.fy=iy;}}
   p.shootCd-=dt;p.dashCd-=dt;p.inv-=dt;p.hurtT-=dt;p.invis-=dt;p.boost-=dt;p.slowT-=dt;p.anim+=dt;
 
-  if(hit('KeyE'))interactNearby();
+  if(hit(...c.use))interactNearby();
 
   let aimX=p.fx,aimY=p.fy;
-  if(mouse.inBounds&&mouse.y>=HUD){
+  if(c.mouse&&mouse.inBounds&&mouse.y>=HUD){
     const dx=mouse.x+cam.x-p.x,dy=(mouse.y-HUD)+cam.y-p.y,l=Math.hypot(dx,dy);
     if(l>2){aimX=dx/l;aimY=dy/l;p.fx=aimX>=0?1:-1;}
   }
 
-  if(TA.on||TA.rel>0){aimX=TA.x;aimY=TA.y;p.fx=aimX>=0?1:-1;if(!TA.on)TA.rel-=dt;}
+  if(c.mouse&&(TA.on||TA.rel>0)){aimX=TA.x;aimY=TA.y;p.fx=aimX>=0?1:-1;if(!TA.on)TA.rel-=dt;}
   // --- fire: tap = normal shot (on release), hold > 0.45s = CHARGED BLAST ---
-  const fireHeld=down('KeyJ','KeyZ')||mouse.lDown;
-  const firePress=hit('KeyJ','KeyZ')||mouse.lHit;
+  const fireHeld=down(...c.fire)||(c.mouse&&mouse.lDown);
+  const firePress=hit(...c.fire)||(c.mouse&&mouse.lHit);
   let shootNow=false,chargedShot=false;
   if(CON.rapid||CON.autofire){
     p.chgOn=false;p.chg=0;p.chgReady=false;
@@ -2181,12 +2206,12 @@ function updatePlayer(dt){
   }
 
   const dcost=CON.infFuel?0:((G.upg.trail||fl.id==='emerald')?7.5:15);
-  if((hit('Space','KeyK','KeyX')||mouse.rHit)&&p.dashCd<=0&&p.dashT<=0&&!hasMut('nodash')){
+  if((hit(...c.dash)||(c.mouse&&mouse.rHit))&&p.dashCd<=0&&p.dashT<=0&&!hasMut('nodash')){
     if(G.fuel>dcost||CON.infFuel){
       G.fuel-=dcost;
       // dash goes where the pointer points; with no pointer on the canvas (keyboard / touch) it falls back to the move keys
       let dx=aimX,dy=aimY;
-      if(!(mouse.inBounds&&mouse.y>=HUD)&&(ix||iy)){dx=ix;dy=iy;}
+      if(!(c.mouse&&mouse.inBounds&&mouse.y>=HUD)&&(ix||iy)){dx=ix;dy=iy;}
       const l=Math.hypot(dx,dy)||1;p.ddx=dx/l;p.ddy=dy/l;
       p.dashT=0.18*(G.upg.dashlong?1.35:1);p.dashId=(p.dashId||0)+1;p.dashCd=(fl.id==='emerald'?0.32:0.45)*(G.upg.dashfast?0.6:1);p.inv=Math.max(p.inv,0.35+(G.upg.phase?0.5:0));
       sfx('dash');shake=Math.max(shake,1.5);p.lastTrail={x:p.x,y:p.y};
@@ -2239,6 +2264,7 @@ function updateEnemies(dt){
     if(e.hp<=0)continue;
     e.anim+=dt;e.flash-=dt;e.burnCd-=dt;
     if(CON.freeze)continue;
+    P=nearestAlive(e.x,e.y);
     if(Math.hypot(P.x-e.x,P.y-e.y)>(e.boss?340:ACT_R))continue;   // dormant until Unit-09 gets close
     const sp=e.spd||1;
     if(Math.abs(e.kx)+Math.abs(e.ky)>2){moveE(e,e.kx*dt,e.ky*dt);const f=Math.pow(0.002,dt);e.kx*=f;e.ky*=f;}
@@ -2496,9 +2522,11 @@ function updateProjs(dt){
       }else if(pr.k==='drop'){
         if(t!==T.GRATE&&t!==T.WATER&&t!==T.STEAM&&isSolid(t,'e')||t===T.EXIT){if(F.burn[i]>0){extinguish(i);steamBurst(cx*16+8,cy*16+8,10);sfx('sizzle');}else drips(pr.x,pr.y,4);pr.dead=1;break;}
         for(const tr of F.trails)if(tr.t>0&&Math.hypot(tr.x-pr.x,tr.y-pr.y)<7){tr.t=0;steamBurst(tr.x,tr.y,4);}
+        P=nearestAlive(pr.x,pr.y);
         if(!P.dead&&Math.hypot(P.x-pr.x,P.y-pr.y)<7){pr.dead=1;drips(pr.x,pr.y,6);if(P.inv<=0&&!CON.god){G.fuel-=Math.round(12*dmgScale());P.inv=0.6;P.hurtT=0.6;sfx('sizzle');addText('-'+Math.round(12*dmgScale()),P.x,P.y-10,12);shake=Math.max(shake,2);steamBurst(P.x,P.y,6);if(G.fuel<=0)killPlayer();}break;}
       }else{
         if(isSolid(t,'e')&&t!==T.GRATE||t===T.EXIT){sparks(pr.x,pr.y,4,[2,14,7]);pr.dead=1;break;}
+        P=nearestAlive(pr.x,pr.y);
         if(!P.dead&&Math.hypot(P.x-pr.x,P.y-pr.y)<7){pr.dead=1;hurtPlayer(20,pr.x,pr.y);break;}
       }
     }
@@ -2512,6 +2540,7 @@ function updateItems(dt){
   for(const it of F.items){
     it.t+=dt;
     if(it.vx||it.vy){const ox=it.x,oy=it.y;it.x+=it.vx*dt;it.y+=it.vy*dt;if(rectSolid(it.x,it.y,3,3,'e')){it.x=ox;it.y=oy;it.vx*=-0.4;it.vy*=-0.4;}const f=Math.pow(0.02,dt);it.vx*=f;it.vy*=f;if(Math.abs(it.vx)+Math.abs(it.vy)<1){it.vx=0;it.vy=0;}}
+    P=nearestAlive(it.x,it.y);
     if(P.dead)continue;
     const d=Math.hypot(P.x-it.x,P.y-it.y);
     if(G.upg.magnet&&it.type!=='key'&&d<(G.upg.vacuum?150:95)&&d>1){const s=155*dt;it.x+=(P.x-it.x)/d*s;it.y+=(P.y-it.y)/d*s;}
@@ -2530,22 +2559,39 @@ function updateFx(dt){
   for(const t of texts){t.y-=18*dt;t.t-=dt;}texts=texts.filter(t=>t.t>0);
   shake=Math.max(0,shake-dt*20);
 }
+function coopTeam(dt){
+  // revive: a living partner standing next to a downed one for 2 s brings them back
+  for(const d of PLS){
+    if(!d.dead)continue;
+    const h=PLS.find(q=>!q.dead&&Math.hypot(q.x-d.x,q.y-d.y)<20);
+    if(h){d.rev+=dt;if(R()<dt*20)part(d.x+(R()-.5)*10,d.y+4,0,-22,R()<.5?10:12,0.4,0);
+      if(d.rev>=2){d.dead=false;d.rev=0;d.inv=2;d.hurtT=0;G.fuels[d.idx]=Math.round(G.maxFuel*0.5);sfx('unlock');addText('REVIVED!',d.x,d.y-14,10);sparks(d.x,d.y,30,[10,9,7,12],120);}}
+    else d.rev=Math.max(0,d.rev-dt*1.5);
+  }
+  // tether: partners cannot drift off the shared screen
+  if(PLS.filter(q=>!q.dead).length>1){
+    for(const q of PLS){if(q.dead)continue;
+      const nx=clamp(q.x,cam.x+9,cam.x+W-9),ny=clamp(q.y,cam.y+9,cam.y+VH-9);
+      if((nx!==q.x||ny!==q.y)&&!rectSolid(nx,ny,5,5,'p')){q.x=nx;q.y=ny;}}
+  }
+}
 function updatePlay(dt){
   if(hitstop>0){hitstop--;return;}
-  updatePlayer(dt);if(state!=='play')return;
-  if(P.dashT>0)dashHitCheck();
+  for(const q of PLS.slice()){P=q;updatePlayer(dt);if(state!=='play'){P=lead();return;}if(!q.dead&&q.dashT>0)dashHitCheck();}
+  P=lead();
+  if(PLS.length>1)coopTeam(dt);
   if(TUT&&CUSTOM&&CUSTOM.kind==='tutorial')tutUpdate();
-  updateTiles(dt);updateEnemies(dt);updateProjs(dt);updateItems(dt);updateWorld(dt);
+  updateTiles(dt);updateEnemies(dt);P=lead();updateProjs(dt);P=lead();updateItems(dt);P=lead();updateWorld(dt);
   for(const tr of F.trails){tr.t-=dt;if(R()<dt*8)part(tr.x+(R()-.5)*6,tr.y,0,-20,R()<.5?9:8,0.3,0);if(!tr.lit){tr.lit=1;const cx=Math.floor(tr.x/16),cy=Math.floor(tr.y/16);for(const [dx,dy] of DIR4)ignite(cx+dx,cy+dy);}}
   F.trails=F.trails.filter(t=>t.t>0);
   for(const a of F.arcs)a.t-=dt;F.arcs=F.arcs.filter(a=>a.t>0);
   for(const f of F.flashes)f.t-=dt;F.flashes=F.flashes.filter(f=>f.t>0);
   if(F.msgT>0)F.msgT-=dt;
   if(F.banner&&F.banner.t>0)F.banner.t-=dt;
-  if(!P.dead)G.time+=dt;
+  if(!allDead())G.time+=dt;
   if(G.chainT>0){G.chainT-=dt;if(G.chainT<=0)G.chain=0;}
   updateFx(dt);
-  if(P.dead){deathT-=dt;if(deathT<=0){state='over';}}
+  if(allDead()){deathT-=dt;if(deathT<=0){state='over';}}
 }
 function proceedAfterShop(){
   if(CUSTOM&&CUSTOM.camp)campAdvance();
@@ -2637,6 +2683,8 @@ function update(dt){
   if(state==='play'&&hit('KeyP','Escape')){paused=!paused;sfx('blip');if(paused)return;}
   if(paused){if(CUSTOM&&hit('KeyB')){paused=false;labReturn();return;}if(hit('KeyQ')){finishRun(false,true);goTitle();return;}if(hit('KeyR')){paused=false;restartRun();}return;}
   if(state==='title'){
+    if(hit('Digit2','Numpad2')){COOP=!COOP;sfx(COOP?'unlock':'blip');}
+    if(COOP&&hit('Digit3','Numpad3')){const un=FLAMES.filter(f=>SAVE.unlocked.includes(f.id));const k=un.findIndex(f=>f.id===P2FLAME);P2FLAME=un[(k+1)%un.length].id;sfx('blip');}
     if(hit('KeyR')){seedLocked=false;RUN_SEED=randSeed();sfx('blip');}
     if(hit('KeyA','ArrowLeft'))cycleFlame(-1);
     if(hit('KeyD','ArrowRight'))cycleFlame(1);
@@ -2731,7 +2779,7 @@ function drawEnemy(e,af){
 function lightSources(camX,camY){
   const s=[];const fl=k=>Math.sin(time*13+k)*2;
   const add=(x,y,r)=>{const sx=x-camX,sy=y-camY;if(sx>-r-4&&sx<W+r+4&&sy>-r-4&&sy<VH+r+4)s.push({x:sx,y:sy,r});};
-  add(P.x,P.y,P.dead?24:36+46*(G.fuel/G.maxFuel));
+  forEachPlayer(()=>add(P.x,P.y,P.dead?24:36+46*(G.fuel/G.maxFuel)));
   const tx0=Math.max(0,(camX>>4)-5),tx1=Math.min(GW-1,((camX+W)>>4)+5),ty0=Math.max(0,(camY>>4)-5),ty1=Math.min(GH-1,((camY+VH)>>4)+5);
   for(let cy=ty0;cy<=ty1;cy++)for(let cx=tx0;cx<=tx1;cx++){
     const i=cy*GW+cx,t=F.map[i],x=cx*16+8,y=cy*16+8;
@@ -2806,6 +2854,7 @@ function renderWorld(){
     else{blit(isFinal()?SP.crown:SP.key,it.x-4,it.y-4+b);if(frame%20<3)px(it.x+3,it.y-5+b,7);}}
   const ents=F.enemies.filter(e=>vis(e.x,e.y,24)).sort((a,b)=>a.y-b.y);
   for(const e of ents)drawEnemy(e,af);
+  forEachPlayer(()=>{
   if(!P.dead){const hurtBlink=P.hurtT>0&&(frame>>2)%2;const veil=P.invis>0&&frame%3!==0;
     if(!hurtBlink&&!veil){const fr=Math.floor(P.anim*8)%2;const pset=SP.playerSets[getFlame().id]||SP.playerSets.amber;blit(getS(pset,fr,P.fx<0,false),P.x-8,P.y-9);}
     else if(veil){circ(P.x,P.y-1,6,6);}}
@@ -2831,6 +2880,12 @@ function renderWorld(){
     if(P.chgReady){circ(P.x,P.y-1,11,(frame>>2)%2?10:7);circ(P.x,P.y-1,12,9);}
     else{const rr=13-pr2*6;for(let k=0;k<8;k++){const a=k/8*Math.PI*2+time*6;px(P.x+Math.cos(a)*rr,P.y-1+Math.sin(a)*rr,pr2>0.6?10:9);}}
   }
+  if(isCoop()){
+    if(!P.dead)drawText(String(P.idx+1),P.x-2,P.y-17,P.idx?12:10);
+    else{blit(getS(SP.playerSets[getFlame().id]||SP.playerSets.amber,0,false,false),P.x-8,P.y-9);rect(P.x-9,P.y-10,18,18,0);drawText('DOWN',P.x-10,P.y-17,8);
+      const pr3=Math.min(1,P.rev/2);if(pr3>0){rect(P.x-8,P.y+9,16,2,1);rect(P.x-8,P.y+9,Math.round(16*pr3),2,10);}}
+  }
+  });
   // subtle scout cue
   const sc=scoutTarget();
   if(sc&&!P.dead){const dd=Math.hypot(sc.x-P.x,sc.y-P.y);if(dd>56){const a=Math.atan2(sc.y-P.y,sc.x-P.x);for(let k=0;k<3;k++){const rr=19+k*3;px(P.x+Math.cos(a)*rr,P.y+Math.sin(a)*rr,k===2?7:((frame>>3)%2?10:9));}}}
@@ -2956,6 +3011,8 @@ function renderHUD(){
   rect(bx,by,fw,bh,c);if(fw>0)rect(bx,by,fw,2,CON.infFuel?7:fr>0.5?7:fr>0.25?10:14);
   for(let q=1;q<4;q++)rect(bx+bw*q/4,by+bh-2,1,2,0);
   drawText(CON.infFuel?'INF':Math.ceil(G.fuel)+'/'+G.maxFuel,128,5,fr<=0.25&&!CON.infFuel?8:6);
+  if(isCoop()){const f2=Math.max(0,Math.min(1,G.fuels[1]/G.maxFuel));drawText('2',24,12,12);rect(30,12,94,3,5);rect(31,13,92,1,1);rect(31,13,Math.round(92*f2),1,PLS[1].dead?2:12);
+    if(PLS[1].dead)drawText('DOWN',128,12,8);}
   if(CON.god)drawText('GOD',173,5,10);
   else if(P.charging&&frame%20<14)drawText('REF+',173,5,11);
   const fs=G.mode==='endless'?'FLR '+pad2(G.floor):'FLR '+pad2(G.floor)+'/50';drawText(fs,W-4-textW(fs),5,7);
@@ -3082,7 +3139,8 @@ function renderTitle(){
    drawText(lbl,bx.x+Math.round((bx.w-textW(lbl))/2),bx.y+3,hov?10:11);}
   const prompt=owned?'[PRESS ENTER TO IGNITE]':(SAVE.bank>=curFl.cost?'[PRESS ENTER TO UNLOCK]':'[LOCKED - EARN SHARDS]');
   if(Math.floor(time*2.5)%2===0)drawTextC(prompt,203,owned?10:(SAVE.bank>=curFl.cost?11:8));
-  drawTextC('A/D: FLAME CORE   W/S: CHECKPOINT',214,5);
+  if(COOP){const pf=FLAMES.find(f=>f.id===P2FLAME)||FLAMES[0];drawTextC('CO-OP ON  P2: '+pf.name.toUpperCase()+'  [3] CHANGE',190,12);}
+  drawTextC(COOP?'A/D FLAME  W/S FLOOR  2: CO-OP OFF':'A/D FLAME  W/S FLOOR  2: CO-OP',214,5);
 }
 function renderEnd(){
   ctx.drawImage(SP.dither,0,0);
