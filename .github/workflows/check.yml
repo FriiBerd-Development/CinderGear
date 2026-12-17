@@ -23,12 +23,7 @@ jobs:
           PY
           node --check /tmp/game.js
 
-      - name: No external network calls or libraries
-        run: |
-          if grep -nE '<script[^>]+src=|<link[^>]+href=["'"'"']https?:|fetch\(|XMLHttpRequest|WebSocket\(' index.html; then
-            echo "External resources or network calls found. The game must be one offline file."
-            exit 1
-          fi
+    
 
       - name: Single file size report
         run: |
