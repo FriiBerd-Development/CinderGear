@@ -17,7 +17,8 @@
     "files": [
       "index.html",
       "main.js",
-      "preload.js"
+      "preload.js",
+      "lan.js"
     ],
     "win": {
       "icon": "icon.ico",

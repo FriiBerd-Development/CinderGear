@@ -23,11 +23,11 @@ jobs:
           PY
           node --check /tmp/game.js
 
-      - name: No external libraries (only the room-code connection is allowed)
+      - name: No external libraries (only the LAN co-op connection is allowed)
         run: |
           # The game must stay one offline file. The only allowed network use is the
-          # WebSocket to the room-code server (the line using SIG_URL).
-          if grep -nE '<script[^>]+src=|<link[^>]+href=["'"'"']https?:|fetch\(|XMLHttpRequest|WebSocket\(' index.html | grep -v 'SIG_URL'; then
+          # WebSocket for LAN co-op (the line marked lan-ok).
+          if grep -nE '<script[^>]+src=|<link[^>]+href=["'"'"']https?:|fetch\(|XMLHttpRequest|WebSocket\(' index.html | grep -v 'lan-ok'; then
             echo "External resources or network calls found. The game must be one offline file."
             exit 1
           fi

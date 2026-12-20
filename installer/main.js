@@ -43,6 +43,21 @@ function bootSave() {
     try { return readSave(defaultPath); } catch { return null; }
   }
 }
+// ---- LAN co-op host ----
+const lan = require('./lan.js');
+let lanHost = null;
+ipcMain.handle('lan-start', async (e, password) => {
+  if (lanHost) { lanHost.stop(); lanHost = null; }
+  const sender = e.sender;
+  const r = await lan.start(password, (ev) => { if (!sender.isDestroyed()) sender.send('lan-event', ev); });
+  if (!r.ok) return r;
+  lanHost = r;
+  return { ok: true, port: r.port, ips: r.ips };
+});
+ipcMain.handle('lan-stop', () => { if (lanHost) { lanHost.stop(); lanHost = null; } return true; });
+ipcMain.on('lan-send', (e, text) => { if (lanHost && typeof text === 'string') lanHost.send(text); });
+app.on('before-quit', () => { if (lanHost) lanHost.stop(); });
+
 ipcMain.on('cg-boot', (e) => { e.returnValue = bootSave(); });
 
 ipcMain.on('cg-write', (e, raw) => {

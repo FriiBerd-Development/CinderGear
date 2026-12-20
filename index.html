@@ -1218,10 +1218,8 @@ let state='loading',time=0,frame=0,G=null,F=null,P=null,S=null;
 // ---- CO-OP (2 players, same screen) ----
 let COOP=false,PLS=[],P2FLAME='amber';
 const isCoop=()=>!!(G&&G.coop&&PLS.length>1);
-const CTRL1C={L:['KeyA'],R:['KeyD'],U:['KeyW'],D:['KeyS'],fire:['KeyJ','KeyZ'],dash:['Space','KeyK','KeyX'],use:['KeyE'],mouse:true};
 const CTRL1={L:['KeyA','ArrowLeft'],R:['KeyD','ArrowRight'],U:['KeyW','ArrowUp'],D:['KeyS','ArrowDown'],fire:['KeyJ','KeyZ'],dash:['Space','KeyK','KeyX'],use:['KeyE'],mouse:true};
-const CTRL2={L:['ArrowLeft'],R:['ArrowRight'],U:['ArrowUp'],D:['ArrowDown'],fire:['Period'],dash:['Slash'],use:['Comma'],mouse:false};
-function ctrlOf(p){if(p.idx===1)return NET.role==='host'?CTRLR:CTRL2;return isCoop()?CTRL1C:CTRL1;}
+function ctrlOf(p){return p.idx===1?CTRLR:CTRL1;}
 function lead(){return PLS.find(q=>!q.dead)||PLS[0]||P;}
 function allDead(){return PLS.length>0&&PLS.every(q=>q.dead);}
 function forEachPlayer(fn){const o=P;for(const q of PLS){P=q;fn(q);}P=o;}
@@ -2146,7 +2144,7 @@ function updatePlayer(dt){
   if(CON.infFuel)G.fuel=G.maxFuel;
   const fl=getFlame();
   const c=ctrlOf(p);
-  const rm=NET.role==='host'&&p.idx===1;
+  const rm=p.idx===1;
   const dn=rm?(...k)=>!!NET.inp[k[0]]:down,ht=rm?(...k)=>{const v=!!NET.inpHit[k[0]];NET.inpHit[k[0]]=false;return v;}:hit;
   const ix=(dn(...c.R)?1:0)-(dn(...c.L)?1:0);
   const iy=(dn(...c.D)?1:0)-(dn(...c.U)?1:0);
@@ -2693,7 +2691,7 @@ function update(dt){
   if(state==='title'){
     const moved=mouse.x!==TM.lx||mouse.y!==TM.ly;TM.lx=mouse.x;TM.ly=mouse.y;
     const cur=getPreviewFlame(),owned=SAVE.unlocked.includes(cur.id);
-    const startRun=co=>{COOP=co;SAVE.selected=cur.id;saveGame();sfx('unlock');startLoading('newrun','IGNITING UNIT-09');};
+    const startRun=co=>{COOP=false;SAVE.selected=cur.id;saveGame();sfx('unlock');startLoading('newrun','IGNITING UNIT-09');};
     const askBuy=()=>{TM.pop='buy';TM.psel=0;sfx('blip');};
     const doBuy=()=>{if(SAVE.bank>=cur.cost){SAVE.bank-=cur.cost;SAVE.unlocked.push(cur.id);SAVE.selected=cur.id;saveGame();sfx('unlock');TM.pop=null;}else sfx('deny');};
     const pickFlame=f=>{previewFlameId=f.id;if(SAVE.unlocked.includes(f.id)){SAVE.selected=f.id;saveGame();sfx('blip');}else askBuy();};
@@ -2705,18 +2703,14 @@ function update(dt){
       else if(clickBuy||hit('Enter','NumpadEnter','Space'))doBuy();
     }else if(TM.pop==='multi'){
       if(hit('Escape'))TM.pop=null;
-      if(hit('KeyW','ArrowUp'))TM.msel=(TM.msel+3)%4;
-      if(hit('KeyS','ArrowDown'))TM.msel=(TM.msel+1)%4;
+      if(hit('KeyW','ArrowUp'))TM.msel=(TM.msel+2)%3;
+      if(hit('KeyS','ArrowDown'))TM.msel=(TM.msel+1)%3;
       TMP_ITEMS.forEach((b,k)=>{if(inBox(b)&&(moved||mouse.lHit))TM.msel=k;});
-      const cycleP2=d=>{const un=FLAMES.filter(f=>SAVE.unlocked.includes(f.id));const k=Math.max(0,un.findIndex(f=>f.id===P2FLAME));P2FLAME=un[(k+d+un.length)%un.length].id;sfx('blip');};
       let go=hit('Enter','NumpadEnter','Space')?TM.msel:-1;
       if(mouse.lHit)TMP_ITEMS.forEach((b,k)=>{if(inBox(b))go=k;});
-      if(TM.msel===2&&hit('KeyA','ArrowLeft'))cycleP2(-1);
-      if(TM.msel===2&&hit('KeyD','ArrowRight'))cycleP2(1);
-      if(go===0){TM.pop=null;startRun(true);}
-      else if(go===1){TM.pop=null;netOpenUI();}
-      else if(go===2)cycleP2(1);
-      else if(go===3)TM.pop=null;
+      if(go===0){TM.pop=null;netOpenUI('host');}
+      else if(go===1){TM.pop=null;netOpenUI('join');}
+      else if(go===2)TM.pop=null;
     }else{
       if(hit('KeyR')){seedLocked=false;RUN_SEED=randSeed();sfx('blip');}
       if(hit('KeyA'))cycleFlame(-1);
@@ -2736,7 +2730,7 @@ function update(dt){
         else FLAMES.forEach((f,k)=>{if(inBox(tflBox(k)))pickFlame(f);});
       }
       if(act===0){if(!owned)askBuy();else startRun(false);}
-      else if(act===1){if(!owned)askBuy();else{TM.pop='multi';TM.msel=0;sfx('blip');}}
+      else if(act===1){if(!owned)askBuy();else if(!window.cinderLan){sfx('deny');toast('MULTIPLAYER NEEDS THE DESKTOP APP');}else{TM.pop='multi';TM.msel=0;sfx('blip');}}
       const onBuilder=inBox(TBTN),onLab=inBox(TLAB),onHub=inBox(THUB);
       if(hit('KeyB')||(mouse.lHit&&onBuilder)){sfx('unlock');buildStart();}
       else if(mouse.lHit&&onLab){sfx('unlock');labOpen();}
@@ -2761,9 +2755,9 @@ function update(dt){
   else if(state==='over'||state==='win'){if(!G.recorded)finishRun(state==='win');if(hit('KeyE'))G.endPage=G.endPage?0:1;if(hit('Escape')){goTitle();return;}updateFx(dt);if(state==='win'&&R()<.3)part(R()*W,H,(R()-.5)*10,-40-R()*40,[10,9,7][ri(0,2)],1.5,0);if(hit('KeyR'))restartRun();if(CUSTOM&&hit('KeyB'))labReturn();}
 }
 
-// ================= ONLINE CO-OP (host-authoritative, WebRTC, copy-paste codes) =================
-const NET={role:null,pc:null,dc:null,open:false,started:false,ui:false,evs:[],inp:{},inpHit:{},hitAcc:{},acc:0,nid:0,sent:null,
-  snap:null,emap:new Map(),guestFlame:'amber',hostFlame:'amber',upgStr:'',out:'',stunWait:0,sendAcc:0};
+// ================= LAN CO-OP (desktop app only; host-authoritative) =================
+const NET={role:null,ws:null,open:false,started:false,ui:false,evs:[],inp:{},inpHit:{},hitAcc:{},acc:0,nid:0,sent:null,
+  snap:null,emap:new Map(),guestFlame:'amber',hostFlame:'amber',upgStr:'',sendAcc:0};
 let HOSTFLAME='amber';
 const NETKEYS={L:['KeyA','ArrowLeft'],R:['KeyD','ArrowRight'],U:['KeyW','ArrowUp'],D:['KeyS','ArrowDown'],F:['KeyJ','KeyZ','Period'],S:['Space','KeyK','KeyX','Slash'],E:['KeyE','Comma']};
 const CTRLR={L:['L'],R:['R'],U:['U'],D:['D'],fire:['F'],dash:['S'],use:['E'],mouse:false};
@@ -2779,138 +2773,79 @@ const r1=v=>Math.round(v*10)/10;
   steamBurst=function(x,y,n){if(rec())NET.evs.push(['b',r1(x),r1(y),Math.min(n,10)]);return o.steamBurst.apply(this,arguments);};
   NET.o=o;
 }
-function netSend(m){if(!NET.dc||NET.dc.readyState!=='open')return;if(NET.dc.bufferedAmount>96000&&m.t==='s')return;try{NET.dc.send(JSON.stringify(m));}catch(e){}}
-// --- signalling codes ---
-async function sigEncode(obj){
-  const txt=JSON.stringify(obj);
-  try{
-    if(typeof CompressionStream==='function'){
-      const st=new Blob([txt]).stream().pipeThrough(new CompressionStream('deflate-raw'));
-      const buf=new Uint8Array(await new Response(st).arrayBuffer());let s='';for(const b of buf)s+=String.fromCharCode(b);return 'C1.'+btoa(s);
-    }
-  }catch(e){}
-  return 'P1.'+btoa(unescape(encodeURIComponent(txt)));
-}
-async function sigDecode(code){
-  code=String(code||'').replace(/\s+/g,'');
-  if(code.startsWith('C1.')){
-    const bin=atob(code.slice(3)),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
-    const st=new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return JSON.parse(await new Response(st).text());
+const LAN_PORT=47800;
+function sha256(str){
+  const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  const b=Array.from(unescape(encodeURIComponent(str)),c=>c.charCodeAt(0)),l=b.length*8;
+  b.push(0x80);while(b.length%64!==56)b.push(0);
+  for(let i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);
+  let h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const rr=(x,n)=>(x>>>n)|(x<<(32-n));
+  for(let o=0;o<b.length;o+=64){
+    const w=[];for(let i=0;i<16;i++)w[i]=(b[o+i*4]<<24)|(b[o+i*4+1]<<16)|(b[o+i*4+2]<<8)|b[o+i*4+3];
+    for(let i=16;i<64;i++){const s0=rr(w[i-15],7)^rr(w[i-15],18)^(w[i-15]>>>3),s1=rr(w[i-2],17)^rr(w[i-2],19)^(w[i-2]>>>10);w[i]=(w[i-16]+s0+w[i-7]+s1)|0;}
+    let [a,bb,c,d,e,f,g,hh]=h;
+    for(let i=0;i<64;i++){const S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g),t1=(hh+S1+ch+K[i]+w[i])|0,S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)|0;hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0;}
+    h=[(h[0]+a)|0,(h[1]+bb)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+hh)|0];
   }
-  if(code.startsWith('P1.'))return JSON.parse(decodeURIComponent(escape(atob(code.slice(3)))));
-  throw new Error('bad code');
+  return h.map(x=>('00000000'+(x>>>0).toString(16)).slice(-8)).join('');
 }
-function netMkPC(){
-  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
-  pc.onconnectionstatechange=()=>{netStatus('LINK: '+pc.connectionState.toUpperCase());if(pc.connectionState==='failed'||pc.connectionState==='closed')netPeerLost();};
-  NET.pc=pc;return pc;
+const lanCode=ip=>ip.split('.').map(o=>('00'+o).slice(-3)).join('');
+function lanDecode(txt){
+  txt=String(txt||'').trim();let p;
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(txt))p=txt.split('.').map(Number);
+  else{const d=txt.replace(/\D/g,'');if(d.length!==12)return null;p=[0,3,6,9].map(i=>+d.slice(i,i+3));}
+  return p.every(n=>n>=0&&n<=255)?p.join('.'):null;
 }
-function netGather(pc){
-  return new Promise(res=>{
-    if(pc.iceGatheringState==='complete')return res();
-    const done=()=>{pc.removeEventListener('icegatheringstatechange',chk);res();};
-    const chk=()=>{if(pc.iceGatheringState==='complete')done();};
-    pc.addEventListener('icegatheringstatechange',chk);setTimeout(done,4000);
+function netSend(m){
+  const t=JSON.stringify(m);
+  try{
+    if(NET.role==='host'){if(NET.open&&window.cinderLan)window.cinderLan.send(t);}
+    else if(NET.ws&&NET.ws.readyState===1){if(NET.ws.bufferedAmount>96000&&m.t==='s')return;NET.ws.send(t);}
+  }catch(e){}
+}
+const myFlameId=()=>SAVE.unlocked.includes(SAVE.selected)?SAVE.selected:'amber';
+async function netHostStart(pw){
+  netStop();NET.role='host';
+  const r=await window.cinderLan.start(pw);
+  if(!r||!r.ok){NET.role=null;throw new Error((r&&r.error)||'Could not start the LAN server');}
+  window.cinderLan.on(ev=>{
+    if(ev.t==='open'){NET.open=true;netStatus('FRIEND CONNECTED!');netSend({t:'hello',flame:myFlameId()});setTimeout(()=>{if(NET.open)netUIClose();},900);}
+    else if(ev.t==='msg'){let m;try{m=JSON.parse(ev.d);}catch(e){return;}netMsg(m);}
+    else if(ev.t==='close'){if(NET.started)netPeerLost();else{NET.open=false;netStatus('YOUR FRIEND LEFT. WAITING AGAIN...');}}
   });
+  return r;
 }
-function netBindDC(dc){
-  NET.dc=dc;
-  dc.onopen=()=>{sigClose();NET.open=true;netStatus('CONNECTED!');netSend({t:'hello',flame:SAVE.unlocked.includes(SAVE.selected)?SAVE.selected:'amber'});setTimeout(()=>{if(NET.open)netUIClose();},900);};
-  dc.onclose=()=>netPeerLost();
-  dc.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}netMsg(m);};
-}
-async function netHostCreate(){
-  netStop(true);NET.role='host';
-  const pc=netMkPC();netBindDC(pc.createDataChannel('g'));
-  await pc.setLocalDescription(await pc.createOffer());await netGather(pc);
-  return sigEncode({t:'o',d:pc.localDescription.toJSON?pc.localDescription.toJSON():{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
-}
-async function netHostAccept(code){
-  const m=await sigDecode(code);if(m.t!=='a')throw new Error('That is not a reply code');
-  await NET.pc.setRemoteDescription(m.d);
-}
-async function netJoin(code){
-  const m=await sigDecode(code);if(m.t!=='o')throw new Error('That is not a host code');
-  netStop(true);NET.role='guest';
-  const pc=netMkPC();pc.ondatachannel=e=>netBindDC(e.channel);
-  await pc.setRemoteDescription(m.d);
-  await pc.setLocalDescription(await pc.createAnswer());await netGather(pc);
-  return sigEncode({t:'a',d:pc.localDescription.toJSON?pc.localDescription.toJSON():{type:pc.localDescription.type,sdp:pc.localDescription.sdp}});
-}
-// --- short room codes: signalling through the free public PeerJS broker (only used to swap the connection details) ---
-const SIG_URL=window.CG_SIG||'wss://0.peerjs.com/peerjs?key=peerjs';
-const RC_ALPHA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-function rcGen(n=6){let c='';for(let i=0;i<n;i++)c+=RC_ALPHA[Math.floor(Math.random()*RC_ALPHA.length)];return c;}
-function sigOpen(id){
+function netJoinLan(code,pw){
   return new Promise((res,rej)=>{
-    let ok=false,ws;
-    try{ws=new WebSocket(SIG_URL+'&id='+id+'&token='+rcGen(10));}catch(e){return rej(new Error('Matchmaking is unavailable'));}
-    const fail=m=>{if(!ok){ok=true;try{ws.close();}catch(e){}rej(new Error(m));}};
-    ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(x){return;}
-      if(m.type==='OPEN'&&!ok){ok=true;ws.hb=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({type:'HEARTBEAT'}));},5000);res(ws);}
-      else if(m.type==='ID-TAKEN')fail('TAKEN');
-      else if(m.type==='ERROR'&&!ok)fail(m.payload&&m.payload.msg||'Matchmaking error');
-      else if(ws.onsig)ws.onsig(m);};
-    ws.onerror=()=>fail('Could not reach the matchmaking server. Try the long codes instead.');
-    ws.onclose=()=>{clearInterval(ws.hb);if(!ok)fail('Could not reach the matchmaking server. Try the long codes instead.');};
-    setTimeout(()=>fail('The matchmaking server did not answer. Try the long codes instead.'),8000);
+    const ip=lanDecode(code);if(!ip)return rej(new Error('That code is not valid. It has 12 digits.'));
+    netStop();NET.role='guest';
+    let ws,authed=false,to=0;
+    const fail=m=>{clearTimeout(to);if(authed)return;try{ws&&ws.close();}catch(e){}NET.ws=null;NET.role=null;rej(new Error(m));};
+    try{ws=new WebSocket('ws://'+ip+':'+LAN_PORT);}catch(e){return fail('Could not connect.');} // lan-ok
+    NET.ws=ws;to=setTimeout(()=>fail('Could not reach that PC. Same Wi-Fi? Is the host waiting?'),8000);
+    ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+      if(!authed){
+        if(m.t==='auth')ws.send(JSON.stringify({t:'auth',h:sha256(m.n+':'+pw)}));
+        else if(m.t==='ok'){authed=true;clearTimeout(to);NET.open=true;netSend({t:'hello',flame:myFlameId()});res();setTimeout(()=>{if(NET.open)netUIClose();},900);}
+        else if(m.t==='bad')fail('Wrong password.');
+        return;}
+      netMsg(m);};
+    ws.onerror=()=>fail('Could not reach that PC. Same Wi-Fi? Is the host waiting?');
+    ws.onclose=()=>{if(!authed)fail('Connection closed.');else netPeerLost();};
   });
 }
-function sigClose(){const w=NET.ws;NET.ws=null;if(w){clearInterval(w.hb);w.onsig=null;try{w.close();}catch(e){}}}
-const sdpOf=pc=>({type:pc.localDescription.type,sdp:pc.localDescription.sdp});
-async function netHostRoom(){
-  netStop(true);NET.role='host';
-  let ws=null,code='';
-  for(let i=0;i<6&&!ws;i++){code=rcGen();try{ws=await sigOpen('cindergear-'+code);}catch(e){if(e.message!=='TAKEN')throw e;}}
-  if(!ws)throw new Error('Could not reserve a room code. Try again.');
-  NET.ws=ws;
-  ws.onsig=async m=>{
-    const p=m.payload||{};
-    if(m.type==='OFFER'&&p.k==='join'&&!NET.pc){
-      const pc=netMkPC();netBindDC(pc.createDataChannel('g'));
-      await pc.setLocalDescription(await pc.createOffer());await netGather(pc);
-      if(ws.readyState===1)ws.send(JSON.stringify({type:'OFFER',dst:m.src,payload:{k:'o',d:sdpOf(pc)}}));
-      netStatus('PLAYER FOUND, CONNECTING...');
-    }else if(m.type==='ANSWER'&&p.k==='a'&&NET.pc&&!NET.pc.remoteDescription){await NET.pc.setRemoteDescription(p.d);}
-  };
-  return code;
-}
-async function netJoinRoom(code){
-  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(code.length<4)throw new Error('Type the room code first.');
-  netStop(true);NET.role='guest';
-  const ws=await sigOpen('cindergear-g'+rcGen(8));NET.ws=ws;
-  const pc=netMkPC();pc.ondatachannel=e=>netBindDC(e.channel);
-  return new Promise((res,rej)=>{
-    const to=setTimeout(()=>rej(new Error('No answer from the host. Check the code.')),14000);
-    ws.onsig=async m=>{
-      const p=m.payload||{};
-      if(m.type==='EXPIRE'){clearTimeout(to);rej(new Error('Room not found. Check the code.'));}
-      else if(m.type==='OFFER'&&p.k==='o'){
-        try{await pc.setRemoteDescription(p.d);await pc.setLocalDescription(await pc.createAnswer());await netGather(pc);
-          ws.send(JSON.stringify({type:'ANSWER',dst:m.src,payload:{k:'a',d:sdpOf(pc)}}));clearTimeout(to);res();}catch(e){clearTimeout(to);rej(e);}
-      }
-    };
-    ws.send(JSON.stringify({type:'OFFER',dst:'cindergear-'+code,payload:{k:'join'}}));
-  });
-}
-function netStop(keepUI){
-  sigClose();
-  try{if(NET.dc)NET.dc.close();}catch(e){}try{if(NET.pc)NET.pc.close();}catch(e){}
-  NET.dc=null;NET.pc=null;NET.open=false;NET.started=false;NET.role=null;NET.evs.length=0;NET.inp={};NET.inpHit={};NET.hitAcc={};NET.sent=null;NET.snap=null;NET.emap.clear();
+function netStop(){
+  const was=NET.role;
+  try{if(NET.ws){NET.ws.onclose=null;NET.ws.onerror=null;NET.ws.close();}}catch(e){}
+  if(was==='host'&&window.cinderLan){try{window.cinderLan.stop();}catch(e){}}
+  NET.ws=null;NET.open=false;NET.started=false;NET.role=null;NET.evs.length=0;NET.inp={};NET.inpHit={};NET.hitAcc={};NET.sent=null;NET.snap=null;NET.emap.clear();COOP=false;
 }
 function netPeerLost(){
   if(!NET.role)return;
   const role=NET.role,was=NET.started;
-  NET.open=false;
-  if(role==='host'){
-    if(was){if(G)G.coop=false;if(PLS.length>1)PLS.splice(1);P=PLS[0];toast('PLAYER 2 LEFT');}
-    NET.started=false;NET.role=null;try{NET.pc&&NET.pc.close();}catch(e){}NET.pc=null;NET.dc=null;
-  }else{
-    NET.started=false;NET.role=null;try{NET.pc&&NET.pc.close();}catch(e){}NET.pc=null;NET.dc=null;
-    if(was){toast('HOST DISCONNECTED');goTitle();}
-  }
+  if(role==='host'){if(was){if(G)G.coop=false;if(PLS.length>1)PLS.splice(1);P=PLS[0];toast('PLAYER 2 LEFT');}netStop();}
+  else{netStop();if(was){toast('HOST DISCONNECTED');goTitle();}}
 }
 // --- messages ---
 function netMsg(m){
@@ -2920,7 +2855,7 @@ function netMsg(m){
     NET.inp=m.h||{};if(m.e)for(const k in m.e)if(m.e[k])NET.inpHit[k]=true;
   }else if(m.t==='floor'&&NET.role==='guest')netGuestFloor(m);
   else if(m.t==='s'&&NET.role==='guest')NET.snap=m;
-  else if(m.t==='end'&&NET.role==='guest'){toast('HOST ENDED THE RUN');const wasStarted=NET.started;NET.started=false;NET.role=null;try{NET.pc&&NET.pc.close();}catch(e){}NET.pc=null;NET.dc=null;NET.open=false;if(wasStarted)goTitle();}
+  else if(m.t==='end'&&NET.role==='guest'){toast('HOST ENDED THE RUN');const wasStarted=NET.started;netStop();if(wasStarted)goTitle();}
 }
 function netStartHost(){
   COOP=true;P2FLAME=NET.guestFlame;
@@ -2939,7 +2874,7 @@ function getFlameOf(idx){const o=P;P=PLS[idx]||PLS[0];const f=getFlame();P=o;ret
 // --- host: build + send snapshots ---
 function netHostTick(dt){
   if(!NET.open)return;
-  if(state==='title'||state==='hub'){netSend({t:'end'});const dc=NET.dc;NET.started=false;NET.role=null;setTimeout(()=>{try{dc.close();}catch(e){}},300);if(G)G.coop=false;return;}
+  if(state==='title'||state==='hub'){netSend({t:'end'});NET.started=false;if(G)G.coop=false;setTimeout(()=>{if(!NET.started)netStop();},300);return;}
   NET.acc++;if(NET.acc<3)return;NET.acc=0;
   netSend(netSnap());
 }
@@ -3001,10 +2936,7 @@ function netGuestUpdate(dt){
   updateFx(dt);
   if(state==='play'||state==='netwait'){P=PLS[1]||PLS[0];camFollow(dt);}
 }
-function netLeave(){
-  const was=NET.started;NET.started=false;NET.role=null;try{NET.dc&&NET.dc.close();NET.pc&&NET.pc.close();}catch(e){}NET.dc=null;NET.pc=null;NET.open=false;
-  goTitle();
-}
+function netLeave(){netStop();goTitle();}
 function netApply(s){
   state=s.st==='play'?'play':'netwait';NET.hostState=s.st;
   if(!G||!F)return;
@@ -3044,45 +2976,44 @@ function netApply(s){
   }
   if(s.sh>shake)shake=s.sh;
 }
-// --- online menu (DOM) ---
+// --- LAN menu (DOM) ---
 function netStatus(t){const el=document.getElementById('netSt');if(el)el.textContent=t;}
 function netUIClose(){const u=document.getElementById('netUI');if(u)u.remove();NET.ui=false;clearInputEdge();}
-function netOpenUI(){
-  if(document.getElementById('netUI'))return;
+function netOpenUI(mode){
+  if(document.getElementById('netUI')||!window.cinderLan)return;
   NET.ui=true;
   const d=document.createElement('div');d.id='netUI';
-  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:60;display:flex;align-items:center;justify-content:center;font-family:monospace;color:#ffb347;font-size:14px';
-  d.innerHTML='<div style="width:min(560px,92vw);max-height:92vh;overflow:auto;border:2px solid #ff8a1f;padding:16px;background:#14101c">'
-   +'<div style="font-size:20px;margin-bottom:8px">ONLINE CO-OP</div>'
-   +'<div style="color:#bbb;margin-bottom:10px">Play together over the internet. The host gets a room code and the guest types it in. The host runs the game, the guest joins.</div>'
-   +'<div id="netMain"><button id="nHostR">HOST A GAME</button> <button id="nJoinR">JOIN A GAME</button> <button id="nClose">CLOSE</button>'
-   +'<div style="margin-top:12px;color:#888">Room code not working? <a href="#" id="nManH" style="color:#ffb347">long code: host</a> / <a href="#" id="nManJ" style="color:#ffb347">long code: join</a></div></div>'
-   +'<div id="netRoomH" style="display:none"><div>Tell your friend this room code:</div><div id="nRoom" style="font-size:44px;letter-spacing:10px;margin:10px 0;color:#fff">......</div><button id="nCopyR">COPY</button><div style="color:#bbb;margin-top:8px">Keep this window open. The game starts when they join.</div></div>'
-   +'<div id="netRoomJ" style="display:none"><div>Type the room code from your friend:</div><input id="nCode" maxlength="8" autocomplete="off" style="font:inherit;font-size:36px;letter-spacing:8px;width:100%;text-transform:uppercase;text-align:center;margin:10px 0"><button id="nGo">JOIN</button></div>'
-   +'<div id="netHost" style="display:none"><div>1) Send this code to your friend:</div><textarea id="nOffer" readonly rows="4" style="width:100%"></textarea><button id="nCopyO">COPY</button>'
-   +'<div style="margin-top:8px">2) Paste the reply code they send back:</div><textarea id="nAns" rows="4" style="width:100%"></textarea><button id="nConn">CONNECT</button></div>'
-   +'<div id="netJoin" style="display:none"><div>1) Paste the host\'s code:</div><textarea id="nOff2" rows="4" style="width:100%"></textarea><button id="nMake">CREATE REPLY</button>'
-   +'<div style="margin-top:8px">2) Send this reply code back to the host:</div><textarea id="nAns2" readonly rows="4" style="width:100%"></textarea><button id="nCopyA">COPY</button></div>'
-   +'<div id="netSt" style="margin-top:10px;color:#9f9">&nbsp;</div>'
-   +'<div style="margin-top:8px"><button id="nBack" style="display:none">BACK</button> <button id="nClose2" style="display:none">CLOSE</button></div></div>';
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:60;display:flex;align-items:center;justify-content:center;font-family:monospace;color:#ffb347;font-size:15px';
+  const inp='font:inherit;font-size:22px;width:100%;box-sizing:border-box;margin:6px 0 12px;text-align:center;background:#0b0912;color:#fff;border:2px solid #ff8a1f;padding:6px';
+  d.innerHTML='<div style="width:min(520px,92vw);max-height:92vh;overflow:auto;border:2px solid #ff8a1f;padding:18px;background:#14101c">'
+   +'<div style="font-size:20px;margin-bottom:6px">LAN CO-OP</div>'
+   +'<div style="color:#bbb;margin-bottom:12px">Both players need the CinderGear desktop app and must be on the same Wi-Fi or network.</div>'
+   +'<div id="nHostP" style="display:none"><div>Choose a password for your game:</div><input id="nPw" style="'+inp+'" maxlength="24" autocomplete="off"><button id="nStart">START HOSTING</button>'
+   +'<div id="nInfo" style="display:none"><div style="margin-top:12px">Tell your friend this code:</div><div id="nCodeBig" style="font-size:34px;letter-spacing:4px;color:#fff;margin:8px 0"></div><div id="nPwShow" style="color:#bbb"></div>'
+   +'<div style="color:#888;margin-top:8px;font-size:13px">If Windows asks about the firewall, press Allow. Keep this window open until your friend joins.</div></div></div>'
+   +'<div id="nJoinP" style="display:none"><div>Host code (12 digits):</div><input id="nCode" style="'+inp+';letter-spacing:3px" maxlength="20" autocomplete="off" placeholder="192168001023"><div>Password:</div><input id="nPw2" style="'+inp+'" maxlength="24" autocomplete="off"><button id="nGo">CONNECT</button></div>'
+   +'<div id="netSt" style="margin-top:12px;color:#9f9;min-height:20px"></div>'
+   +'<div style="margin-top:10px"><button id="nClose">CLOSE</button></div></div>';
   document.body.appendChild(d);
   const $=id=>document.getElementById(id);
-  const show=w=>{$('netMain').style.display=w==='main'?'':'none';$('netRoomH').style.display=w==='roomH'?'':'none';$('netRoomJ').style.display=w==='roomJ'?'':'none';$('netHost').style.display=w==='host'?'':'none';$('netJoin').style.display=w==='join'?'':'none';$('nBack').style.display=w==='main'?'none':'';$('nClose2').style.display=w==='main'?'none':'';};
-  const cp=id=>{const t=$(id);t.select();try{navigator.clipboard.writeText(t.value);netStatus('COPIED');}catch(e){document.execCommand('copy');}};
-  $('nClose').onclick=$('nClose2').onclick=()=>{if(!NET.open)netStop();netUIClose();};
-  $('nBack').onclick=()=>{netStop();show('main');netStatus('');};
-  $('nHostR').onclick=async()=>{show('roomH');netStatus('GETTING A ROOM CODE...');$('nRoom').textContent='......';try{$('nRoom').textContent=await netHostRoom();netStatus('WAITING FOR YOUR FRIEND...');}catch(e){netStatus('ERROR: '+e.message);}};
-  $('nJoinR').onclick=()=>{show('roomJ');netStatus('');setTimeout(()=>$('nCode').focus(),50);};
-  const go=async()=>{try{netStatus('CONNECTING...');await netJoinRoom($('nCode').value);netStatus('FOUND THE HOST, CONNECTING...');}catch(e){netStatus('ERROR: '+e.message);netStop();}};
-  $('nGo').onclick=go;$('nCode').onkeydown=e=>{if(e.key==='Enter')go();};
-  $('nCopyR').onclick=()=>{try{navigator.clipboard.writeText($('nRoom').textContent);netStatus('COPIED');}catch(e){}};
-    const legacyHost=async()=>{show('host');netStatus('MAKING CODE...');try{$('nOffer').value=await netHostCreate();netStatus('SEND THE CODE, THEN PASTE THEIR REPLY');}catch(e){netStatus('ERROR: '+e.message);}};
-  $('nManH').onclick=ev=>{ev.preventDefault();legacyHost();};$('nManJ').onclick=ev=>{ev.preventDefault();show('join');netStatus('');};
-  $('nCopyO').onclick=()=>cp('nOffer');$('nCopyA').onclick=()=>cp('nAns2');
-  $('nConn').onclick=async()=>{try{netStatus('CONNECTING...');await netHostAccept($('nAns').value);}catch(e){netStatus('ERROR: '+e.message);}};
-  $('nMake').onclick=async()=>{try{netStatus('MAKING REPLY...');$('nAns2').value=await netJoin($('nOff2').value);netStatus('SEND THE REPLY TO THE HOST AND WAIT');}catch(e){netStatus('ERROR: '+e.message);}};
+  $('nClose').onclick=()=>{if(!NET.open)netStop();netUIClose();};
+  if(mode==='host'){
+    $('nHostP').style.display='';$('nPw').value=String(Math.floor(1000+Math.random()*9000));setTimeout(()=>$('nPw').focus(),50);
+    const start=async()=>{
+      const pw=$('nPw').value;if(!pw){netStatus('Type a password first.');return;}
+      try{netStatus('STARTING...');const r=await netHostStart(pw);
+        $('nInfo').style.display='';
+        $('nCodeBig').innerHTML=r.ips.length?r.ips.map(ip=>lanCode(ip).replace(/(\d{3})(?=\d)/g,'$1 ')).join('<br>'):'No network found';
+        $('nPwShow').textContent='Password: '+pw;$('nStart').style.display='none';$('nPw').readOnly=true;
+        netStatus(r.ips.length?'WAITING FOR YOUR FRIEND...':'Connect to a Wi-Fi or network first.');
+      }catch(e){netStatus('ERROR: '+e.message);}};
+    $('nStart').onclick=start;$('nPw').onkeydown=e=>{if(e.key==='Enter')start();};
+  }else{
+    $('nJoinP').style.display='';setTimeout(()=>$('nCode').focus(),50);
+    const go=async()=>{try{netStatus('CONNECTING...');await netJoinLan($('nCode').value,$('nPw2').value);netStatus('CONNECTED! WAITING FOR THE HOST...');}catch(e){netStatus('ERROR: '+e.message);}};
+    $('nGo').onclick=go;$('nPw2').onkeydown=$('nCode').onkeydown=e=>{if(e.key==='Enter')go();};
+  }
 }
-
 // ================= LIGHTING (palette-safe ordered dither) =================
 const LC=mkCanvas(W,H),lctx=LC.getContext('2d'),LID=lctx.createImageData(W,H),L32=new Uint32Array(LID.data.buffer);
 function applyLight(srcs,cap,h){
@@ -3457,7 +3388,7 @@ const TFL_X=198,TFL_Y=68;
 const tflBox=k=>({x:TFL_X+(k%3)*18,y:TFL_Y+Math.floor(k/3)*18,w:16,h:16});
 const TFL_BIG={x:136,y:66,w:56,h:56};
 const TBP_BUY={x:56,y:154,w:68,h:14},TBP_NO={x:132,y:154,w:68,h:14};
-const TMP_ITEMS=[{x:52,y:88,w:152,h:16},{x:52,y:108,w:152,h:16},{x:52,y:128,w:152,h:16},{x:52,y:148,w:152,h:16}];
+const TMP_ITEMS=[{x:52,y:92,w:152,h:16},{x:52,y:114,w:152,h:16},{x:52,y:136,w:152,h:16}];
 function tFrame(b,c,fill){if(fill!==undefined)rect(b.x,b.y,b.w,b.h,fill);rect(b.x,b.y,b.w,1,c);rect(b.x,b.y+b.h-1,b.w,1,c);rect(b.x,b.y,1,b.h,c);rect(b.x+b.w-1,b.y,1,b.h,c);}
 function tDim(x,y,w,h){for(let j=0;j<h;j++)for(let i=(j&1);i<w;i+=2)px(x+i,y+j,0);}
 function tLock(cx,cy){rect(cx-3,cy-1,7,5,10);rect(cx-2,cy-4,1,3,10);rect(cx+2,cy-4,1,3,10);rect(cx-2,cy-5,5,1,10);px(cx,cy+1,0);}
@@ -3481,7 +3412,7 @@ function renderTitle(){
   const cur=getPreviewFlame(),owned=SAVE.unlocked.includes(cur.id),popup=TM.pop;
   // menu (left)
   const items=[[TB_SP,'SINGLEPLAYER'],[TB_MP,'MULTIPLAYER']];
-  items.forEach(([b,l],k)=>{const sel=TM.sel===k&&!popup;tFrame(b,sel?10:5,sel?1:0);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+8,sel?10:11);
+  items.forEach(([b,l],k)=>{const sel=TM.sel===k&&!popup,off=k===1&&!window.cinderLan;tFrame(b,sel?10:5,sel?1:0);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+(off?4:8),off?5:(sel?10:11));if(off)drawText('DESKTOP APP ONLY',b.x+Math.round((b.w-textW('DESKTOP APP ONLY'))/2),b.y+12,5);
     if(sel&&(frame>>4)%2){drawText('>',b.x-8,b.y+8,9);drawText('<',b.x+b.w+3,b.y+8,9);}});
   drawText('START: FLR '+pad2(selectedCheckpoint),TB_START.x+Math.round((TB_START.w-textW('START: FLR '+pad2(selectedCheckpoint)))/2),TB_START.y+2,SAVE.checkpoints.length>1?11:6);
   if(SAVE.checkpoints.length>1)drawText('< >',TB_START.x+TB_START.w-18,TB_START.y+2,5);
@@ -3517,10 +3448,9 @@ function renderTitle(){
     tFrame(TBP_BUY,can?(TM.psel===0||hb?10:9):5,can&&(TM.psel===0||hb)?1:0);drawText('BUY',TBP_BUY.x+Math.round((TBP_BUY.w-18)/2),TBP_BUY.y+4,can?10:5);
     tFrame(TBP_NO,TM.psel===1||hn?10:5,TM.psel===1||hn?1:0);drawText('CANCEL',TBP_NO.x+Math.round((TBP_NO.w-36)/2),TBP_NO.y+4,11);
   }else if(popup==='multi'){
-    tFrame({x:40,y:62,w:176,h:108},10,0);rect(41,63,174,1,8);
-    drawTextC('MULTIPLAYER',70,10);
-    const pf=FLAMES.find(f=>f.id===P2FLAME)||FLAMES[0];
-    const labels=['LOCAL CO-OP (1 KEYBOARD)','ONLINE CO-OP','P2 FLAME: '+pf.name,'BACK'];
+    tFrame({x:40,y:62,w:176,h:98},10,0);rect(41,63,174,1,8);
+    drawTextC('LAN CO-OP',70,10);drawTextC('SAME WI-FI OR NETWORK',80,6);
+    const labels=['HOST A GAME','JOIN A GAME','BACK'];
     labels.forEach((l,k)=>{const b=TMP_ITEMS[k],sel=TM.msel===k||inBox(b);tFrame(b,sel?10:5,sel?1:0);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+5,sel?10:11);});
   }
 }

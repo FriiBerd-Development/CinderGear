@@ -1,5 +1,5 @@
 // Keeps the game's browser save and the player's .cindergear file in step.
-const { ipcRenderer } = require('electron');
+const { ipcRenderer, contextBridge } = require('electron');
 const KEY = 'cindergear_save_v50';
 const boot = ipcRenderer.sendSync('cg-boot');
 let last = null;
@@ -11,3 +11,11 @@ function flush() {
 setInterval(flush, 2000);
 window.addEventListener('pagehide', flush);
 window.addEventListener('beforeunload', flush);
+
+// LAN co-op bridge (desktop app only). The game checks for window.cinderLan.
+contextBridge.exposeInMainWorld('cinderLan', {
+  start: (password) => ipcRenderer.invoke('lan-start', String(password || '')),
+  stop: () => ipcRenderer.invoke('lan-stop'),
+  send: (text) => ipcRenderer.send('lan-send', String(text)),
+  on: (cb) => { ipcRenderer.removeAllListeners('lan-event'); ipcRenderer.on('lan-event', (_e, ev) => cb(ev)); },
+});
