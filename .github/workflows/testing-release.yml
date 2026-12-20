@@ -3,7 +3,8 @@ name: Testing release
 # Every push to dev-testing publishes a pre-release called "testing" with:
 #  - index.html (the dev-testing game), which the testing installer downloads at launch
 #  - CinderGear-Testing-Setup.exe (Windows) and CinderGear-Testing-linux-x64.AppImage / .deb (Linux);
-#    same apps as the stable ones, but they pull their game from the testing release
+#    same apps as the stable ones, but with a DEV name and icon, their own install and save folders,
+#    and they pull their game from the testing release
 # It is a pre-release, so it never becomes "latest" and normal players are not affected.
 on:
   push:
@@ -50,6 +51,10 @@ jobs:
           if (-not $t.Contains($old)) { throw "Update URL not found in main.js" }
           Set-Content $f -Value $t.Replace($old, $new) -NoNewline
 
+      - name: Make it the DEV build (own name, icon and folders)
+        working-directory: installer
+        run: node make-dev.js
+
       - name: Build the installer
         working-directory: installer
         run: |
@@ -79,6 +84,10 @@ jobs:
           new='releases/download/testing/index.html'
           grep -q "$old" main.js || { echo "Update URL not found in main.js"; exit 1; }
           sed -i "s#$old#$new#" main.js
+
+      - name: Make it the DEV build (own name, icon and folders)
+        working-directory: installer
+        run: node make-dev.js
 
       - name: Build the Linux app
         working-directory: installer
@@ -122,7 +131,7 @@ jobs:
           if [ -n "$last" ] && git rev-parse -q --verify "refs/tags/$last" >/dev/null; then range="$last..HEAD"; else range="-30"; fi
           {
             echo "Automatic build of the dev-testing branch at commit $short. Unstable: it can break."
-            echo "Installing it replaces a normal CinderGear install; uninstall it to go back to the stable version."
+            echo "It installs next to the normal CinderGear as \"CinderGear DEV\", with its own icon and its own save."
             echo
             echo "## Changes since ${last:-the start}"
             log=$(git log $range --no-merges -i --invert-grep --grep='^\(ci\|test\|chore\|docs\|refactor\|build\|revert\)\b' --pretty='- %s' -- index.html)

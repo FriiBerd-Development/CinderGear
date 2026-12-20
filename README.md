@@ -12,36 +12,19 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 The web version needs no install, no build step and no backend. Everything is in `index.html`.
 
-
 # Current Version: CinderGear V10 + Multiplayer
 
 ## Patch notes
 
 **New**
-- **Co-op multiplayer:** play as a team of two. Both players share the same floors, upgrades and shards, but each has their own fuel bar. If a player runs out of fuel they are downed, and their partner can stand next to them for 2 seconds to revive them. The run only ends when both are down.
-- **Local co-op:** two players on one keyboard. Player 1 uses WASD, J to fire and Space to dash. Player 2 uses the arrow keys, `.` to fire, `/` to dash and `,` to interact. Each player can pick their own flame.
-- **Online co-op:** play with a friend over the internet. The host gets a short 6-character room code, and the friend types it in to join. If the room code doesn't work on your network, long copy-paste codes are still there as a backup. Open it from Multiplayer on the title screen.
+- **LAN co-op (desktop app only):** play as a team of two over the same Wi-Fi or network. The host picks a password and gets a 12-digit code, and the friend enters the code and the password to join. See [LAN co-op](#lan-co-op).
+- Both players share the floors, upgrades and shards, but each has their own fuel bar. A player who runs out of fuel is downed, and their partner can stand next to them for 2 seconds to revive them. The run only ends when both are down.
 - Enemies are tougher in co-op and chase whichever player is closest.
 
 **Redesigned title screen**
 - A cleaner menu with Singleplayer and Multiplayer.
 - Pick your flame from a grid on the right. Selecting a locked flame opens a popup with its price and your shard balance, so you can buy it right there.
 - Builder, Map Lab and More are now small icons in the corner.
-
-## V8: Kid Nova
-We added a new **Permanent** character to our game: His name is Kid Nova, inspired from our fellow friend: [Kid Nova](https://open.spotify.com/artist/11TF4d0imShI9eX5EFCA2i)
-To get him, you will need: 100K Shards
-
-Also added: New Soundtracks, in `chipTune` 
-
-## Kid Nova Specifications:
-1. Damage taken: 97% less. In my test, 20 hits of 40 damage cost no fuel, because the regen outpaced them.
-2. Fuel: +600 max, no passive drain, and +6 per second regen.
-3. Offence and speed: 5x damage, 2x fire rate, piercing and split shots, and 35% faster.
-4. Flames can bounce off of walls!
-
-## New Trinket: 
-Ricochet, your flames can now bounce off of walls!
 
 ## Features
 
@@ -55,20 +38,18 @@ Ricochet, your flames can now bounce off of walls!
 - **Seeded floors:** the same seed always generates the same floors
 - **Your own maps:** build, share and play-test them in the game, or chain them into a campaign
 - **Run modes:** daily seeded run, endless, boss rush and optional mutators
+- **LAN co-op** for two players in the desktop app
 - **Tutorial floor**
 - **Chiptune audio and a PICO-8 style palette**, all generated in code. There are no external assets
 
-## ScreenShots
+## Screenshots
 <p>
 <img src="docs/screenshots/play.png" width="300" alt="Gameplay on floor 8">
 <img src="docs/screenshots/shop.png" width="300" alt="The Tinker Shop">
 </p>
 
-
 ## Helpful Tools: 
 Diagram: [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/friiberd-development/cindergear?utm_source=readme&utm_medium=badge)
-
-
 
 ## Controls
 
@@ -89,6 +70,23 @@ Diagram: [![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](htt
 | `F1` | Debug panel |
 
 Move, shoot, dash, use, pause, map, full map, fullscreen and missions can be rebound in **Settings**.
+
+## LAN co-op
+
+Two players, same world, on the same Wi-Fi or network. It needs the **desktop app** (Windows or Linux) on both PCs; the web version doesn't have multiplayer.
+
+**Host**
+1. Title screen, **Multiplayer**, **Host a game**.
+2. Pick a password and press **Start hosting**. A 12-digit code appears. If Windows asks about the firewall, press **Allow**.
+3. Tell your friend the code and the password, and keep the window open until they join. The run starts on its own.
+
+**Join**
+1. Title screen, **Multiplayer**, **Join a game**.
+2. Type the host's code and the password, then press **Connect**.
+
+Player 1 (the host) uses the normal controls. Player 2 uses the same keys on their own PC and plays with their own flame. The host runs the game, so the guest feels a small delay on a slow network. Shop and game-over screens are controlled by the host. The guest can leave with `Esc`.
+
+If it can't connect, check that you're on the same network (not a guest Wi-Fi that isolates devices), that the host is still waiting, and that the code and password are right.
 
 ## Map Builder
 
@@ -163,7 +161,9 @@ The full policy is in [PRIVACY.md](PRIVACY.md). In short:
 
 The Windows app and the web version don't collect, store or send any personal information to us. Your progress stays on your device, in your browser or in your `.cindergear` file.
 
-The only network request the Windows app makes is downloading the game file (`index.html`) from this project's GitHub releases when it starts, so GitHub sees that request as it would for any download from its site. This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+LAN co-op connects your PC straight to your friend's PC on your own network, and nothing goes through us.
+
+Apart from that, the only network request the Windows app makes is downloading the game file (`index.html`) from this project's GitHub releases when it starts, so GitHub sees that request as it would for any download from its site. This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 ## Settings
 
@@ -220,5 +220,4 @@ This is an open-source project and contributions are welcome.
 3. Open a pull request **targeting `dev-testing`**, describing what you changed and why
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide. Bug reports and balance feedback are welcome as issues; include the floor number and the seed (shown in the `DEBUG` panel) so it can be reproduced.
-
 
