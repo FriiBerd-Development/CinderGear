@@ -3,6 +3,8 @@ const fs = require('fs');
 const path = require('path');
 
 let savePath, defaultPath, booted = false;
+let IS_DEV = false;
+try { IS_DEV = /DEV$/.test(require('./package.json').productName || ''); } catch {}
 
 // Linux: AppImage and .deb builds cannot use Chromium's SUID sandbox helper on many distros
 // (for example Ubuntu 23.10+ blocks it), so the app would not start. The window only ever loads CinderGear's own game page.
@@ -99,10 +101,11 @@ else app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   const game = await latestGame();
   const win = new BrowserWindow({
-    width: 1280, height: 800, backgroundColor: '#000000', title: 'CinderGear',
+    width: 1280, height: 800, backgroundColor: '#000000', title: IS_DEV ? 'CinderGear DEV' : 'CinderGear',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: false }
   });
   win.loadFile(game);
+  if (IS_DEV) win.on('page-title-updated', (e) => e.preventDefault());
   if (updatedTo && Notification.isSupported()) {
     if (process.platform === 'win32') app.setAppUserModelId('com.friiberd.cindergear');
     const n = new Notification({ title: 'CinderGear was updated', body: 'Now on ' + (updatedTo.name ? 'CinderGear ' + updatedTo.name : updatedTo.ver) + '. See what is new when the game opens.' });

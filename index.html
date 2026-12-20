@@ -3425,6 +3425,7 @@ function renderTitle(){
   applyLight([{x:40,y:8,r:46+fl()},{x:104,y:8,r:46+fl()},{x:152,y:8,r:46+fl()},{x:216,y:8,r:46+fl()},{x:190,y:100,r:60+fl()},{x:128,y:150,r:96}],3,224);
   rect(8,18,240,196,0);tFrame({x:8,y:18,w:240,h:196},5);
   drawTextS(VER+' / 50-FLOOR',4,4,13,0);
+  if(window.cinderLan&&window.cinderLan.dev){rect(214,3,34,11,8);tFrame({x:214,y:3,w:34,h:11},11);drawText('DEV',221,6,11);}
   // title
   drawTextC('CINDERGEAR',26,10,2,8);rect(16,43,224,2,8);rect(16,45,224,1,9);
   drawTextC('50-FLOOR ABYSSAL DESCENT',50,6);

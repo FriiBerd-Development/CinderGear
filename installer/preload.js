@@ -13,7 +13,10 @@ window.addEventListener('pagehide', flush);
 window.addEventListener('beforeunload', flush);
 
 // LAN co-op bridge (desktop app only). The game checks for window.cinderLan.
+let IS_DEV = false;
+try { IS_DEV = /DEV$/.test(require('./package.json').productName || ''); } catch {}
 contextBridge.exposeInMainWorld('cinderLan', {
+  dev: IS_DEV,
   start: (password) => ipcRenderer.invoke('lan-start', String(password || '')),
   stop: () => ipcRenderer.invoke('lan-stop'),
   send: (text) => ipcRenderer.send('lan-send', String(text)),
