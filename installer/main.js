@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, net } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, net, Notification } = require('electron');
 const fs = require('fs');
 const path = require('path');
 
@@ -72,8 +72,13 @@ ipcMain.on('cg-write', (e, raw) => {
 
 // Auto-update: get the game from the latest GitHub Release; offline, use the last copy or the bundled one.
 const GAME_URL = 'https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/index.html';
+const verOf = (html) => { const m = /const VER='([^']+)'/.exec(html || ''); return m ? m[1] : null; };
+const nameOf = (html) => { const m = /const PATCH=\{title:'([^']+)'/.exec(html || ''); return m ? m[1] : null; };
+let updatedTo = null; // set when the game file on disk just changed to a newer version
 async function latestGame() {
   const cached = path.join(app.getPath('userData'), 'game.html');
+  let before = null;
+  try { before = fs.readFileSync(cached, 'utf8'); } catch {}
   try {
     const res = await net.fetch(GAME_URL, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
     const html = res.ok ? await res.text() : '';
@@ -81,6 +86,7 @@ async function latestGame() {
       fs.mkdirSync(path.dirname(cached), { recursive: true });
       fs.writeFileSync(cached + '.tmp', html);
       fs.renameSync(cached + '.tmp', cached);
+      if (before && verOf(before) && verOf(html) && verOf(before) !== verOf(html)) updatedTo = { ver: verOf(html), name: nameOf(html) };
     }
   } catch {}
   return fs.existsSync(cached) ? cached : path.join(__dirname, 'index.html');
@@ -97,6 +103,12 @@ else app.whenReady().then(async () => {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: false }
   });
   win.loadFile(game);
+  if (updatedTo && Notification.isSupported()) {
+    if (process.platform === 'win32') app.setAppUserModelId('com.friiberd.cindergear');
+    const n = new Notification({ title: 'CinderGear was updated', body: 'Now on ' + (updatedTo.name ? 'CinderGear ' + updatedTo.name : updatedTo.ver) + '. See what is new when the game opens.' });
+    n.on('click', () => { if (win.isMinimized()) win.restore(); win.focus(); });
+    n.show();
+  }
   win.webContents.on('before-input-event', (e, i) => {
     if (i.type === 'keyDown' && i.key === 'F11') win.setFullScreen(!win.isFullScreen());
   });

@@ -176,6 +176,17 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));
 const pad2=n=>(n<10?'0':'')+n;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const VER='V10';
+// Shown once, the first time the game opens after an update. Player-facing only. Keep in step with the README patch notes.
+const PATCH={title:'V10 + MULTIPLAYER',lines:[
+ 'NEW',
+ '- LAN CO-OP IN THE DESKTOP APP. PLAY AS A TEAM OF TWO ON THE SAME WI-FI. THE HOST PICKS A PASSWORD AND GETS A 12-DIGIT CODE, THE FRIEND ENTERS BOTH TO JOIN.',
+ '- EACH PLAYER HAS THEIR OWN FUEL BAR. A DOWNED PLAYER IS REVIVED BY STANDING NEXT TO THEM FOR 2 SECONDS.',
+ '- ENEMIES ARE TOUGHER IN CO-OP AND CHASE THE CLOSEST PLAYER.',
+ '',
+ 'NEW TITLE SCREEN',
+ '- SINGLEPLAYER AND MULTIPLAYER MENU.',
+ '- PICK YOUR FLAME FROM THE GRID. CLICK A LOCKED ONE TO BUY IT, WITH YOUR SHARD BALANCE SHOWN.',
+ '- BUILDER, MAP LAB AND MORE ARE NOW SMALL ICONS.']};
 function fmtTime(s){s=Math.max(0,s||0);const m=Math.floor(s/60),r=s-m*60;return pad2(m)+':'+pad2(Math.floor(r))+'.'+Math.floor((r%1)*10);}
 // ---- run seed (deterministic floor generation) ----
 function randSeed(){return 1+Math.floor(Math.random()*999999);}
@@ -2695,7 +2706,13 @@ function update(dt){
     const askBuy=()=>{TM.pop='buy';TM.psel=0;sfx('blip');};
     const doBuy=()=>{if(SAVE.bank>=cur.cost){SAVE.bank-=cur.cost;SAVE.unlocked.push(cur.id);SAVE.selected=cur.id;saveGame();sfx('unlock');TM.pop=null;}else sfx('deny');};
     const pickFlame=f=>{previewFlameId=f.id;if(SAVE.unlocked.includes(f.id)){SAVE.selected=f.id;saveGame();sfx('blip');}else askBuy();};
-    if(TM.pop==='buy'){
+    if(!TM.chk){TM.chk=true;if(SAVE.seenVer!==VER){if(!SAVE.seenVer&&SAVE.bestFloor<=1&&SAVE.bank===0&&!SAVE.lore.length){SAVE.seenVer=VER;saveGame();}else{TM.pop='notes';TM.nOff=0;}}}
+    if(TM.pop==='notes'){
+      const total=patchLines().length,maxOff=Math.max(0,total-PN_ROWS);
+      if(hit('KeyS','ArrowDown'))TM.nOff=Math.min(maxOff,TM.nOff+1);
+      if(hit('KeyW','ArrowUp'))TM.nOff=Math.max(0,TM.nOff-1);
+      if(hit('Enter','NumpadEnter','Space','Escape')||(mouse.lHit&&inBox(TNP_OK))){SAVE.seenVer=VER;saveGame();TM.pop=null;sfx('blip');}
+    }else if(TM.pop==='buy'){
       if(hit('Escape'))TM.pop=null;
       if(hit('KeyA','KeyD','ArrowLeft','ArrowRight'))TM.psel^=1;
       const clickBuy=mouse.lHit&&inBox(TBP_BUY),clickNo=mouse.lHit&&inBox(TBP_NO);
@@ -3387,6 +3404,8 @@ const TB_SP={x:20,y:72,w:108,h:22},TB_MP={x:20,y:100,w:108,h:22},TB_START={x:20,
 const TFL_X=198,TFL_Y=68;
 const tflBox=k=>({x:TFL_X+(k%3)*18,y:TFL_Y+Math.floor(k/3)*18,w:16,h:16});
 const TFL_BIG={x:136,y:66,w:56,h:56};
+const PN_ROWS=10,TNP_OK={x:92,y:186,w:72,h:14};
+let _pl=null;function patchLines(){if(!_pl)_pl=PATCH.lines.flatMap(l=>l?wrapText(l,34).map(t=>({t,h:!l.startsWith('-')})):[{t:'',h:false}]);return _pl;}
 const TBP_BUY={x:56,y:154,w:68,h:14},TBP_NO={x:132,y:154,w:68,h:14};
 const TMP_ITEMS=[{x:52,y:92,w:152,h:16},{x:52,y:114,w:152,h:16},{x:52,y:136,w:152,h:16}];
 function tFrame(b,c,fill){if(fill!==undefined)rect(b.x,b.y,b.w,b.h,fill);rect(b.x,b.y,b.w,1,c);rect(b.x,b.y+b.h-1,b.w,1,c);rect(b.x,b.y,1,b.h,c);rect(b.x+b.w-1,b.y,1,b.h,c);}
@@ -3436,7 +3455,14 @@ function renderTitle(){
   if(tip)drawText(tip,76,187,10);
   drawText('W/S MENU  A/D FLAME  </>: FLOOR',14,203,5);
   // popups
-  if(popup==='buy'){
+  if(popup==='notes'){
+    tFrame({x:12,y:48,w:232,h:158},10,0);rect(13,49,230,1,8);
+    drawTextC("WHAT'S NEW",56,10);drawTextC(PATCH.title,66,9);
+    const L=patchLines();
+    for(let k=0;k<PN_ROWS;k++){const l=L[TM.nOff+k];if(l===undefined)break;drawText(l.t,20,80+k*10,l.h?12:11);}
+    if(L.length>PN_ROWS)drawText('W/S',216,190,5);
+    tFrame(TNP_OK,10,1);drawText('OK',TNP_OK.x+Math.round((TNP_OK.w-12)/2),TNP_OK.y+5,10);
+  }else if(popup==='buy'){
     tFrame({x:44,y:60,w:168,h:114},10,0);rect(45,61,166,1,8);
     drawTextC('UNLOCK THIS FLAME?',68,10);
     tBigFlame(cur,52,82,32,af,true);
