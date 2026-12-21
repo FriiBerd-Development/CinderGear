@@ -125,6 +125,13 @@ jobs:
         shell: bash
         run: |
           short="${GITHUB_SHA:0:7}"
+          # Only the newest commit may replace the live "testing" release. Re-running an old run would otherwise delete
+          # the current release and then publish an outdated build (or fail halfway and leave no release at all).
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/dev-testing" --jq .commit.sha)
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "This run is for $short but dev-testing is already at ${tip:0:7}. Leaving the live testing release alone."
+            exit 0
+          fi
           # Patch notes = player-facing changes only: commits that touch the game (index.html) since the last stable
           # release, with merges and technical commits (ci/test/chore/docs/refactor/build/revert) left out
           last=$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')
@@ -138,8 +145,14 @@ jobs:
             if [ -n "$log" ]; then echo "$log"; else echo "No gameplay changes yet."; fi
           } > notes.md
           gh release delete testing --cleanup-tag --yes || true
-          gh release create testing index.html builds/* \
-            --prerelease \
-            --target "$GITHUB_SHA" \
-            --title "Testing (dev-testing build $short)" \
-            --notes-file notes.md
+          for try in 1 2 3; do
+            gh release create testing index.html builds/* \
+              --prerelease \
+              --target "$GITHUB_SHA" \
+              --title "Testing (dev-testing build $short)" \
+              --notes-file notes.md && exit 0
+            echo "Creating the release failed (try $try), retrying"
+            gh release delete testing --cleanup-tag --yes 2>/dev/null || true
+            sleep $((try * 10))
+          done
+          exit 1
