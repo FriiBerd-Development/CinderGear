@@ -125,6 +125,7 @@ jobs:
         shell: bash
         run: |
           short="${GITHUB_SHA:0:7}"
+          build="testing-$GITHUB_RUN_NUMBER"
           # Patch notes = player-facing changes only: commits that touch the game (index.html) since the last stable
           # release, with merges and technical commits (ci/test/chore/docs/refactor/build/revert) left out
           last=$(gh release list --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName')
@@ -137,9 +138,32 @@ jobs:
             log=$(git log $range --no-merges -i --invert-grep --grep='^\(ci\|test\|chore\|docs\|refactor\|build\|revert\)\b' --pretty='- %s' -- index.html)
             if [ -n "$log" ]; then echo "$log"; else echo "No gameplay changes yet."; fi
           } > notes.md
-          gh release delete testing --cleanup-tag --yes || true
-          gh release create testing index.html builds/* \
-            --prerelease \
-            --target "$GITHUB_SHA" \
-            --title "Testing (dev-testing build $short)" \
-            --notes-file notes.md
+
+          # 1) Every build is kept as its own pre-release (testing-<build number>). Nothing here is ever deleted.
+          if gh release view "$build" >/dev/null 2>&1; then
+            echo "$build already exists, keeping it as it is."
+          else
+            for try in 1 2 3; do
+              gh release create "$build" index.html builds/* --prerelease --target "$GITHUB_SHA" \
+                --title "Testing build $GITHUB_RUN_NUMBER ($short)" --notes-file notes.md && break
+              echo "Creating $build failed (try $try), retrying"; sleep $((try * 10))
+              [ "$try" = 3 ] && exit 1
+            done
+          fi
+
+          # 2) "testing" always points at the newest build (the DEV app downloads its game from it). It is updated in place,
+          #    never deleted, and only by the newest commit, so re-running an old run cannot move it back.
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/branches/dev-testing" --jq .commit.sha)
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "dev-testing is already at ${tip:0:7}, so the newest-build release stays as it is."
+            exit 0
+          fi
+          if gh release view testing >/dev/null 2>&1; then
+            git tag -f testing "$GITHUB_SHA"
+            git push -f origin refs/tags/testing
+            gh release upload testing index.html builds/* --clobber
+            gh release edit testing --prerelease --title "Testing (newest dev-testing build $short)" --notes-file notes.md
+          else
+            gh release create testing index.html builds/* --prerelease --target "$GITHUB_SHA" \
+              --title "Testing (newest dev-testing build $short)" --notes-file notes.md
+          fi

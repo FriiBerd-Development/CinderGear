@@ -94,14 +94,45 @@ async function latestGame() {
   return fs.existsSync(cached) ? cached : path.join(__dirname, 'index.html');
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// The normal app opens one window (opening it again just focuses it). The DEV app can open several at once, for example a
+// LAN host and a guest on the same PC. A window cannot share its profile folder with another one, so each extra window
+// takes the next free slot and gets its own profile folder, which also means its own save.
+let slot = 0;
+function claimSlot() {
+  const dir = path.join(require('os').tmpdir(), 'cindergear-dev-slots');
+  try { fs.mkdirSync(dir, { recursive: true }); } catch {}
+  for (let n = 0; n < 16; n++) {
+    const f = path.join(dir, 'slot' + n);
+    for (let tries = 0; tries < 2; tries++) {
+      try {
+        fs.writeFileSync(f, String(process.pid), { flag: 'wx' });
+        const free = () => { try { if (fs.readFileSync(f, 'utf8') === String(process.pid)) fs.unlinkSync(f); } catch {} };
+        process.on('exit', free); app.on('quit', free);
+        return n;
+      } catch {
+        let alive = true; // a slot file left by a window that crashed does not count
+        try { process.kill(parseInt(fs.readFileSync(f, 'utf8'), 10), 0); } catch (e) { alive = e.code === 'EPERM'; }
+        if (alive) break;
+        try { fs.unlinkSync(f); } catch { break; }
+      }
+    }
+  }
+  return 0;
+}
+let gotLock = true;
+if (IS_DEV) {
+  slot = claimSlot();
+  if (slot > 0) app.setPath('userData', app.getPath('userData') + ' ' + (slot + 1));
+} else gotLock = app.requestSingleInstanceLock();
+
+if (!gotLock) app.quit();
 else app.whenReady().then(async () => {
   defaultPath = path.join(app.getPath('userData'), 'save.cindergear');
   savePath = chosenPath() || defaultPath;
   Menu.setApplicationMenu(null);
   const game = await latestGame();
   const win = new BrowserWindow({
-    width: 1280, height: 800, backgroundColor: '#000000', title: IS_DEV ? 'CinderGear DEV' : 'CinderGear',
+    width: 1280, height: 800, backgroundColor: '#000000', title: IS_DEV ? 'CinderGear DEV' + (slot ? ' ' + (slot + 1) : '') : 'CinderGear',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: false }
   });
   win.loadFile(game);

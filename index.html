@@ -2747,7 +2747,7 @@ function update(dt){
         else FLAMES.forEach((f,k)=>{if(inBox(tflBox(k)))pickFlame(f);});
       }
       if(act===0){if(!owned)askBuy();else startRun(false);}
-      else if(act===1){if(!owned)askBuy();else if(!window.cinderLan){sfx('deny');toast('MULTIPLAYER NEEDS THE DESKTOP APP');}else{TM.pop='multi';TM.msel=0;sfx('blip');}}
+      else if(act===1){if(!owned)askBuy();else if(!window.cinderLan){sfx('deny');toast(oldApp()?'UPDATE THE DESKTOP APP FIRST':'MULTIPLAYER NEEDS THE DESKTOP APP');}else{TM.pop='multi';TM.msel=0;sfx('blip');}}
       const onBuilder=inBox(TBTN),onLab=inBox(TLAB),onHub=inBox(THUB);
       if(hit('KeyB')||(mouse.lHit&&onBuilder)){sfx('unlock');buildStart();}
       else if(mouse.lHit&&onLab){sfx('unlock');labOpen();}
@@ -3432,7 +3432,7 @@ function renderTitle(){
   const cur=getPreviewFlame(),owned=SAVE.unlocked.includes(cur.id),popup=TM.pop;
   // menu (left)
   const items=[[TB_SP,'SINGLEPLAYER'],[TB_MP,'MULTIPLAYER']];
-  items.forEach(([b,l],k)=>{const sel=TM.sel===k&&!popup,off=k===1&&!window.cinderLan;tFrame(b,sel?10:5,sel?1:0);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+(off?4:8),off?5:(sel?10:11));if(off)drawText('DESKTOP APP ONLY',b.x+Math.round((b.w-textW('DESKTOP APP ONLY'))/2),b.y+12,5);
+  items.forEach(([b,l],k)=>{const sel=TM.sel===k&&!popup,off=k===1&&!window.cinderLan;tFrame(b,sel?10:5,sel?1:0);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+(off?4:8),off?5:(sel?10:11));if(off){const m=oldApp()?'UPDATE THE APP':'DESKTOP APP ONLY';drawText(m,b.x+Math.round((b.w-textW(m))/2),b.y+12,5);}
     if(sel&&(frame>>4)%2){drawText('>',b.x-8,b.y+8,9);drawText('<',b.x+b.w+3,b.y+8,9);}});
   drawText('START: FLR '+pad2(selectedCheckpoint),TB_START.x+Math.round((TB_START.w-textW('START: FLR '+pad2(selectedCheckpoint)))/2),TB_START.y+2,SAVE.checkpoints.length>1?11:6);
   if(SAVE.checkpoints.length>1)drawText('< >',TB_START.x+TB_START.w-18,TB_START.y+2,5);
@@ -4635,7 +4635,9 @@ function snapPatch(fn){if(!CUSTOM)return;try{const o=JSON.parse(CUSTOM.snap);fn(
 
 // ---- toasts ----
 const TOASTS=[];
-function toast(s){TOASTS.push({t:3.4,s:String(s)});while(TOASTS.length>4)TOASTS.shift();}
+// An older desktop app (installed before LAN co-op existed) loads this game but cannot host or join, so it is told to update
+function oldApp(){return !window.cinderLan&&/Electron\//.test(navigator.userAgent||'');}
+function toast(s){s=String(s);const same=TOASTS.find(q=>q.s===s);if(same){same.t=3.4;return;}TOASTS.push({t:3.4,s});while(TOASTS.length>4)TOASTS.shift();}
 function updateToasts(dt){for(let i=TOASTS.length-1;i>=0;i--){TOASTS[i].t-=dt;if(TOASTS[i].t<=0)TOASTS.splice(i,1);}}
 function renderToasts(){let y=34;for(const q of TOASTS){const w=textW(q.s)+10,x=Math.round((W-w)/2);rect(x,y,w,11,0);rect(x,y,w,1,10);rect(x,y+10,w,1,10);drawText(q.s,x+5,y+3,7);y+=12;}}
 
