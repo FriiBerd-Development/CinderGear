@@ -217,6 +217,134 @@ const FLAMES=[
   // Kid NOVA: the endgame flame. 97% less damage, no passive drain, fast regen, huge fuel pool, 5x damage, pierce + split shots.
   {id:'nova',song:'nova',name:'KID NOVA',c1:12,c2:7,c3:10,cost:100000,desc:'ALMOST INVINCIBLE. 5X DMG. BOUNCY',bounce:4,fuelMod:600,spdMod:1.35,dmgMod:5,pierce:true,split:true,rof:0.5,hurtMul:0.03,noDrain:true,regen:6}
 ];
+// ---- 28 more characters in 3 more categories (see CHARACTER ABILITIES below for the engine). cat: flame / special / liquid / gas ----
+FLAMES.forEach(f=>{f.cat='flame';});
+{
+  const nv=FLAMES.splice(FLAMES.findIndex(f=>f.id==='nova'),1)[0];nv.cat='special';
+  const A=(n,cd,cost,...fx)=>({n,cd,cost,fx});
+  // CH(id,name,cat,[c1,c2,c3],shard cost,short desc,[fuel,speed,damage,fire-rate (lower=faster),hurt taken,drain],extras)
+  const CH=(id,name,cat,c,cost,desc,s,k)=>FLAMES.push(Object.assign({id,name,cat,c1:c[0],c2:c[1],c3:c[2],cost,desc,fuelMod:s[0]-100,spdMod:s[1],dmgMod:s[2],rof:s[3],hurtMul:s[4],drainMul:s[5],pierce:false},k));
+  CH('phosphor','PHOSPHOR','flame',[7,10,9],120,'WHITE FIRE. HITS IGNITE',[90,1.15,1,0.9,1.1,1],{ptype:'fire',pst:['burn',3],tag:'burn',ab:[
+    A('FLARE BURST',8,10,['ring',{n:8,dmg:1,type:'fire',st:['blind',1.5]}]),
+    A('FLASHOVER',6,4,['dash',{}],['trail',{dur:2,dps:3,type:'fire',st:['burn',2]}]),
+    A('WHITEOUT',60,0,['zone',{r:48,dur:5,dps:3,type:'fire',st:['burn',2],follow:1}],['buff',{m:{dmg:1.5},dur:5}])]});
+  FLAMES.push(nv);
+  CH('bismuth','ASTRO-BISMUTH','special',[14,13,7],220,'TANKY SHARD FAN. DODGES SHOTS',[140,0.8,1.2,1.1,0.8,1],{ptype:'kinetic',pn:3,psp:0.2,pdm:0.55,pcost:10,tag:'magnet',ab:[
+    A('MAGNETIC PULL',7,6,['pulse',{r:70,dmg:0.5,type:'kinetic',st:['magnet',3],kb:-110}]),
+    A('HOVER',10,5,['buff',{m:{spd:1.3,hurt:0.7},dur:3}],['shield',{hp:6,dur:3}]),
+    A('PRISMATIC ARRAY',70,0,['buff',{m:{hurt:0.5},dur:6}],['beam',{n:3,len:120,dmg:3,type:'kinetic'}],['pulse',{r:56,dmg:4,type:'kinetic',kb:80}])]});
+  CH('tritium','TRITIUM','special',[11,10,3],220,'GLOWS IN THE DARK. IRRADIATES',[80,1.25,1.4,1,1.2,0.6],{ptype:'radiation',tag:'rad',ab:[
+    A('SHADOWSTEP',9,5,['blink',{d:64}],['invis',{dur:1.5}]),
+    A('GLOW OUT',14,6,['pulse',{r:64,dmg:2,type:'radiation',st:['blind',2]}]),
+    A('HALF-LIFE',75,0,['clone',{n:2,dur:8,dmg:1.5}])]});
+  CH('voidc','VOID-CARBON','special',[5,6,7],240,'GRAPHITE FAST / DIAMOND HEAVY',[90,1.25,0.9,1,1,1],{ptype:'kinetic',tag:'slick',ab:[
+    A('COMPRESSION SLAM',8,6,['pulse',{r:42,dmg:5,type:'kinetic',st:['stun',0.6],kb:100}]),
+    A('SWITCH FORM',4,0,['stance',{}]),
+    A('LONSDALEITE LATTICE',65,0,['buff',{m:{hurt:0.4,dmg:1.5},dur:6}],['pulse',{r:48,dmg:3,type:'kinetic',st:['stun',1]}])]});
+  CH('oganesson','OGANESSON','special',[2,14,8],260,'UNSTABLE. BURST THEN COLLAPSE',[120,0.9,1.3,1,1,1],{ptype:'plasma',tag:'plasma',ab:[
+    A('DECAY BURST',10,6,['buff',{m:{dmg:2.2,spd:1.25},dur:6}],['later',{t:6,fx:[['pulse',{r:48,dmg:6,type:'plasma'}],['fuelp',{p:-0.2}]]}]),
+    A('SYNTHESIS',12,0,['fuel',{amt:30}]),
+    A('ISLAND OF STABILITY',80,0,['buff',{m:{hurt:0.5,dmg:1.5,drain:0},dur:8}],['zone',{r:40,dur:8,dps:3,type:'plasma',st:['plasma',1],follow:1}])]});
+  CH('singularity','SINGULARITY','special',[0,2,13],260,'EATS ENEMY SHOTS TO GROW',[100,0.95,0.9,1.1,1,1],{ptype:'gravity',tag:'grav',ab:[
+    A('GRAVITY WELL',10,6,['zone',{r:44,dur:4,dps:1,type:'gravity',st:['grav',1],at:56,pull:60}]),
+    A('REDSHIFT',12,4,['pulse',{r:56,dmg:0,st:['slow',3]}],['buff',{m:{spd:1.25},dur:3}]),
+    A('HAWKING RADIATION',75,0,['zone',{r:70,dur:6,dps:4,type:'gravity',st:['grav',1],follow:1,pull:40}])]});
+  CH('quark','QUARK','special',[8,11,12],240,'PHASES AWAY FROM ONE HIT',[70,1.4,0.9,0.85,1.3,1],{ptype:'pure',tag:'color',ab:[
+    A('CYCLE CHARGE',5,3,['fan',{n:3,sp2:0.2,dmg:1.2,type:'pure',st:['color',4]}]),
+    A('PHASE SHIFT',9,4,['dash',{inv:0.6}],['invis',{dur:1.5}]),
+    A('CONFINEMENT BREAK',60,0,['pulse',{r:64,dmg:5,type:'pure'}],['ring',{n:12,dmg:2,type:'pure',st:['color',4]}],['buff',{m:{rof:0.6},dur:5}])]});
+  CH('aether','AETHER-URANIUM','special',[11,3,10],280,'SLOW 8 DMG PIERCING ROUNDS',[110,0.6,1,2,1,1],{ptype:'radiation',pst:['rad',3],pdm:8,pcost:22,ppierce:true,tag:'rad',ab:[
+    A('ENTRENCH',10,0,['buff',{m:{hurt:0.55,dmg:1.3,spd:0.6},dur:6}]),
+    A('TUNGSTEN SHELL',16,0,['shield',{hp:12,dur:5}]),
+    A('ARMOR-PIERCING LINE',80,0,['beam',{n:1,len:220,dmg:20,type:'kinetic'}])]});
+  CH('pulsar','PULSAR','special',[12,7,13],240,'ON-BEAT SHOTS HIT HARDER',[100,1.1,1,1,1,1],{ptype:'electric',tag:'mark',ab:[
+    A('TEMPO SHIFT',8,4,['buff',{m:{rof:0.6,spd:1.2},dur:4}]),
+    A('ECHO PING',12,4,['pulse',{r:72,dmg:1,type:'electric',st:['mark',5]}]),
+    A('MAGNETAR BURST',70,0,['pulse',{r:90,dmg:6,type:'electric',st:['stun',1.5]}],['ring',{n:16,dmg:2,type:'electric'}])]});
+  CH('hydrarg','HYDRARG','liquid',[6,5,7],160,'LIQUID METAL. POISONOUS. TOUGH',[130,0.9,0.9,1,0.85,1],{ptype:'toxic',pst:['poison',3],tag:'poison',ab:[
+    A('ENGULF',10,6,['pulse',{r:38,dmg:2,type:'toxic',st:['root',1.5]}]),
+    A('POOL FORM',12,4,['invis',{dur:1.5}],['buff',{m:{spd:1.3},dur:3}],['trail',{dur:3,dps:1.5,type:'toxic',st:['poison',2]}]),
+    A('MERCURY TIDE',70,0,['zone',{r:60,dur:6,dps:3,type:'toxic',st:['poison',2],follow:1}])]});
+  CH('aquaregia','AQUA REGIA','liquid',[10,9,7],170,'DISSOLVES ARMOR WITH ACID',[85,1.15,1.1,0.8,1.1,1],{ptype:'corrosive',pst:['acid',3],tag:'acid',ab:[
+    A('GOLD LUNGE',7,5,['dash',{}],['pulse',{r:28,dmg:2,type:'corrosive',st:['acid',4]}]),
+    A('ACID VEIL',12,5,['shield',{hp:8,dur:5}],['zone',{r:24,dur:5,dps:1,type:'corrosive',st:['acid',2],follow:1}]),
+    A('ROYAL DISSOLUTION',65,0,['pulse',{r:80,dmg:4,type:'corrosive',st:['acid',8]}],['zone',{r:60,dur:5,dps:2,type:'corrosive',st:['acid',2],follow:1}])]});
+  CH('cryonitrox','CRYO-NITROX','liquid',[12,6,7],170,'ICY SLOWS. BRITTLE TARGETS',[90,1.3,0.9,1,1.1,1],{ptype:'cryo',pst:['cryo',2],tag:'brittle',ab:[
+    A('FLASH FREEZE',9,6,['pulse',{r:52,dmg:1,type:'cryo',st:[['brittle',4],['cryo',3]]}]),
+    A('COLD SNAP DASH',6,4,['dash',{}],['trail',{dur:2,dps:0,type:'cryo',st:['cryo',1.5]}]),
+    A('ABSOLUTE ZERO',75,0,['pulse',{r:90,dmg:3,type:'cryo',st:[['stun',2],['brittle',6]]}])]});
+  CH('gallium','GALLIUM','liquid',[6,13,7],170,'SOLID AT RANGE. MOLTEN UP CLOSE',[100,1,1,1,1,1],{ptype:'kinetic',tag:'root',ab:[
+    A('JOINT LOCK',10,5,['pulse',{r:40,dmg:1,type:'kinetic',st:['root',1.5]}]),
+    A('MELT THROUGH',11,4,['blink',{d:56}],['invis',{dur:0.8}]),
+    A('EUTECTIC CASCADE',70,0,['ring',{n:16,dmg:2,type:'kinetic'}],['pulse',{r:60,dmg:3,type:'kinetic',st:['slow',3]}])]});
+  CH('ferro','FERRO','liquid',[4,5,9],170,'SCRAP FEEDS HIS DAMAGE',[110,0.9,1,1,0.9,1],{ptype:'kinetic',tag:'scrap',ab:[
+    A('SPIKE WALL',9,5,['zone',{r:28,dur:5,dps:3,type:'kinetic',at:48,st:['scrap',1]}]),
+    A('NEEDLE COAT',12,5,['buff',{m:{hurt:0.75},dur:5}],['zone',{r:22,dur:5,dps:2,type:'kinetic',follow:1}]),
+    A('MAGNETIC STORM',75,0,['ring',{n:20,dmg:2,type:'kinetic'}],['zone',{r:64,dur:6,dps:3,type:'kinetic',st:['magnet',1],follow:1,pull:40}])]});
+  CH('alkahest','ALKAHEST','liquid',[11,7,10],170,'UNIVERSAL SOLVENT. NO SLOWS',[120,1,0.7,1,0.9,1],{ptype:'corrosive',tag:'dilute',ab:[
+    A('WASH AWAY',8,5,['pulse',{r:56,dmg:0.5,type:'corrosive',kb:110}]),
+    A('DILUTE',12,0,['zone',{r:40,dur:5,dps:0,heal:3,follow:1}]),
+    A('UNIVERSAL FLOOD',80,0,['pulse',{r:100,dmg:3,type:'corrosive',kb:90,st:['clean',0.1]}],['zone',{r:80,dur:5,dps:1,type:'corrosive',st:['slow',1],follow:1}])]});
+  CH('bromine','BROMINE','liquid',[8,4,9],170,'TOXIC VAPOR. THIRSTY BURNER',[100,1.2,1.1,1,1.1,1.2],{ptype:'toxic',pst:['vapor',2],tag:'vapor',ab:[
+    A('SINKHOLE',10,6,['zone',{r:36,dur:4,dps:2,type:'toxic',st:['slow',1],at:56,pull:50}]),
+    A('VAPOR SURGE',12,5,['dash',{}],['trail',{dur:3,dps:2,type:'toxic',st:['vapor',2]}]),
+    A('RED TIDE',70,0,['zone',{r:80,dur:6,dps:3,type:'toxic',st:[['vapor',1],['blind',1]],follow:1}])]});
+  CH('viscous','VISCOUS','liquid',[1,0,5],170,'HUGE SLOW TAR BLOB',[160,0.6,1,1,0.7,1],{ptype:'kinetic',pst:['tar',3],tag:'tar',ab:[
+    A('TAR POOL',10,5,['zone',{r:40,dur:6,dps:0,st:['tar',1],at:56}]),
+    A('TAR GRAB',8,4,['pulse',{r:72,dmg:0,st:['tar',3],kb:-120}]),
+    A('ASPHALT FLOOD',80,0,['zone',{r:90,dur:7,dps:1,type:'kinetic',st:['tar',1],follow:1}],['buff',{m:{hurt:0.5},dur:7}])]});
+  CH('lumen','LUMEN-OOZE','liquid',[3,11,12],170,'GLOW TRAIL HEALS AND MARKS',[90,1.2,0.8,1,1,1],{ptype:'electric',pst:['mark',3],tag:'lumen',ab:[
+    A('BIOLUME PULSE',9,5,['pulse',{r:64,dmg:1,type:'electric',st:['mark',6]}]),
+    A('DEEP DIVE',11,4,['invis',{dur:1.5}],['buff',{m:{spd:1.3},dur:3}]),
+    A('ABYSSAL BLOOM',75,0,['zone',{r:80,dur:8,dps:2,heal:4,type:'electric',st:['mark',1],follow:1}],['buff',{m:{spd:1.2},dur:8}])]});
+  CH('radon','RADON','gas',[3,11,5],180,'CREEPING RADIATION ZONES',[85,1.1,1,1,1.1,1],{ptype:'radiation',pst:['rad',3],tag:'rad',ab:[
+    A('SILENT ZONE',9,5,['zone',{r:40,dur:5,dps:2,type:'radiation',st:['rad',1],at:56}]),
+    A('SEEP',12,4,['invis',{dur:2}],['trail',{dur:2,dps:1,type:'radiation',st:['rad',1]}]),
+    A('FALLOUT',75,0,['zone',{r:90,dur:7,dps:3,type:'radiation',st:['rad',1],follow:1}])]});
+  CH('xenon','XENON','gas',[13,12,7],180,'STROBING AFTERIMAGES',[80,1.25,1.1,0.8,1.2,1],{ptype:'plasma',tag:'conduct',ab:[
+    A('STROBE',8,5,['pulse',{r:56,dmg:1,type:'plasma',st:[['blind',2],['conduct',4]]}]),
+    A('STROBE STEP',7,4,['blink',{d:48}],['pulse',{r:30,dmg:1,type:'plasma',st:['conduct',4]}]),
+    A('PLASMA RAVE',70,0,['buff',{m:{rof:0.6,dmg:1.3},dur:6}],['ring',{n:12,dmg:1.5,type:'plasma',st:['conduct',4]}])]});
+  CH('fluorine','FLUORINE','gas',[10,11,9],180,'HARD HITTING AND HUNGRY',[100,1.2,1.3,1,1,1.3],{ptype:'corrosive',pst:['acid',2],tag:'react',ab:[
+    A('CHAIN REACTION',9,6,['fan',{n:5,sp2:0.3,dmg:1.5,type:'corrosive',arc:1}]),
+    A('IGNITE AIR',14,5,['zone',{r:48,dur:3,dps:4,type:'fire',st:['burn',2],follow:1}]),
+    A('PERFLUOR BURST',70,0,['ring',{n:24,dmg:2,type:'corrosive'}],['pulse',{r:64,dmg:5,type:'corrosive'}])]});
+  CH('helium','AERO-HELIUM','gas',[15,12,7],180,'FAST AND LIGHT. KNOCKS BACK',[80,1.4,0.8,1,1.2,1],{ptype:'kinetic',tag:'lift',ab:[
+    A('UPDRAFT',8,4,['pulse',{r:52,dmg:0,kb:140,st:['stun',1]}]),
+    A('THERMAL LIFT',10,4,['buff',{m:{spd:1.4},dur:4}],['shield',{hp:5,dur:2}]),
+    A('ZERO-G',80,0,['pulse',{r:90,dmg:1,type:'kinetic',st:[['root',3],['slow',4]]}])]});
+  CH('ozone','OZONE','gas',[12,13,7],180,'SHOCKS JUMP BETWEEN FOES',[95,1.15,1,1,1,1],{ptype:'electric',parc:true,tag:'shock',ab:[
+    A('TRIPLICATE',12,6,['fan',{n:3,sp2:0.2,dmg:2,type:'electric',arc:1}]),
+    A('PURIFY',10,4,['zone',{r:40,dur:4,dps:0,heal:3,follow:1}],['shield',{hp:6,dur:4}]),
+    A('THUNDERHEAD',75,0,['zone',{r:80,dur:6,dps:4,type:'electric',st:['slow',1],follow:1}],['ring',{n:20,dmg:2,type:'electric',arc:1}])]});
+  CH('krypton','KRYPTON','gas',[11,3,7],180,'HEAVY SHIELD WALL',[150,0.75,0.8,1,0.7,1],{ptype:'kinetic',tag:'aggro',ab:[
+    A('INERT BARRIER',10,5,['shield',{hp:30,dur:6}]),
+    A('BEACON OF AGGRO',14,5,['pulse',{r:90,dmg:0,st:['mark',5]}]),
+    A('NOBLE BASTION',80,0,['shield',{hp:60,dur:8}],['zone',{r:48,dur:8,dps:2,type:'kinetic',follow:1}],['buff',{m:{hurt:0.5},dur:8}])]});
+  CH('argon','ARGON','gas',[6,12,13],180,'IMMOVABLE. CANNOT DASH',[180,0.55,1,1.2,0.75,1],{ptype:'kinetic',pdm:1.3,nodash:true,tag:'crush',ab:[
+    A('SLOW MARCH',8,5,['pulse',{r:44,dmg:3,type:'kinetic',st:['stun',0.5],kb:80}]),
+    A('DIG IN',12,0,['buff',{m:{hurt:0.4,spd:0.5},dur:5}],['shield',{hp:10,dur:5}]),
+    A('ATMOSPHERIC CRUSH',85,0,['pulse',{r:100,dmg:8,type:'kinetic',st:[['slow',3],['stun',1.5]]}])]});
+  CH('sulfurhex','SULFUR-HEX','gas',[10,4,7],180,'HEAVY GAS SLOWS EVERYTHING',[110,0.85,0.8,1,0.9,1],{ptype:'toxic',pst:['gas',3],tag:'gas',ab:[
+    A('GAS POCKET',8,5,['zone',{r:36,dur:5,dps:1.5,type:'toxic',st:['gas',1],at:56}]),
+    A('LOWERED PITCH',12,5,['pulse',{r:60,dmg:1,type:'toxic',st:[['slow',4],['gas',4]]}]),
+    A('DEAD AIR',75,0,['zone',{r:80,dur:7,dps:2,type:'toxic',st:[['gas',1],['blind',1]],follow:1}])]});
+  CH('neon','NEON','gas',[14,8,7],180,'FASTEST. LEAVES PLASMA TRAILS',[75,1.45,0.9,0.8,1.3,1.1],{ptype:'plasma',tag:'plasma',ab:[
+    A('ARC LINE',8,5,['beam',{n:1,len:140,dmg:3,type:'plasma',st:['plasma',3]}]),
+    A('RED SHIFT',9,4,['dash',{}],['trail',{dur:2,dps:2,type:'plasma',st:['plasma',2]}]),
+    A('LIGHTSPEED CIRCUIT',70,0,['buff',{m:{spd:1.4,rof:0.6},dur:5}],['trail',{dur:5,dps:3,type:'plasma',st:['plasma',2]}])]});
+}
+// duo combos (local/LAN co-op, two players): one player's ability tag + the other's hit = x2 once per target per 8s
+const DUOS=[
+  {n:'SUB-ZERO ANVIL',a:'cryonitrox',b:'sulfurhex',t:'SHATTER'},
+  {n:'HAWKING BOMB',a:'singularity',b:'oganesson',t:'IMPLODE'},
+  {n:'BOILING TAR-PIT',a:'phosphor',b:'viscous',t:'BOIL'},
+  {n:'ECHOLOCATING ARTILLERY',a:'pulsar',b:'aether',t:'LOCKED ON'},
+  {n:'CORROSIVE CIRCUIT',a:'aquaregia',b:'xenon',t:'SHORT'},
+  {n:'MAGNETIC SHRAPNEL',a:'bismuth',b:'ferro',t:'SHRAPNEL'},
+  {n:'COLOR-CHARGED CIRCUIT',a:'neon',b:'quark',t:'CHARGED'},
+  {n:'ASPHYXIATION ZONE',a:'bromine',b:'radon',t:'CHOKE'}
+];
 let SAVE={bank:0,unlocked:['amber'],selected:'amber',bestFloor:1,lore:[],checkpoints:[1],maps:[],
   stats:{},ach:[],mut:[],cos:'flame',daily:{},camp:{name:'CAMPAIGN',maps:[]},tut:0};
 // v8 fields: forced back to safe types on load and on import. camp.maps are checked again once sanitizeMaps exists.
@@ -1234,7 +1362,7 @@ let state='loading',time=0,frame=0,G=null,F=null,P=null,S=null;
 // ---- CO-OP (2 players, same screen) ----
 let COOP=false,PLS=[],P2FLAME='amber';
 const isCoop=()=>!!(G&&G.coop&&PLS.length>1);
-const CTRL1={L:['KeyA','ArrowLeft'],R:['KeyD','ArrowRight'],U:['KeyW','ArrowUp'],D:['KeyS','ArrowDown'],fire:['KeyJ','KeyZ'],dash:['Space','KeyK','KeyX'],use:['KeyE'],mouse:true};
+const CTRL1={L:['KeyA','ArrowLeft'],R:['KeyD','ArrowRight'],U:['KeyW','ArrowUp'],D:['KeyS','ArrowDown'],fire:['KeyJ','KeyZ'],dash:['Space','KeyK','KeyX'],use:['KeyE'],ab:[['Digit1','Numpad1'],['Digit2','Numpad2'],['Digit3','Numpad3']],mouse:true};
 function ctrlOf(p){return p.idx===1?CTRLR:CTRL1;}
 function lead(){return PLS.find(q=>!q.dead)||PLS[0]||P;}
 function allDead(){return PLS.length>0&&PLS.every(q=>q.dead);}
@@ -1258,7 +1386,7 @@ function moveAxis(e,dx,dy,who,slide){
 }
 function moveE(e,dx,dy){const a=moveAxis(e,dx,0,'e'),b=moveAxis(e,0,dy,'e');return a===2||b===2;}
 function losClear(x0,y0,x1,y1){const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/4);for(let k=1;k<n;k++){const x=x0+(x1-x0)*k/n,y=y0+(y1-y0)*k/n;if(OPAQUE[tAt(Math.floor(x/16),Math.floor(y/16))])return false;}return true;}
-function canSee(e){if(P.dead||P.invis>0)return false;return losClear(e.x,e.y,P.x,P.y);}
+function canSee(e){if(P.dead||P.invis>0||(e.s&&e.s.blind))return false;return losClear(e.x,e.y,P.x,P.y);}
 
 // ================= A* PATHFINDER (100x100 TILE GRID, STAMPED VISITED ARRAYS) =================
 // 4-directional only, so diagonal corner-cutting is impossible by construction:
@@ -1873,7 +2001,12 @@ function gainFuel(n,x,y){G.fuel=Math.min(G.maxFuel,G.fuel+n);addText('+'+n,x,y-8
 function hurtPlayer(amt,sx,sy){
   if(P.dead||P.inv>0||CON.god)return;
   if(G.upg.aegis&&!G.aegisUsed){G.aegisUsed=true;P.inv=1;sfx('reflect');addText('BLOCKED',P.x,P.y-12,12);sparks(P.x,P.y,14,[12,7,6],90);return;}
-  amt=Math.max(1,Math.round(amt*dmgScale()*(G.upg.plating?0.85:1)*(getFlame().hurtMul||1)));G.fuel-=amt;G.hurtFloor=true;P.inv=G.upg.grace?1.5:1;P.hurtT=1;
+  {const hf=getFlame().id;
+    if(hf==='bismuth'&&Math.random()<0.2){addText('MISS',P.x,P.y-12,13);sparks(P.x,P.y,6,[14,13,7],70);return;}
+    if(hf==='quark'&&(P.qcd||0)<=0){P.qcd=3;P.inv=0.5;addText('PHASED',P.x,P.y-12,11);sparks(P.x,P.y,12,[8,11,12],90);return;}}
+  amt=Math.max(1,Math.round(amt*dmgScale()*(G.upg.plating?0.85:1)*(getFlame().hurtMul||1)*((P.bf&&P.bf.hurt)||1)*((P.dyn&&P.dyn.hurt)||1)));
+  if(P.shH>0){const ab=Math.min(P.shH,amt);P.shH-=ab;amt-=ab;sparks(P.x,P.y,6,[12,7,6],70);sfx('reflect');if(amt<=0){P.inv=0.4;addText('SHIELD',P.x,P.y-12,12);return;}}
+  G.fuel-=amt;G.hurtFloor=true;P.inv=G.upg.grace?1.5:1;P.hurtT=1;
   if(TOUCH&&navigator.vibrate)try{navigator.vibrate(amt>=12?60:30);}catch(e){}
   if(G.upg.thorns)for(const o of F.enemies)if(o.hp>0&&Math.hypot(o.x-P.x,o.y-P.y)<28){damageEnemy(o,3);sparks(o.x,o.y,5,[8,9,10]);}
   const d=Math.hypot(P.x-sx,P.y-sy)||1;P.kx=(P.x-sx)/d*170;P.ky=(P.y-sy)/d*170;
@@ -1894,14 +2027,18 @@ function killPlayer(){
   if(PLS.length>1&&!PLS.every(q=>q.dead)){hitstop=3;shake=5;sfx('boom');addText('DOWN!',P.x,P.y-14,8);sparks(P.x,P.y,24,[8,9,10,7],100);return;}
   G.killedBy=deathCause();deathT=1.6;hitstop=4;shake=7;sfx('boom');sparks(P.x,P.y,40,[8,9,10,7],120);smoke(P.x,P.y,16);
 }
-function damageEnemy(e,d){
+function damageEnemy(e,d,type,src,dot){
   if(e.hp<=0)return;
-  const dmg=CON.instakill?9999:d;
-  e.hp-=dmg;e.flash=0.12;addText(String(dmg),e.x,e.y-10,10);sfx('hit');
+  if(e.s){const s=e.s;if(s.brittle&&(!type||type==='kinetic'||type==='cryo'))d*=1.5;if(s.acid)d*=1.2;if(s.mark)d*=1.15;}
+  if(src&&!dot)d*=duoMul(e,src);
+  if(src)ultGain(src,d);
+  const dmg=CON.instakill?9999:Math.round(d*10)/10;
+  e.hp-=dmg;e.flash=0.12;if(!dot||dmg>=1)addText(String(dmg),e.x,e.y-10,10);if(!dot)sfx('hit');
   if(G.upg.execute&&!e.boss&&e.hp>0&&e.hp<=e.maxhp*0.2){e.hp=0;addText('EXECUTED',e.x,e.y-18,8);}
   if(e.hp<=0)killEnemy(e);
 }
 function killEnemy(e){
+  PLS.forEach((q,i)=>{if(fidOf(i)==='ferro')q.scrap=Math.min(10,(q.scrap||0)+1);});
   if(G.mode==='rogue')G.fuel=Math.min(G.maxFuel,G.fuel+(e.boss?RT_TUNE.bossSalvage:RT_TUNE.salvage));
   if(G.mode==='fast'&&!e.boss)G.fuel=Math.min(G.maxFuel,G.fuel+2);
   G.stats.kills++;if(e.boss)missionAdd('boss',1);else missionAdd('kill',1);hitstop=3;shake=Math.max(shake,e.boss?7:3);sfx(e.boss?'boom':'pop');
@@ -2186,6 +2323,7 @@ function updatePlayer(dt){
   const iy=(dn(...c.D)?1:0)-(dn(...c.U)?1:0);
   if(ix||iy){if(ix&&iy){if(!(p.fx===ix&&p.fy===0)&&!(p.fy===iy&&p.fx===0)){p.fx=ix;p.fy=0;}}else{p.fx=ix;p.fy=iy;}}
   p.shootCd-=dt;p.dashCd-=dt;p.inv-=dt;p.hurtT-=dt;p.invis-=dt;p.boost-=dt;p.slowT-=dt;p.anim+=dt;
+  abTick(p,fl,dt);
 
   if(ht(...c.use))interactNearby();
 
@@ -2203,9 +2341,16 @@ function updatePlayer(dt){
     if(!helpTgt&&(OPT.aim==='auto'||OPT.autoFire))helpTgt=aimHelpTarget(p,null);
     if(helpTgt){const hx=helpTgt.x-p.x,hy=helpTgt.y-p.y,hl=Math.hypot(hx,hy)||1;aimX=hx/hl;aimY=hy/hl;p.fx=aimX>=0?1:-1;}
   }
+  p.ax=aimX;p.ay=aimY;p.mv=!!(ix||iy);
+  // --- ability hotbar: keys 1 2 3 (AZERTY & e \" are the same keys), or click the slots ---
+  let onHot=false;
+  if(fl.ab){
+    for(let ai=0;ai<3;ai++)if(c.ab&&ht(...c.ab[ai]))useAbility(p,ai);
+    if(c.mouse&&mouse.inBounds)for(let ai=0;ai<3;ai++)if(inBox(hotBox(ai))){onHot=true;if(mouse.lHit){useAbility(p,ai);mouse.lHit=false;mouse.lDown=false;}}
+  }
   // --- fire: tap = normal shot (on release), hold > 0.45s = CHARGED BLAST ---
-  const fireHeld=dn(...c.fire)||(c.mouse&&mouse.lDown);
-  const firePress=ht(...c.fire)||(c.mouse&&mouse.lHit);
+  const fireHeld=dn(...c.fire)||(c.mouse&&mouse.lDown&&!onHot);
+  const firePress=ht(...c.fire)||(c.mouse&&mouse.lHit&&!onHot);
   let shootNow=false,chargedShot=false;
   if(CON.rapid||CON.autofire){
     p.chgOn=false;p.chg=0;p.chgReady=false;
@@ -2221,30 +2366,30 @@ function updatePlayer(dt){
   }
   if(!rm&&OPT.autoFire&&helpTgt&&!p.chgOn)shootNow=true;
   if(shootNow&&p.shootCd<=0){
-    const base=CON.infFuel?0:(G.upg.split?10:8)+(G.upg.overclock?2:0)+(G.upg.rear?2:0);
+    const base=CON.infFuel?0:(G.upg.split?10:(fl.pcost||8))+(G.upg.overclock?2:0)+(G.upg.rear?2:0);
     let isCh=chargedShot,cost=base+(isCh&&!CON.infFuel?12:0);
     if(isCh&&!CON.infFuel&&G.fuel<=cost){isCh=false;cost=base;}
     if(G.fuel>cost||CON.infFuel){
       G.fuel-=cost;
-      p.shootCd=isCh?0.45:(CON.rapid?0.06:0.26*(G.mode==='fast'?0.8:1)*(fl.rof||1)*(G.upg.overclock?0.77:1)*(G.upg.heavy?1.1:1));
+      p.shootCd=isCh?0.45:(CON.rapid?0.06:0.26*(G.mode==='fast'?0.8:1)*(fl.rof||1)*((p.bf&&p.bf.rof)||1)*(G.upg.overclock?0.77:1)*(G.upg.heavy?1.1:1));
       const baseAng=Math.atan2(aimY,aimX);
       const n0=F.projs.length;
       if(isCh){
         const ca=Math.cos(baseAng),sa=Math.sin(baseAng);
         F.projs.push({k:'fb',x:p.x+ca*6,y:p.y+sa*6,vx:ca*150,vy:sa*150,life:1.5,
           blue:G.upg.blue,arc:G.upg.arc,pierce:G.upg.pierce,super:false,charged:true,
-          dmg:(G.upg.blue?2:1)*fl.dmgMod*4,hitSet:new Set()});
+          dmg:(G.upg.blue?2:1)*fl.dmgMod*4*(fl.pdm||1)*xm(p),type:fl.ptype,st:fl.pst,src:fl.id,hitSet:new Set()});
         sfx('shoot');sfx('pop');shake=Math.max(shake,2);p.kx-=ca*70;p.ky-=sa*70;
         sparks(p.x+aimX*8,p.y+aimY*8,16,[10,9,7,8],110);
       }else{
-        const angles=G.upg.split?[baseAng-0.22,baseAng,baseAng+0.22]:[baseAng];
+        const angles=G.upg.split?[baseAng-0.22,baseAng,baseAng+0.22]:fl.pn>1?Array.from({length:fl.pn},(_,q)=>baseAng+(q-(fl.pn-1)/2)*(fl.psp||0.2)):[baseAng];
         const isSuper=G.upg.dynamo&&G.dynamoCharge>=1;
         if(isSuper)G.dynamoCharge=0;
         for(const ang of angles){
           const vx=Math.cos(ang)*175,vy=Math.sin(ang)*175;
           F.projs.push({k:'fb',x:p.x+Math.cos(ang)*6,y:p.y+Math.sin(ang)*6,vx,vy,life:1.4,
-            blue:G.upg.blue,arc:G.upg.arc,pierce:G.upg.pierce,super:isSuper,
-            dmg:(G.upg.blue?2:1)*fl.dmgMod*(isSuper?3:1),hitSet:new Set()});
+            blue:G.upg.blue,arc:G.upg.arc||fl.parc,pierce:G.upg.pierce||fl.ppierce,super:isSuper,type:fl.ptype,st:fl.pst,src:fl.id,
+            dmg:(G.upg.blue?2:1)*fl.dmgMod*(isSuper?3:1)*(fl.pdm||1)*xm(p)*(fl.id==='pulsar'&&p.beatOn?1.5:1),hitSet:new Set()});
         }
         sfx('shoot');sparks(p.x+aimX*8,p.y+aimY*8,isSuper?10:4,cosSp());
       }
@@ -2253,7 +2398,7 @@ function updatePlayer(dt){
   }
 
   const dcost=CON.infFuel?0:((G.upg.trail||fl.id==='emerald')?7.5:15);
-  if((ht(...c.dash)||(c.mouse&&mouse.rHit))&&p.dashCd<=0&&p.dashT<=0&&!hasMut('nodash')){
+  if((ht(...c.dash)||(c.mouse&&mouse.rHit))&&p.dashCd<=0&&p.dashT<=0&&!hasMut('nodash')&&!fl.nodash&&!(p.dyn&&p.dyn.nodash)){
     if(G.fuel>dcost||CON.infFuel){
       G.fuel-=dcost;
       // dash goes where the pointer points; with no pointer on the canvas (keyboard / touch) it falls back to the move keys
@@ -2265,7 +2410,7 @@ function updatePlayer(dt){
     }else{sfx('deny');addText('LOW FUEL',p.x,p.y-12,8);p.dashCd=0.35;}
   }
 
-  const spd=62*(G.mode==='fast'?1.3:1)*fl.spdMod*(G.upg.boots?1.15:1)*(G.upg.laststand&&G.fuel<G.maxFuel*0.3?1.4:1)*(p.boost>0?1.25:1)*(CON.speedBoost?1.75:1)*(p.slowT>0?0.55:1);let vx,vy;
+  const spd=62*(G.mode==='fast'?1.3:1)*fl.spdMod*(G.upg.boots?1.15:1)*(G.upg.laststand&&G.fuel<G.maxFuel*0.3?1.4:1)*(p.boost>0?1.25:1)*(CON.speedBoost?1.75:1)*(p.slowT>0?0.55:1)*((p.bf&&p.bf.spd)||1)*((p.dyn&&p.dyn.spd)||1);let vx,vy;
   if(p.dashT>0){
     p.dashT-=dt;vx=p.ddx*250;vy=p.ddy*250;
     if(G.upg.ram)for(const e of F.enemies){if(e.hp>0&&e.ramTag!==p.dashId&&Math.hypot(e.x-p.x,e.y-p.y)<13){e.ramTag=p.dashId;damageEnemy(e,2);sparks(e.x,e.y,6,[8,9,10]);}}
@@ -2297,7 +2442,7 @@ function updatePlayer(dt){
   if(G.upg.regen&&!CON.infFuel)G.fuel=Math.min(G.maxFuel,G.fuel+0.4*dt);
   if(G.adrT>0){G.adrT-=dt;if(G.adrT<=0)G.adr=0;}
   if(getFlame().regen&&!CON.infFuel)G.fuel=Math.min(G.maxFuel,G.fuel+getFlame().regen*dt);
-  if(!CON.infFuel)G.fuel-=(getFlame().noDrain?0:1)*(G.upg.cryo?0.25:0.5)*(G.upg.slowburn?0.75:1)*(1+G.floor*0.02)*(G.mode==='fast'?1.4:1)*(DIFF_DRAIN[OPT.diff]||1)*dt;
+  if(!CON.infFuel)G.fuel-=(getFlame().noDrain?0:1)*(getFlame().drainMul||1)*(P.bf&&P.bf.drain!==undefined?P.bf.drain:1)*(G.upg.cryo?0.25:0.5)*(G.upg.slowburn?0.75:1)*(1+G.floor*0.02)*(G.mode==='fast'?1.4:1)*(DIFF_DRAIN[OPT.diff]||1)*dt;
   let near=false,poolI=-1;
   for(let yy=ccy-1;yy<=ccy+1;yy++)for(let xx=ccx-1;xx<=ccx+1;xx++){if(xx<0||yy<0||xx>=GW||yy>=GH)continue;const t=tAt(xx,yy),i=yy*GW+xx;if(t===T.BRAZ||t===T.CAMP||F.burn[i]>0){if(Math.hypot(xx*16+8-p.x,yy*16+8-p.y)<24){if(F.rt&&t===T.CAMP){if(F.rt.pool[i]>0){near=true;poolI=i;}else if(!F.rt.spent[i]){F.rt.spent[i]=1;addText('CAMP SPENT',xx*16+8,yy*16-2,8);}}else near=true;}}}
   p.charging=near&&G.fuel<G.maxFuel;
@@ -2310,7 +2455,9 @@ function updateEnemies(dt){
   for(const e of F.enemies){
     if(e.hp<=0)continue;
     e.anim+=dt;e.flash-=dt;e.burnCd-=dt;
+    if(e.s){stTick(e,dt);if(e.hp<=0)continue;}
     if(CON.freeze||e.dorm)continue;
+    if(e.s&&e.s.stun)continue;
     P=nearestAlive(e.x,e.y);
     if(Math.hypot(P.x-e.x,P.y-e.y)>(e.boss?340:ACT_R))continue;   // dormant until Unit-09 gets close
     const sp=e.spd||1;
@@ -2553,7 +2700,8 @@ function updateProjs(dt){
             if(e.type==='knight'&&!pr.blue&&!pr.super&&!pr.charged&&Math.sign(pr.vx)===-e.face){
               sfx('reflect');sparks(pr.x,pr.y,6,[7,12]);pr.vx*=-1;pr.k='bolt';break;
             }
-            damageEnemy(e,pr.dmg||1);
+            damageEnemy(e,pr.dmg||1,pr.type,pr.src);
+            if(pr.st&&e.hp>0)for(const [sn,sd] of stList(pr.st))applyStatus(e,sn,sd,pr.src);
             if(pr.arc){
               for(const o of F.enemies)if(o!==e&&o.hp>0&&Math.hypot(o.x-e.x,o.y-e.y)<44){
                 damageEnemy(o,1);F.arcs.push({i:Math.floor(o.y/16)*GW+Math.floor(o.x/16),t:0.25});sfx('zap');break;
@@ -2632,7 +2780,7 @@ function updatePlay(dt){
     const held=F.projs.filter(q=>q.k!=='fb');F.projs=F.projs.filter(q=>q.k==='fb');
     updateProjs(dt);P=lead();F.projs=F.projs.filter(q=>!q.dead).concat(held);
     updateItems(dt);P=lead();
-  }else{updateTiles(dt);updateEnemies(dt);P=lead();updateProjs(dt);P=lead();updateItems(dt);P=lead();updateWorld(dt);}
+  }else{updateTiles(dt);updateEnemies(dt);P=lead();updateZones(dt);updateProjs(dt);P=lead();updateItems(dt);P=lead();updateWorld(dt);}
   if(!CON.timeStop)for(const tr of F.trails){tr.t-=dt;if(R()<dt*8)part(tr.x+(R()-.5)*6,tr.y,0,-20,R()<.5?9:8,0.3,0);if(!tr.lit){tr.lit=1;const cx=Math.floor(tr.x/16),cy=Math.floor(tr.y/16);for(const [dx,dy] of DIR4)ignite(cx+dx,cy+dy);}}
   F.trails=F.trails.filter(t=>t.t>0);
   for(const a of F.arcs)a.t-=dt;F.arcs=F.arcs.filter(a=>a.t>0);
@@ -2659,7 +2807,7 @@ function proceedAfterShop(){
 function cycleFlame(dir){
   const idx=FLAMES.findIndex(f=>f.id===previewFlameId);
   const next=FLAMES[(idx+dir+FLAMES.length)%FLAMES.length];
-  previewFlameId=next.id;
+  previewFlameId=next.id;TFCAT=Math.max(0,CATS.indexOf(next.cat));
   if(SAVE.unlocked.includes(next.id)){
     SAVE.selected=next.id;
     saveGame();
@@ -2784,7 +2932,7 @@ function update(dt){
         if(inBox(TB_SP))act=0;else if(inBox(TB_RL))act=1;else if(inBox(TB_FP))act=2;else if(inBox(TB_MP))act=3;
         else if(inBox(TB_START))cycleCheckpoint(1);
         else if(inBox(TFL_BIG)){if(!owned)askBuy();}
-        else FLAMES.forEach((f,k)=>{if(inBox(tflBox(k)))pickFlame(f);});
+        else CATS.forEach((cn,i)=>{if(inBox(TFTAB(i))){TFCAT=i;sfx('blip');}});TFITEMS().forEach((f,k)=>{if(inBox(tflBox(k)))pickFlame(f);});
       }
       if(act===0){if(!owned)askBuy();else startRun(false);}
       else if(act===1||act===2){if(!owned)askBuy();else{COOP=false;SAVE.selected=cur.id;saveGame();sfx('unlock');clearInputEdge();hubGo(act===1?'rogue':'fast');}}
@@ -3003,12 +3151,164 @@ function fastTick(dt){
   }
 }
 
+// ================= CHARACTER ABILITIES, STATUS EFFECTS & DUOS =================
+// Every new character has a primary shot (left click) plus three abilities on keys 1 / 2 / 3 (or the clickable hotbar):
+// 1 = SKILL, 2 = UTILITY, 3 = ULTIMATE (charges with time AND with damage dealt). Enemies get status effects (burn, slow, stun...).
+const CATS=['flame','special','liquid','gas'],CATN={flame:'FLAMES',special:'SPECIAL',liquid:'LIQUIDS',gas:'GASES'};
+const STFX={burn:{dps:2},poison:{dps:1.5},rad:{dps:1,slow:0.85},plasma:{dps:2},vapor:{dps:1},acid:{dps:0.6},slow:{slow:0.6},cryo:{slow:0.55},tar:{slow:0.65},grav:{slow:0.8},gas:{slow:0.8}};
+const stList=s=>!s?[]:Array.isArray(s[0])?s:[s];
+function applyStatus(e,name,dur,src){
+  if(e.hp<=0||e.dorm)return;
+  if(name==='clean'){if(e.s)for(const k in e.s)delete e.s[k];return;}
+  if(e.boss&&(name==='stun'||name==='root'||name==='blind'))dur=Math.min(dur*0.5,2);   // bosses: crowd control is half as long, max 2 s
+  const s=e.s||(e.s={}),o=s[name];
+  if(o){o.t=Math.max(o.t,dur);o.src=src||o.src;}else s[name]={t:dur,src,acc:0};
+}
+function stTick(e,dt){
+  if(e.bsp===undefined)e.bsp=e.spd||1;
+  let m=1,any=false;
+  for(const k in e.s){
+    const o=e.s[k];o.t-=dt;if(o.t<=0){delete e.s[k];continue;}any=true;
+    const d=STFX[k];
+    if(d){
+      if(d.dps){o.acc+=d.dps*dt;if(o.acc>=1){const a=Math.floor(o.acc);o.acc-=a;damageEnemy(e,a,k==='burn'?'fire':k==='rad'?'radiation':k==='poison'||k==='vapor'?'toxic':k==='acid'?'corrosive':'plasma',o.src,true);if(e.hp<=0)return;}}
+      if(d.slow)m*=d.slow;
+    }
+    if(k==='root')m=0;
+    if(Math.random()<dt*3)part(e.x+(Math.random()-.5)*8,e.y-4,0,-14,k==='burn'?9:k==='cryo'||k==='brittle'?12:k==='acid'?11:k==='rad'?3:k==='mark'?10:k==='stun'?10:13,0.3,0);
+  }
+  e.spd=e.bsp*m;void any;
+}
+function fidOf(i){return getFlameOf(i).id;}
+const DUOTAG={};
+function duoMul(e,src){
+  if(!G||!G.coop||PLS.length<2||!e.s)return 1;
+  const ids=[fidOf(0),fidOf(1)];if(ids[0]===ids[1])return 1;
+  for(const d of DUOS){
+    if(!ids.includes(d.a)||!ids.includes(d.b))continue;
+    const other=src===d.a?d.b:src===d.b?d.a:null;if(!other)continue;
+    const tg=(FLAMES.find(f=>f.id===other)||{}).tag;
+    if(tg&&e.s[tg]&&(e.duoT||0)<=G.time){e.duoT=G.time+8;addText(d.t+'!',e.x,e.y-20,10);sparks(e.x,e.y,14,[10,7,12],100);sfx('boom');return 2;}
+  }
+  return 1;
+}
+function ultGain(src,d){if(!src||!PLS)return;PLS.forEach((q,i)=>{if(fidOf(i)===src)q.uc=(q.uc||0)+d*0.25;});}
+const xm=p=>((p.bf&&p.bf.dmg)||1)*((p.dyn&&p.dyn.dmg)||1)*(1+0.04*(p.mass||0))*(1+0.03*(p.scrap||0));
+const abDmg=(p,fl,b)=>b*fl.dmgMod*xm(p);
+function abBolt(p,fl,ang,o){
+  const sp=o.sp||150;
+  F.projs.push({k:'fb',x:p.x+Math.cos(ang)*6,y:p.y+Math.sin(ang)*6,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,life:o.life||0.9,pierce:!!o.pierce,arc:!!o.arc,
+    dmg:abDmg(p,fl,o.dmg||1),type:o.type||'pure',st:o.st,src:fl.id,hitSet:new Set()});
+}
+const flCols=fl=>[fl.c2,fl.c3,fl.c1,7];
+function clearAt(x,y){for(const [ox,oy] of [[-4,-4],[4,-4],[-4,4],[4,4]])if(isSolid(tAt(Math.floor((x+ox)/16),Math.floor((y+oy)/16)),'p'))return false;return true;}
+function foesIn(x,y,r,fn){for(const e of F.enemies){if(e.hp<=0||e.dorm)continue;const d=Math.hypot(e.x-x,e.y-y);if(d<=r)fn(e,d);}}
+function hitFoe(e,fl,dmg,type,st){if(dmg)damageEnemy(e,dmg,type,fl.id);if(e.hp>0)for(const [n,t] of stList(st))applyStatus(e,n,t,fl.id);}
+function ringFx(x,y,r,cols){for(let i=0;i<28;i++){const a=i/28*Math.PI*2;part(x+Math.cos(a)*r,y+Math.sin(a)*r,0,0,cols[i%cols.length],0.35,0,2);}}
+const FXOPS={
+  ring(p,fl,o){for(let i=0;i<o.n;i++)abBolt(p,fl,i/o.n*Math.PI*2,o);sparks(p.x,p.y,10,flCols(fl),80);sfx('shoot');},
+  fan(p,fl,o){const b=Math.atan2(p.ay,p.ax);for(let i=0;i<o.n;i++)abBolt(p,fl,b+(i-(o.n-1)/2)*(o.sp2||0.2),o);sfx('shoot');},
+  pulse(p,fl,o){
+    foesIn(p.x,p.y,o.r,(e,d)=>{
+      hitFoe(e,fl,o.dmg?abDmg(p,fl,o.dmg):0,o.type,o.st);
+      if(o.kb&&e.hp>0&&!e.boss){const l=d||1;e.kx+=(e.x-p.x)/l*o.kb;e.ky+=(e.y-p.y)/l*o.kb;}});
+    ringFx(p.x,p.y,o.r,flCols(fl));sparks(p.x,p.y,14,flCols(fl),o.r*1.4);sfx('boom');shake=Math.max(shake,2);},
+  zone(p,fl,o){
+    const z={x:p.x,y:p.y,r:o.r,t:o.dur,dps:o.dps||0,type:o.type||'pure',st:o.st,src:fl.id,owner:p,heal:o.heal||0,pull:o.pull||0,follow:o.follow?p:null,cols:flCols(fl),acc:0,dm:abDmg(p,fl,1)};
+    if(!o.follow){let d=o.at||56;while(d>0){const x=p.x+p.ax*d,y=p.y+p.ay*d;if(clearAt(x,y)){z.x=x;z.y=y;break;}d-=8;}}
+    (F.zones||(F.zones=[])).push(z);sfx('sizzle');},
+  trail(p,fl,o){p.trT=o.dur;p.trO=o;p.trF=fl;},
+  dash(p,fl,o){p.ddx=p.ax;p.ddy=p.ay;p.dashT=o.t||0.18;p.dashId=(p.dashId||0)+1;p.inv=Math.max(p.inv,o.inv||0.25);p.lastTrail={x:p.x,y:p.y};sfx('dash');},
+  blink(p,fl,o){let nx=p.x,ny=p.y;for(let s=4;s<=o.d;s+=4){const x=p.x+p.ax*s,y=p.y+p.ay*s;if(!clearAt(x,y))break;nx=x;ny=y;}
+    sparks(p.x,p.y,10,flCols(fl),70);p.x=nx;p.y=ny;sparks(nx,ny,10,flCols(fl),70);sfx('dash');},
+  buff(p,fl,o){p.bf=Object.assign({},o.m);p.bfT=o.dur;addText(fl.name.slice(0,12),p.x,p.y-14,fl.c2);},
+  shield(p,fl,o){p.shH=o.hp;p.shT=o.dur;sparks(p.x,p.y,10,[12,7,6],60);},
+  invis(p,fl,o){p.invis=Math.max(p.invis,o.dur);},
+  beam(p,fl,o){
+    const n=o.n||1,b=Math.atan2(p.ay,p.ax);
+    for(let k=0;k<n;k++){
+      const a=b+(k-(n-1)/2)*0.35,dx=Math.cos(a),dy=Math.sin(a);let len=o.len;
+      for(let s=6;s<=o.len;s+=6)if(isSolid(tAt(Math.floor((p.x+dx*s)/16),Math.floor((p.y+dy*s)/16)),'f')){len=s;break;}
+      for(const e of F.enemies){if(e.hp<=0||e.dorm)continue;const ex=e.x-p.x,ey=e.y-p.y,t=ex*dx+ey*dy;if(t<0||t>len)continue;
+        if(Math.abs(-ex*dy+ey*dx)<(e.boss?12:8))hitFoe(e,fl,abDmg(p,fl,o.dmg),o.type,o.st);}
+      for(let s=6;s<len;s+=5)part(p.x+dx*s,p.y+dy*s,0,0,s%10?fl.c2:7,0.25,0,2);
+    }
+    sfx('zap');shake=Math.max(shake,2);},
+  clone(p,fl,o){const l=F.clones||(F.clones=[]);for(let i=0;i<o.n;i++)l.push({x:p.x+(i?14:-14),y:p.y,t:o.dur,cd:0.3*i,fl,owner:p,dmg:o.dmg});sfx('unlock');},
+  fuel(p,fl,o){G.fuel=Math.max(1,Math.min(G.maxFuel,G.fuel+o.amt));addText((o.amt>0?'+':'')+o.amt,p.x,p.y-12,11);},
+  fuelp(p,fl,o){G.fuel=Math.max(1,Math.min(G.maxFuel,G.fuel+G.maxFuel*o.p));},
+  later(p,fl,o){(p.later||(p.later=[])).push({t:o.t,fx:o.fx,fl});},
+  stance(p,fl){p.stance=p.stance?0:1;addText(p.stance?'DIAMOND':'GRAPHITE',p.x,p.y-14,p.stance?7:6);sparks(p.x,p.y,12,[7,6,13],70);}
+};
+function runFx(p,fl,fx){for(const [op,o] of fx){const f=FXOPS[op];if(f)f(p,fl,o||{});}}
+function useAbility(p,i){
+  const fl=getFlame();if(!fl.ab||p.dead||state!=='play')return;
+  const a=fl.ab[i];if(!a)return;
+  if(!p.cd)p.cd=[0,0];
+  if(i<2){if(p.cd[i]>0){sfx('deny');return;}}else if((p.uc||0)<a.cd){sfx('deny');return;}
+  if(a.cost&&!CON.infFuel){if(G.fuel<=a.cost+1){sfx('deny');addText('LOW FUEL',p.x,p.y-12,8);return;}G.fuel-=a.cost;}
+  if(i<2)p.cd[i]=a.cd;else p.uc=0;
+  runFx(p,fl,a.fx);
+  addText(a.n,p.x,p.y-20,i===2?10:fl.c2);if(i===2){shake=Math.max(shake,4);}
+}
+const hotBox=i=>({x:90+i*26,y:H-21,w:24,h:19});
+function abTick(p,fl,dt){
+  if(!p.cd)p.cd=[0,0];
+  if(p.uc===undefined)p.uc=fl.ab?fl.ab[2].cd*0.5:0;
+  p.cd[0]-=dt;p.cd[1]-=dt;if(fl.ab)p.uc=Math.min(fl.ab[2].cd,p.uc+dt);
+  if(p.bfT>0){p.bfT-=dt;if(p.bfT<=0)p.bf=null;}
+  if(p.shT>0){p.shT-=dt;if(p.shT<=0)p.shH=0;}
+  if(p.later)for(let k=p.later.length-1;k>=0;k--){const l=p.later[k];l.t-=dt;if(l.t<=0){p.later.splice(k,1);runFx(p,l.fl,l.fx);}}
+  if(p.trT>0){p.trT-=dt;p.trC=(p.trC||0)-dt;if(p.trC<=0){p.trC=0.12;const o=p.trO;(F.zones||(F.zones=[])).push({x:p.x,y:p.y,r:12,t:1.2,dps:o.dps||0,type:o.type||'pure',st:o.st,src:p.trF.id,owner:p,heal:0,pull:0,follow:null,cols:flCols(p.trF),acc:0,dm:abDmg(p,p.trF,1)});}}
+  // passives and stat shifts
+  let dy=null;
+  if(fl.id==='gallium'){const near=F.enemies.some(e=>e.hp>0&&!e.dorm&&Math.hypot(e.x-p.x,e.y-p.y)<48);dy=near?{spd:1.3,hurt:1.2}:{hurt:0.7};}
+  else if(fl.id==='voidc'&&p.stance)dy={spd:0.48,hurt:0.45,dmg:1.78,nodash:1};
+  p.dyn=dy;
+  if(fl.id==='alkahest')p.slowT=0;
+  if(fl.id==='tritium'&&frame%8===0)foesIn(p.x,p.y,32,e=>applyStatus(e,'rad',0.5,fl.id));
+  if(fl.id==='singularity')for(const q of F.projs)if(!q.dead&&q.k!=='fb'&&q.k!=='drop'&&Math.hypot(q.x-p.x,q.y-p.y)<14){q.dead=1;if((p.mass||0)<8){p.mass=(p.mass||0)+1;addText('MASS '+p.mass,p.x,p.y-14,13);}sparks(p.x,p.y,6,[13,2,0],60);}
+  if(fl.id==='lumen'){p.lmC=(p.lmC||0)-dt;if(p.lmC<=0&&(p.mv||p.dashT>0)){p.lmC=0.35;(F.zones||(F.zones=[])).push({x:p.x,y:p.y,r:14,t:2,dps:0,type:'pure',st:['mark',1],src:fl.id,owner:p,heal:2,pull:0,follow:null,cols:[11,3,12],acc:0,dm:1});}}
+  if(fl.id==='pulsar')p.beatOn=((time%1.6)<0.3);
+  // zones that heal their owner
+  if(F.zones)for(const z of F.zones)if(z.owner===p&&z.heal>0&&z.t>0&&Math.hypot(z.x-p.x,z.y-p.y)<z.r+4&&!CON.infFuel)G.fuel=Math.min(G.maxFuel,G.fuel+z.heal*dt);
+}
+function updateZones(dt){
+  if(F.zones){
+    for(const z of F.zones){
+      z.t-=dt;if(z.follow){z.x=z.follow.x;z.y=z.follow.y;}
+      z.acc+=dt;
+      if(Math.random()<dt*z.r*0.5)part(z.x+(Math.random()-.5)*z.r*2,z.y+(Math.random()-.5)*z.r*2,0,-8,z.cols[(Math.random()*z.cols.length)|0],0.4,0);
+      if(z.r>16&&Math.random()<dt*10){const a=Math.random()*Math.PI*2;part(z.x+Math.cos(a)*z.r,z.y+Math.sin(a)*z.r,0,0,z.cols[0],0.3,0,2);}
+      const tick=z.acc>=0.25;
+      for(const e of F.enemies){
+        if(e.hp<=0||e.dorm)continue;if(Math.hypot(e.x-z.x,e.y-z.y)>z.r)continue;
+        if(z.pull&&!e.boss){const l=Math.hypot(z.x-e.x,z.y-e.y)||1;moveE(e,(z.x-e.x)/l*z.pull*dt,(z.y-e.y)/l*z.pull*dt);}
+        if(tick){
+          if(z.dps)damageEnemy(e,Math.max(0.1,Math.round(z.dps*z.dm*z.acc*10)/10),z.type,z.src,true);
+          if(e.hp>0)for(const [n,t] of stList(z.st))applyStatus(e,n,Math.max(t,0.5),z.src);
+        }
+      }
+      if(tick)z.acc=0;
+    }
+    F.zones=F.zones.filter(z=>z.t>0);
+  }
+  if(F.clones){
+    for(const c of F.clones){
+      c.t-=dt;c.cd-=dt;part(c.x+(Math.random()-.5)*8,c.y+(Math.random()-.5)*10,0,-10,c.fl.c2,0.25,0);
+      if(c.cd<=0){let b=null,bd=110;for(const e of F.enemies){if(e.hp<=0||e.dorm)continue;const d=Math.hypot(e.x-c.x,e.y-c.y);if(d<bd&&losClear(c.x,c.y,e.x,e.y)){bd=d;b=e;}}
+        if(b){c.cd=0.6;const a=Math.atan2(b.y-c.y,b.x-c.x);const q={x:c.x,y:c.y,ax:Math.cos(a),ay:Math.sin(a),bf:null,dyn:null};abBolt(Object.assign(q,{}),c.fl,a,{dmg:c.dmg,type:c.fl.ptype,sp:160});}}
+    }
+    F.clones=F.clones.filter(c=>c.t>0);
+  }
+}
+
 // ================= LAN CO-OP (desktop app only; host-authoritative) =================
 const NET={role:null,ws:null,open:false,started:false,ui:false,evs:[],inp:{},inpHit:{},hitAcc:{},acc:0,nid:0,sent:null,
   snap:null,emap:new Map(),guestFlame:'amber',hostFlame:'amber',upgStr:'',sendAcc:0};
 let HOSTFLAME='amber';
-const NETKEYS={L:['KeyA','ArrowLeft'],R:['KeyD','ArrowRight'],U:['KeyW','ArrowUp'],D:['KeyS','ArrowDown'],F:['KeyJ','KeyZ','Period'],S:['Space','KeyK','KeyX','Slash'],E:['KeyE','Comma']};
-const CTRLR={L:['L'],R:['R'],U:['U'],D:['D'],fire:['F'],dash:['S'],use:['E'],mouse:false};
+const NETKEYS={L:['KeyA','ArrowLeft'],R:['KeyD','ArrowRight'],U:['KeyW','ArrowUp'],D:['KeyS','ArrowDown'],F:['KeyJ','KeyZ','Period'],S:['Space','KeyK','KeyX','Slash'],E:['KeyE','Comma'],A1:['Digit1','Numpad1'],A2:['Digit2','Numpad2'],A3:['Digit3','Numpad3']};
+const CTRLR={L:['L'],R:['R'],U:['U'],D:['D'],fire:['F'],dash:['S'],use:['E'],ab:[['A1'],['A2'],['A3']],mouse:false};
 const r1=v=>Math.round(v*10)/10;
 // --- record host-side effects so the guest can play them ---
 {
@@ -3547,6 +3847,20 @@ function renderHUD(){
   for(const u of UPG){const own=u.id==='core'?G.upg.core>0:G.upg[u.id];if(!own)continue;if(ux<172){rect(ux,16,7,9,1);drawText(u.l,ux+1,18,u.c);ux+=8;}}
   const ts=fmtTime(G.time);drawText(ts,W-4-24-5-textW(ts),19,7);
   renderRadar();
+  {const hf=getFlame();
+   if(hf.ab&&!P.dead){
+    for(let i=0;i<3;i++){
+      const b=hotBox(i),a=hf.ab[i],cdv=i<2?(P.cd?Math.max(0,P.cd[i]):0):Math.max(0,a.cd-(P.uc||0)),rdy=cdv<=0&&(!a.cost||G.fuel>a.cost+1),hov=inBox(b);
+      rect(b.x,b.y,b.w,b.h,0);tFrame(b,rdy?(i===2?10:hf.c2):5,1);
+      drawText(String(i+1),b.x+2,b.y+2,rdy?7:5);
+      const nm=a.n.split(' ')[0].slice(0,4);drawText(nm,b.x+Math.round((b.w-textW(nm))/2),b.y+11,rdy?11:5);
+      if(cdv>0){const f=Math.min(1,cdv/a.cd);rect(b.x+1,b.y+b.h-3,Math.round((b.w-2)*(1-f)),2,i===2?10:hf.c2);const t=String(Math.ceil(cdv));drawText(t,b.x+b.w-2-textW(t),b.y+2,6);}
+      else if(i===2)rect(b.x+1,b.y+b.h-3,b.w-2,2,(frame>>3)%2?10:9);
+      if(hov){const t=a.n+(a.cost?' '+a.cost+'F':'');drawTextC(t,H-31,10);}
+    }
+    if(P.bf&&P.bfT>0)drawText('BUFF '+Math.ceil(P.bfT),90,H-40,12);
+    if(P.shH>0)drawText('SHLD '+Math.ceil(P.shH),140,H-40,12);
+   }}
 }
 
 // ================= 8-SECOND LOADING SCREEN =================
@@ -3634,6 +3948,9 @@ const inBox=(b)=>mouse.inBounds&&mouse.x>=b.x&&mouse.x<b.x+b.w&&mouse.y>=b.y&&mo
 let TM={sel:0,pop:null,psel:0,msel:0};
 const TB_SP={x:20,y:58,w:108,h:19},TB_RL={x:20,y:79,w:108,h:19},TB_FP={x:20,y:100,w:108,h:19},TB_MP={x:20,y:121,w:108,h:19},TB_START={x:20,y:143,w:108,h:10};
 const TFL_X=198,TFL_Y=68;
+let TFCAT=Math.max(0,CATS.indexOf((FLAMES.find(f=>f.id===SAVE.selected)||FLAMES[0]).cat));
+const TFITEMS=()=>FLAMES.filter(f=>f.cat===CATS[TFCAT]);
+const TFTAB=i=>({x:188+i*16,y:58,w:15,h:9});
 const tflBox=k=>({x:TFL_X+(k%3)*18,y:TFL_Y+Math.floor(k/3)*18,w:16,h:16});
 const TFL_BIG={x:136,y:66,w:56,h:56};
 const PN_ROWS=10,TNP_OK={x:92,y:186,w:72,h:14};
@@ -3678,7 +3995,9 @@ function renderTitle(){
   // flame (right)
   for(const p of parts){ctx.fillStyle=PAL[p.c];ctx.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s);}
   tBigFlame(cur,138,70,48,af,owned);
-  FLAMES.forEach((f,k)=>{const b=tflBox(k),ow=SAVE.unlocked.includes(f.id),sel=f.id===cur.id,hov=inBox(b)&&!popup;
+  CATS.forEach((cn,i)=>{const b=TFTAB(i),sel=i===TFCAT,hov=inBox(b)&&!popup;tFrame(b,sel?10:(hov?9:5),sel?1:0);const l=['FL','SP','LQ','GS'][i];drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+2,sel?10:6);});
+  drawText(CATN[CATS[TFCAT]],138,59,10);
+  TFITEMS().forEach((f,k)=>{const b=tflBox(k),ow=SAVE.unlocked.includes(f.id),sel=f.id===cur.id,hov=inBox(b)&&!popup;
     tFrame(b,sel?10:(hov?9:5),1);const set=SP.playerSets[f.id]||SP.playerSets.amber;blit(set.w[0],b.x,b.y,16,16);
     if(!ow){tDim(b.x,b.y,16,16);tLock(b.x+8,b.y+8);}
     if(f.id===SAVE.selected)rect(b.x+13,b.y+1,2,2,10);});
