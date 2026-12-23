@@ -237,7 +237,7 @@ FLAMES.forEach(f=>{f.cat='flame';});
     A('SHADOWSTEP',9,5,['blink',{d:64}],['invis',{dur:1.5}]),
     A('GLOW OUT',14,6,['pulse',{r:64,dmg:2,type:'radiation',st:['blind',2]}]),
     A('HALF-LIFE',75,0,['clone',{n:2,dur:8,dmg:1.5}])]});
-  CH('voidc','VOID-CARBON','special',[5,6,7],240,'GRAPHITE FAST / DIAMOND HEAVY',[90,1.25,0.9,1,1,1],{ptype:'kinetic',tag:'slick',ab:[
+  CH('voidc','VOID-CARBON','special',[0,5,6],240,'GRAPHITE FAST / DIAMOND HEAVY',[90,1.25,0.9,1,1,1],{ptype:'kinetic',tag:'slick',ab:[
     A('COMPRESSION SLAM',8,6,['pulse',{r:42,dmg:5,type:'kinetic',st:['stun',0.6],kb:100}]),
     A('SWITCH FORM',4,0,['stance',{}]),
     A('LONSDALEITE LATTICE',65,0,['buff',{m:{hurt:0.4,dmg:1.5},dur:6}],['pulse',{r:48,dmg:3,type:'kinetic',st:['stun',1]}])]});
@@ -261,7 +261,7 @@ FLAMES.forEach(f=>{f.cat='flame';});
     A('TEMPO SHIFT',8,4,['buff',{m:{rof:0.6,spd:1.2},dur:4}]),
     A('ECHO PING',12,4,['pulse',{r:72,dmg:1,type:'electric',st:['mark',5]}]),
     A('MAGNETAR BURST',70,0,['pulse',{r:90,dmg:6,type:'electric',st:['stun',1.5]}],['ring',{n:16,dmg:2,type:'electric'}])]});
-  CH('hydrarg','HYDRARG','liquid',[6,5,7],160,'LIQUID METAL. POISONOUS. TOUGH',[130,0.9,0.9,1,0.85,1],{ptype:'toxic',pst:['poison',3],tag:'poison',ab:[
+  CH('hydrarg','HYDRARG','liquid',[5,6,7],160,'LIQUID METAL. POISONOUS. TOUGH',[130,0.9,0.9,1,0.85,1],{ptype:'toxic',pst:['poison',3],tag:'poison',ab:[
     A('ENGULF',10,6,['pulse',{r:38,dmg:2,type:'toxic',st:['root',1.5]}]),
     A('POOL FORM',12,4,['invis',{dur:1.5}],['buff',{m:{spd:1.3},dur:3}],['trail',{dur:3,dps:1.5,type:'toxic',st:['poison',2]}]),
     A('MERCURY TIDE',70,0,['zone',{r:60,dur:6,dps:3,type:'toxic',st:['poison',2],follow:1}])]});
@@ -301,7 +301,7 @@ FLAMES.forEach(f=>{f.cat='flame';});
     A('SILENT ZONE',9,5,['zone',{r:40,dur:5,dps:2,type:'radiation',st:['rad',1],at:56}]),
     A('SEEP',12,4,['invis',{dur:2}],['trail',{dur:2,dps:1,type:'radiation',st:['rad',1]}]),
     A('FALLOUT',75,0,['zone',{r:90,dur:7,dps:3,type:'radiation',st:['rad',1],follow:1}])]});
-  CH('xenon','XENON','gas',[13,12,7],180,'STROBING AFTERIMAGES',[80,1.25,1.1,0.8,1.2,1],{ptype:'plasma',tag:'conduct',ab:[
+  CH('xenon','XENON','gas',[2,13,7],180,'STROBING AFTERIMAGES',[80,1.25,1.1,0.8,1.2,1],{ptype:'plasma',tag:'conduct',ab:[
     A('STROBE',8,5,['pulse',{r:56,dmg:1,type:'plasma',st:[['blind',2],['conduct',4]]}]),
     A('STROBE STEP',7,4,['blink',{d:48}],['pulse',{r:30,dmg:1,type:'plasma',st:['conduct',4]}]),
     A('PLASMA RAVE',70,0,['buff',{m:{rof:0.6,dmg:1.3},dur:6}],['ring',{n:12,dmg:1.5,type:'plasma',st:['conduct',4]}])]});
@@ -313,7 +313,7 @@ FLAMES.forEach(f=>{f.cat='flame';});
     A('UPDRAFT',8,4,['pulse',{r:52,dmg:0,kb:140,st:['stun',1]}]),
     A('THERMAL LIFT',10,4,['buff',{m:{spd:1.4},dur:4}],['shield',{hp:5,dur:2}]),
     A('ZERO-G',80,0,['pulse',{r:90,dmg:1,type:'kinetic',st:[['root',3],['slow',4]]}])]});
-  CH('ozone','OZONE','gas',[12,13,7],180,'SHOCKS JUMP BETWEEN FOES',[95,1.15,1,1,1,1],{ptype:'electric',parc:true,tag:'shock',ab:[
+  CH('ozone','OZONE','gas',[1,12,6],180,'SHOCKS JUMP BETWEEN FOES',[95,1.15,1,1,1,1],{ptype:'electric',parc:true,tag:'shock',ab:[
     A('TRIPLICATE',12,6,['fan',{n:3,sp2:0.2,dmg:2,type:'electric',arc:1}]),
     A('PURIFY',10,4,['zone',{r:40,dur:4,dps:0,heal:3,follow:1}],['shield',{hp:6,dur:4}]),
     A('THUNDERHEAD',75,0,['zone',{r:80,dur:6,dps:4,type:'electric',st:['slow',1],follow:1}],['ring',{n:20,dmg:2,type:'electric',arc:1}])]});
@@ -345,6 +345,76 @@ const DUOS=[
   {n:'COLOR-CHARGED CIRCUIT',a:'neon',b:'quark',t:'CHARGED'},
   {n:'ASPHYXIATION ZONE',a:'bromine',b:'radon',t:'CHOKE'}
 ];
+// ---- per-character looks: body shape + decorations + aura + bolt shape (all drawn from palette chars: 8/9/a = c1/c2/c3, 7 white, 0 black) ----
+const SHAPES={
+  drop:[[".......8........","......898.......","......89a8......",".....89aa98.....",".....89aaa98....","....89aaaaa98...","...89aaaaaaa98..","..89aaaaaaaaa98.","..89aaaaaaaaa98.","..89aaaaaaaaa98.",".89a7077707a98..",".89a7077707a98..",".89aa77777aa98..","..89aaaaaaa98...","...889aaa988....",".....88888......"],
+        ["................","......88........",".....8998.......","......89a8......",".....89aa98.....","....89aaaa98....","...89aaaaaa98...","..89aaaaaaaa98..","..89aaaaaaaaa98.","..89aaaaaaaaa98.",".89a7077707a98..",".89a7077707a98..",".89aa77777aa98..","..89aaaaaaa98...","...889aaa988....",".....88888......"]],
+  cloud:[["................",".....8888.......","...889999888....","..89999aa99998..",".8999aaaaaa9998.",".899aaaaaaaa998.","889aaaaaaaaaa988","89aaaaaaaaaaaa98","89aa7077707aaa98","89aa7077707aaa98","89aaa77777aaaa98",".899aaaaaaaa998.","..8899aaaa9988..","...88899998888..",".....888888.....","................"],
+        ["................","................","....88888.......","..88999999888...",".8999aaaaaa9998.",".899aaaaaaaa998.","889aaaaaaaaaa988","89aaaaaaaaaaaa98","89aa7077707aaa98","89aa7077707aaa98","89aaa77777aaaa98",".899aaaaaaaa998.","..8899aaaa9988..","...88899998888..",".....888888.....","................"]],
+  crystal:[["................",".......88.......","......8998......",".....89aa98.....","....89a77a98....","...89aa7aaa98...","..89aaaaaaaa98..",".89aaaaaaaaaa98.","89aa7077707aaa98","89aa7077707aaa98",".89aaa77777aa98.","..89aaaaaaaa98..","...89aaaaaa98...","....89aaaa98....",".....899998.....","......8888......"],
+           ["................",".......88.......","......8998......",".....89aa98.....","....89aaaa98....","...89aaaaaa98...","..89aa7aaaaa98..",".89aaa7aaaaaa98.","89aa7077707aaa98","89aa7077707aaa98",".89aaa77777aa98.","..89aaaaaaaa98..","...89aaaaaa98...","....89aaaa98....",".....899998.....","......8888......"]],
+  blob:[["................","................","......8888......","....88999988....","...8999aa9998...","..899aaaaaa998..",".899aaaaaaaa998.",".89aaaaaaaaaa98.","89aa7077707aaa98","89aa7077707aaa98","89aaa77777aaaa98","89aaaaaaaaaaaa98",".899aaaaaaaa998.","..888999999888..","...8888888888...","................"],
+        ["................","................","................","......8888......","....88999988....","..8999aaaa9998..",".899aaaaaaaa998.","89aaaaaaaaaaaa98","89aa7077707aaa98","89aa7077707aaa98","89aaa77777aaaa98","899aaaaaaaaaa998",".8999aaaaaa9998.","..888999999888..","...8888888888...","................"]]
+};
+function decorate(rows,kinds,fr){
+  const g=rows.map(r=>r.split(''));
+  const put=(x,y,c,f)=>{if(x<0||y<0||x>15||y>15)return;if(f||g[y][x]==='.')g[y][x]=c;};
+  for(const k of kinds){
+    if(k==='sparks'){[[3,2],[12,4],[1,9]].forEach(([x,y],i)=>put(x+(fr?1:0),y+(fr?-1:0),'7'));put(14,11-fr,'7');}
+    else if(k==='orbit'){put(fr?14:1,2,'7');put(fr?1:14,12,'7');}
+    else if(k==='bubbles'){put(13-fr,1+fr,'7');put(14,4-fr,'7');put(1,3+fr,'7');put(5,5,'7',1);put(4,6,'7',1);}
+    else if(k==='spikes'){[[0,5],[15,5],[0,10],[15,10],[3,1],[12,1],[1,13],[14,13],[0,7],[15,7]].forEach(([x,y])=>put(x,y,'8'));}
+    else if(k==='drips'){put(4,15,'9');put(11,15,'9');put(8,15-fr,'9');put(2,14,fr?'9':'.');}
+    else if(k==='shine'){put(4,5,'7',1);put(5,4,'7',1);put(3,6,'7',1);put(4,6,'7',1);put(10-fr,5,'7',1);}
+    else if(k==='ring'){for(let x=0;x<3;x++){put(x,fr?12:13,'9');put(15-x,fr?3:2,'9');}}
+    else if(k==='fumes'){put(6+fr,1,'6');put(9-fr,0,'6');put(8,2,'6');}
+    else if(k==='rays'){put(7,0,'7');put(8,0,'7');put(0,7,'7');put(15,7,'7');put(0,fr?3:12,'7');put(15,fr?12:3,'7');}
+    else if(k==='bolts'){put(13-fr,2,'7');put(14-fr,3,'7');put(13-fr,4,'7');put(14-fr,5,'7');}
+    else if(k==='bands'){for(const y of [5,6,12])g[y]=g[y].map(c=>c==='a'?'9':c);}
+    else if(k==='crack'){put(6,4,'0',1);put(7,5,'0',1);put(7,6,'0',1);put(8,7,'0',1);put(11,11,'0',1);put(12,12,'0',1);}
+    else if(k==='dots'){put(5,5,fr?'b':'c',1);put(10,6,fr?'c':'b',1);put(7,13,fr?'b':'c',1);put(12,10,'b',1);}
+    else if(k==='rgb'){put(1,3,'e');put(14,fr?4:3,'b');put(fr?7:8,0,'c');}
+    else if(k==='string'){put(8,14,'6');put(7,15,'6');put(fr?9:8,13,'6');}
+    else if(k==='halo'){for(let x=5;x<=10;x++)put(x,0,'7');}
+  }
+  return g.map(r=>r.join(''));
+}
+// id -> [shape, decorations, aura, bolt]   (aura = ambient particle style around the character, bolt = shot sprite)
+const CHSTYLE={
+  phosphor:[null,['sparks'],'sparks','round'],
+  bismuth:['crystal',['bands'],'orbit','diamond'],
+  tritium:['blob',['halo','sparks'],'rise','round'],
+  voidc:['crystal',['bands','orbit'],'soot','diamond'],
+  oganesson:['crystal',['crack','orbit'],'sparks','plus'],
+  singularity:['blob',['ring'],'orbit','ring'],
+  quark:['blob',['rgb'],'orbit','plus'],
+  aether:['blob',['bands'],'rise','diamond'],
+  pulsar:['crystal',['ring','rays'],'pulse','ring'],
+  hydrarg:['drop',['shine'],'drip','round'],
+  aquaregia:['drop',['bubbles'],'bubble','ring'],
+  cryonitrox:['crystal',['spikes'],'snow','diamond'],
+  gallium:['blob',['drips','shine'],'drip','round'],
+  ferro:['blob',['spikes'],'flecks','diamond'],
+  alkahest:['drop',['sparks'],'bubble','ring'],
+  bromine:['drop',['fumes'],'wisp','round'],
+  viscous:['blob',['drips'],'drip','round'],
+  lumen:['blob',['dots'],'glow','ring'],
+  radon:['cloud',['sparks'],'wisp','round'],
+  xenon:['cloud',['rays'],'sparks','plus'],
+  fluorine:['cloud',['spikes'],'wisp','diamond'],
+  helium:['cloud',['string'],'bubble','ring'],
+  ozone:['cloud',['bolts'],'static','plus'],
+  krypton:['crystal',['bands'],'orbit','diamond'],
+  argon:['blob',['bands'],'soot','round'],
+  sulfurhex:['cloud',['fumes'],'wisp','round'],
+  neon:['drop',['bolts'],'static','plus']
+};
+const BOLTS={
+  round:null,
+  diamond:["...88...","..8998..",".89aa98.","89a77a98","89a77a98",".89aa98.","..8998..","...88..."],
+  plus:["...88...","...99...","..8aa8..","899a7a98","899a7a98","..8aa8..","...99...","...88..."],
+  ring:["..8888..",".89aa98.","89a..a98","9a....a9","9a....a9","89a..a98",".89aa98.","..8888.."]
+};
 let SAVE={bank:0,unlocked:['amber'],selected:'amber',bestFloor:1,lore:[],checkpoints:[1],maps:[],
   stats:{},ach:[],mut:[],cos:'flame',daily:{},camp:{name:'CAMPAIGN',maps:[]},tut:0};
 // v8 fields: forced back to safe types on load and on import. camp.maps are checked again once sanitizeMaps exists.
@@ -868,7 +938,8 @@ function buildSprites(){
   SP.playerSets={};
   for(const fl of FLAMES){
     const map={'8':fl.c1.toString(16),'9':fl.c2.toString(16),'a':fl.c3.toString(16)};
-    SP.playerSets[fl.id]=fl.id==='nova'?makeSet([recolor(NOVA_A,map),recolor(NOVA_B,map)]):makeSet([recolor(PLAYER_A,map),recolor(PLAYER_B,map)]);
+    const cst=CHSTYLE[fl.id],csh=cst?(cst[0]?SHAPES[cst[0]]:[PLAYER_A,PLAYER_B]):null;
+    SP.playerSets[fl.id]=fl.id==='nova'?makeSet([recolor(NOVA_A,map),recolor(NOVA_B,map)]):cst?makeSet([0,1].map(q=>recolor(decorate(csh[q],cst[1],q),map))):makeSet([recolor(PLAYER_A,map),recolor(PLAYER_B,map)]);
   }
   SP.clock=makeSet([CLOCK_A,CLOCK_B]);SP.drone=makeSet([DRONE_A,DRONE_B]);
   SP.beetle=makeSet([BEETLE_A,BEETLE_B]);SP.turret=makeSet([TURRET_A,TURRET_B]);
@@ -882,6 +953,9 @@ function buildSprites(){
   SP.gem=[spr(GEM),spr(GEM_B)];SP.ember=[spr(EMBER),spr(recolor(EMBER,{'7':'a'}))];
   SP.key=spr(KEY);SP.keyDim=silhouette(SP.key,5);SP.crown=spr(CROWN);SP.crownDim=silhouette(SP.crown,5);
   SP.fb=[spr(FIREBALL),spr(recolor(FIREBALL,{'8':'9','9':'8'}))];
+  SP.fbChar={};
+  for(const fl of FLAMES){const st=CHSTYLE[fl.id];if(!st)continue;const b=BOLTS[st[3]]||FIREBALL,c1=fl.c1.toString(16),c2=fl.c2.toString(16),c3=fl.c3.toString(16);
+    SP.fbChar[fl.id]=[spr(recolor(b,{'8':c1,'9':c2,'a':c3})),spr(recolor(b,{'8':c2,'9':c1,'a':c3}))];}
   SP.fbBlue=[spr(recolor(FIREBALL,{'8':'1','9':'c','a':'6'})),spr(recolor(FIREBALL,{'8':'c','9':'1','a':'6'}))];
   SP.fbArc=[spr(recolor(FIREBALL,{'8':'1','9':'a','a':'7'})),spr(recolor(FIREBALL,{'8':'a','9':'1','a':'7'}))];
   SP.drop=spr(DROP);SP.bolt=spr(BOLT);
@@ -2725,7 +2799,7 @@ function updateProjs(dt){
         if(!P.dead&&Math.hypot(P.x-pr.x,P.y-pr.y)<7){pr.dead=1;hurtPlayer(20,pr.x,pr.y);break;}
       }
     }
-    if(!pr.dead&&pr.k==='fb'&&R()<.7)part(pr.x,pr.y,(R()-.5)*10,(R()-.5)*10,pr.super?10:pr.blue?(R()<.5?12:6):cosTrail(),0.2,0);
+    if(!pr.dead&&pr.k==='fb'&&R()<.7)part(pr.x,pr.y,(R()-.5)*10,(R()-.5)*10,pr.super?10:pr.blue?(R()<.5?12:6):(pr.src&&CHSTYLE[pr.src]?(R()<.5?FLBY[pr.src].c2:FLBY[pr.src].c3):cosTrail()),0.2,0);
   }
   F.projs=F.projs.filter(p=>!p.dead);
 }
@@ -3252,7 +3326,25 @@ function useAbility(p,i){
   addText(a.n,p.x,p.y-20,i===2?10:fl.c2);if(i===2){shake=Math.max(shake,4);}
 }
 const hotBox=i=>({x:90+i*26,y:H-21,w:24,h:19});
+const FLBY={};FLAMES.forEach(f=>FLBY[f.id]=f);
+function auraTick(p,fl,dt){
+  const st=CHSTYLE[fl.id];if(!st||p.dead)return;const a=st[2],r=Math.random,c=[fl.c2,fl.c3,fl.c1];
+  const at=(rate,fn)=>{if(r()<dt*rate)fn();};
+  if(a==='sparks')at(14,()=>part(p.x+(r()-.5)*16,p.y+(r()-.5)*16,(r()-.5)*30,(r()-.5)*30,r()<.5?7:c[0],.25,0));
+  else if(a==='rise')at(12,()=>part(p.x+(r()-.5)*12,p.y+4,0,-22,c[r()<.5?0:1],.5,0));
+  else if(a==='drip')at(8,()=>part(p.x+(r()-.5)*10,p.y+6,0,30,c[0],.4,0));
+  else if(a==='snow')at(10,()=>part(p.x+(r()-.5)*18,p.y-9,(r()-.5)*8,16,r()<.5?7:12,.7,0));
+  else if(a==='bubble')at(5,()=>part(p.x+(r()-.5)*10,p.y,(r()-.5)*8,-14,7,.8,0,2));
+  else if(a==='orbit'){const an=time*4;part(p.x+Math.cos(an)*11,p.y+Math.sin(an)*8,0,0,c[1],.08,0,2);part(p.x+Math.cos(an+Math.PI)*11,p.y+Math.sin(an+Math.PI)*8,0,0,c[0],.08,0,2);}
+  else if(a==='wisp')at(10,()=>part(p.x+(r()-.5)*10,p.y+(r()-.5)*6,(r()-.5)*26,-6,c[r()<.5?0:1],.6,0));
+  else if(a==='static')at(9,()=>{const x=p.x+(r()-.5)*18,y=p.y+(r()-.5)*18;part(x,y,0,0,7,.08,0,2);part(x+2,y+1,0,0,c[0],.08,0);});
+  else if(a==='flecks')at(8,()=>part(p.x+(r()-.5)*20,p.y+(r()-.5)*14,(r()-.5)*10,8,6,.4,0));
+  else if(a==='soot')at(8,()=>part(p.x+(r()-.5)*12,p.y+2,(r()-.5)*8,-10,r()<.5?5:6,.6,0));
+  else if(a==='glow')at(10,()=>part(p.x+(r()-.5)*16,p.y+(r()-.5)*12,0,-8,c[r()<.5?0:1],.7,0,2));
+  else if(a==='pulse'&&(time%1.6)<dt*1.2)ringFx(p.x,p.y,9,[c[0],7]);
+}
 function abTick(p,fl,dt){
+  auraTick(p,fl,dt);
   if(!p.cd)p.cd=[0,0];
   if(p.uc===undefined)p.uc=fl.ab?fl.ab[2].cd*0.5:0;
   p.cd[0]-=dt;p.cd[1]-=dt;if(fl.ab)p.uc=Math.min(fl.ab[2].cd,p.uc+dt);
@@ -3684,7 +3776,7 @@ function renderWorld(){
     else if(veil){circ(P.x,P.y-1,6,6);}}
   for(const p of F.projs){
     if(p.k==='fb'){
-      const fimg=(p.arc?SP.fbArc:(p.blue?SP.fbBlue:cosFb()))[af];
+      const fimg=(p.blue?SP.fbBlue:((p.src&&SP.fbChar[p.src])||(p.arc?SP.fbArc:cosFb())))[af];
       if(p.super)blit(fimg,p.x-7,p.y-7,14,14);
       else if(p.charged)blit(fimg,p.x-6,p.y-6,12,12);
       else blit(fimg,p.x-4,p.y-4);
