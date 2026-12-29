@@ -2407,6 +2407,7 @@ function updatePlayer(dt){
     if(l>2){aimX=dx/l;aimY=dy/l;p.fx=aimX>=0?1:-1;}
   }
 
+  if(rm&&NET.aim){aimX=NET.aim[0];aimY=NET.aim[1];p.fx=aimX>=0?1:-1;}
   if(c.mouse&&(TA.on||TA.rel>0)){aimX=TA.x;aimY=TA.y;p.fx=aimX>=0?1:-1;if(!TA.on)TA.rel-=dt;}
   // --- aim help: snap to an enemy near the cursor, or always aim at the nearest one; auto-fire uses the same target ---
   let helpTgt=null;
@@ -2990,29 +2991,41 @@ function update(dt){
       else if(go===2)TM.pop=null;
     }else{
       if(hit('KeyR')){seedLocked=false;RUN_SEED=randSeed();sfx('blip');}
-      if(hit('KeyA'))cycleFlame(-1);
-      if(hit('KeyD'))cycleFlame(1);
-      if(hit('ArrowLeft'))cycleCheckpoint(-1);
-      if(hit('ArrowRight'))cycleCheckpoint(1);
-      if(hit('KeyW','ArrowUp')){TM.sel=(TM.sel+3)%4;sfx('blip');}
-      if(hit('KeyS','ArrowDown')){TM.sel=(TM.sel+1)%4;sfx('blip');}
-      if(inBox(TB_SP)&&moved)TM.sel=0;
-      if(inBox(TB_RL)&&moved)TM.sel=1;
-      if(inBox(TB_FP)&&moved)TM.sel=2;
-      if(inBox(TB_MP)&&moved)TM.sel=3;
-      let act=-1;
-      if(hit('Enter','NumpadEnter'))act=TM.sel;
-      if(mouse.lHit){
-        if(inBox(TB_SP))act=0;else if(inBox(TB_RL))act=1;else if(inBox(TB_FP))act=2;else if(inBox(TB_MP))act=3;
-        else if(inBox(TB_START))cycleCheckpoint(1);
-        else if(inBox(TFL_BIG)){if(!owned)askBuy();}
-        else CATS.forEach((cn,i)=>{if(inBox(TFTAB(i))){TFCAT=i;sfx('blip');}});TFITEMS().forEach((f,k)=>{if(inBox(tflBox(k)))pickFlame(f);});
+      if(TM.stage!==1){
+        const bx=[TB_SP,TB_RL,TB_FP];
+        if(hit('KeyW','ArrowUp')){TM.sel=(TM.sel+2)%3;sfx('blip');}
+        if(hit('KeyS','ArrowDown')){TM.sel=(TM.sel+1)%3;sfx('blip');}
+        bx.forEach((b,k)=>{if(inBox(b)&&moved)TM.sel=k;});
+        let act=hit('Enter','NumpadEnter')?TM.sel:-1;
+        if(mouse.lHit)bx.forEach((b,k)=>{if(inBox(b))act=k;});
+        if(act>=0){TM.mode=act;TM.sel=act;TM.stage=1;TM.coop=false;sfx('unlock');clearInputEdge();}
+      }else{
+        const coopOk=TM.mode===0&&!!window.cinderLan;
+        if(hit('KeyA'))cycleFlame(-1);
+        if(hit('KeyD'))cycleFlame(1);
+        if(hit('ArrowLeft'))cycleCheckpoint(-1);
+        if(hit('ArrowRight'))cycleCheckpoint(1);
+        if(hit('Escape')){TM.stage=0;sfx('blip');clearInputEdge();}
+        if(hit('KeyP','Tab')){if(coopOk){TM.coop=!TM.coop;sfx('blip');}else sfx('deny');}
+        let go=hit('Enter','NumpadEnter');
+        if(mouse.lHit){
+          if(inBox(TPL_1)){TM.coop=false;sfx('blip');}
+          else if(inBox(TPL_2)){if(coopOk){TM.coop=true;sfx('blip');}else{sfx('deny');toast(TM.mode!==0?'CO-OP IS FOR NORMAL MODE':oldApp()?'UPDATE THE DESKTOP APP FIRST':'CO-OP NEEDS THE DESKTOP APP');}}
+          else if(inBox(TB_BACK)){TM.stage=0;sfx('blip');clearInputEdge();}
+          else if(inBox(TB_GO))go=true;
+          else if(inBox(TB_START))cycleCheckpoint(1);
+          else if(inBox(TFL_BIG)){if(!owned)askBuy();}
+          else{CATS.forEach((cn,i)=>{if(inBox(TFTAB(i))){TFCAT=i;sfx('blip');}});TFITEMS().forEach((f,k)=>{if(inBox(tflBox(k)))pickFlame(f);});}
+        }
+        if(go&&TM.stage===1){
+          if(!owned)askBuy();
+          else if(TM.coop){TM.pop='multi';TM.msel=0;sfx('blip');}
+          else if(TM.mode===0)startRun(false);
+          else{COOP=false;SAVE.selected=cur.id;saveGame();sfx('unlock');clearInputEdge();hubGo(TM.mode===1?'rogue':'fast');}
+        }
       }
-      if(act===0){if(!owned)askBuy();else startRun(false);}
-      else if(act===1||act===2){if(!owned)askBuy();else{COOP=false;SAVE.selected=cur.id;saveGame();sfx('unlock');clearInputEdge();hubGo(act===1?'rogue':'fast');}}
-      else if(act===3){if(!owned)askBuy();else if(!window.cinderLan){sfx('deny');toast(oldApp()?'UPDATE THE DESKTOP APP FIRST':'MULTIPLAYER NEEDS THE DESKTOP APP');}else{TM.pop='multi';TM.msel=0;sfx('blip');}}
-      const onBuilder=inBox(TBTN),onLab=inBox(TLAB),onHub=inBox(THUB);
-      if(hit('KeyB')||(mouse.lHit&&onBuilder)){sfx('unlock');buildStart();}
+      const onBuilder=TM.stage!==1&&inBox(TBTN),onLab=TM.stage!==1&&inBox(TLAB),onHub=TM.stage!==1&&inBox(THUB);
+      if(TM.stage!==1&&hit('KeyB')||(mouse.lHit&&onBuilder)){sfx('unlock');buildStart();}
       else if(mouse.lHit&&onLab){sfx('unlock');labOpen();}
       else if(hit('KeyH')||(mouse.lHit&&onHub)){hubOpen();}
     }
@@ -3399,7 +3412,7 @@ function updateZones(dt){
 const NET={role:null,ws:null,open:false,started:false,ui:false,evs:[],inp:{},inpHit:{},hitAcc:{},acc:0,nid:0,sent:null,
   snap:null,emap:new Map(),guestFlame:'amber',hostFlame:'amber',upgStr:'',sendAcc:0};
 let HOSTFLAME='amber';
-const NETKEYS={L:['KeyA','ArrowLeft'],R:['KeyD','ArrowRight'],U:['KeyW','ArrowUp'],D:['KeyS','ArrowDown'],F:['KeyJ','KeyZ','Period'],S:['Space','KeyK','KeyX','Slash'],E:['KeyE','Comma'],A1:['Digit1','Numpad1'],A2:['Digit2','Numpad2'],A3:['Digit3','Numpad3']};
+const NETKEYS={L:['KeyA','ArrowLeft'],R:['KeyD','ArrowRight'],U:['KeyW','ArrowUp'],D:['KeyS','ArrowDown'],F:['KeyJ','KeyZ','Period','Enter','KeyL'],S:['Space','KeyK','KeyX','Slash'],E:['KeyE','Comma'],A1:['Digit1','Numpad1'],A2:['Digit2','Numpad2'],A3:['Digit3','Numpad3']};
 const CTRLR={L:['L'],R:['R'],U:['U'],D:['D'],fire:['F'],dash:['S'],use:['E'],ab:[['A1'],['A2'],['A3']],mouse:false};
 const r1=v=>Math.round(v*10)/10;
 // --- record host-side effects so the guest can play them ---
@@ -3492,7 +3505,7 @@ function netMsg(m){
   if(m.t==='hello'){
     if(NET.role==='host'){NET.guestFlame=FLAMES.some(f=>f.id===m.flame)?m.flame:'amber';if(!NET.started&&state==='title')netStartHost();}
   }else if(m.t==='i'&&NET.role==='host'){
-    NET.inp=m.h||{};if(m.e)for(const k in m.e)if(m.e[k])NET.inpHit[k]=true;
+    NET.inp=m.h||{};NET.aim=m.a||null;if(m.e)for(const k in m.e)if(m.e[k])NET.inpHit[k]=true;
   }else if(m.t==='floor'&&NET.role==='guest')netGuestFloor(m);
   else if(m.t==='s'&&NET.role==='guest')NET.snap=m;
   else if(m.t==='end'&&NET.role==='guest'){toast('HOST ENDED THE RUN');const wasStarted=NET.started;netStop();if(wasStarted)goTitle();}
@@ -3561,7 +3574,14 @@ function netGuestUpdate(dt){
   // input
   const h={},e={};
   for(const k in NETKEYS){h[k]=down(...NETKEYS[k])?1:0;if(hit(...NETKEYS[k]))NET.hitAcc[k]=1;}
-  NET.sendAcc++;if(NET.sendAcc>=2){NET.sendAcc=0;netSend({t:'i',h,e:NET.hitAcc});NET.hitAcc={};}
+  // the guest can also aim and shoot with the mouse: left click = shoot, right click = dash
+  let aim=null;const gq=PLS[1]||PLS[0];
+  if(gq&&mouse.inBounds&&mouse.y>=HUD){
+    const dx=mouse.x+cam.x-gq.x,dy=(mouse.y-HUD)+cam.y-gq.y,l=Math.hypot(dx,dy);
+    if(l>2)aim=[+(dx/l).toFixed(3),+(dy/l).toFixed(3)];
+    if(mouse.lDown)h.F=1;if(mouse.rDown)h.S=1;if(mouse.lHit)NET.hitAcc.F=1;if(mouse.rHit)NET.hitAcc.S=1;
+  }
+  NET.sendAcc++;if(NET.sendAcc>=2){NET.sendAcc=0;netSend({t:'i',h,e:NET.hitAcc,a:aim});NET.hitAcc={};}
   const s=NET.snap;
   if(s&&s!==NET.applied){NET.applied=s;netApply(s);}
   if(!G||!F)return;
@@ -4037,8 +4057,10 @@ const TFV=Array.from({length:16*14},()=>ri(0,2));
 const CURSOR_MENU=['k........','kk.......','kyk......','kyyk.....','kyyyk....','kyyyyk...','kyyyyyk..','kyyyyyyk.','kyyyoookk','kyokyk...','kk.kyyk..','k..kyyk..','....kk...'];
 const TBTN={x:14,y:182,w:16,h:16},TLAB={x:34,y:182,w:16,h:16},THUB={x:54,y:182,w:16,h:16};
 const inBox=(b)=>mouse.inBounds&&mouse.x>=b.x&&mouse.x<b.x+b.w&&mouse.y>=b.y&&mouse.y<b.y+b.h;
-let TM={sel:0,pop:null,psel:0,msel:0};
-const TB_SP={x:20,y:58,w:108,h:19},TB_RL={x:20,y:79,w:108,h:19},TB_FP={x:20,y:100,w:108,h:19},TB_MP={x:20,y:121,w:108,h:19},TB_START={x:20,y:143,w:108,h:10};
+let TM={sel:0,pop:null,psel:0,msel:0,stage:0,mode:0,coop:false};
+const TB_SP={x:64,y:70,w:128,h:25},TB_RL={x:64,y:100,w:128,h:25},TB_FP={x:64,y:130,w:128,h:25},TB_START={x:20,y:143,w:108,h:10};
+const TPL_1={x:20,y:68,w:50,h:13},TPL_2={x:74,y:68,w:50,h:13},TB_BACK={x:20,y:188,w:44,h:14},TB_GO={x:68,y:188,w:62,h:14};
+const TMODES=['SINGLEPLAYER','ROGUELIKE','FAST PACED'];
 const TFL_X=198,TFL_Y=68;
 let TFCAT=Math.max(0,CATS.indexOf((FLAMES.find(f=>f.id===SAVE.selected)||FLAMES[0]).cat));
 const TFITEMS=()=>FLAMES.filter(f=>f.cat===CATS[TFCAT]);
@@ -4069,23 +4091,37 @@ function renderTitle(){
   if(window.cinderLan&&window.cinderLan.dev){rect(214,3,34,11,8);tFrame({x:214,y:3,w:34,h:11},11);drawText('DEV',221,6,11);}
   // title
   drawTextC('CINDERGEAR',26,10,2,8);rect(16,43,224,2,8);rect(16,45,224,1,9);
-  drawTextC('50-FLOOR ABYSSAL DESCENT',50,6);
+  if(TM.stage!==1)drawTextC('50-FLOOR ABYSSAL DESCENT',50,6);
   const cur=getPreviewFlame(),owned=SAVE.unlocked.includes(cur.id),popup=TM.pop;
-  // menu (left)
-  const items=[[TB_SP,'SINGLEPLAYER'],[TB_RL,'ROGUELIKE'],[TB_FP,'FAST PACED'],[TB_MP,'MULTIPLAYER']];
-  items.forEach(([b,l],k)=>{
-    const sel=TM.sel===k&&!popup,off=k===3&&!window.cinderLan,two=k>=1;
-    const sub=off?(oldApp()?'UPDATE THE APP':'DESKTOP APP ONLY'):k===1?(SAVE.stats.rlBest?'BEST LEVEL '+SAVE.stats.rlBest+'/'+RT_LEVELS:'PERMADEATH'):k===2?(SAVE.stats.fastBest?'BEST FLR '+SAVE.stats.fastBest:'QUICK ARENAS'):'';
-    tFrame(b,sel?10:5,sel?1:0);
-    drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+(sub?3:7),off?5:(sel?10:11));
-    if(sub)drawText(sub,b.x+Math.round((b.w-textW(sub))/2),b.y+11,5);
-    if(sel&&(frame>>4)%2){drawText('>',b.x-8,b.y+7,9);drawText('<',b.x+b.w+3,b.y+7,9);}});
-  drawText('START: FLR '+pad2(selectedCheckpoint),TB_START.x+Math.round((TB_START.w-textW('START: FLR '+pad2(selectedCheckpoint)))/2),TB_START.y+2,SAVE.checkpoints.length>1?11:6);
-  if(SAVE.checkpoints.length>1)drawText('< >',TB_START.x+TB_START.w-18,TB_START.y+2,5);
-  drawText('SEED: '+RUN_SEED+(seedLocked?' LOCKED':''),20,156,13);drawText(TOUCH?'':'[R] NEW SEED',20,164,5);
-  {const mn=SAVE.mut.filter(id=>MUTS.some(m=>m.id===id)).length;if(mn)drawText('MUTATORS: '+mn+' (+'+(mn*25)+'% SHARDS)',20,173,10);}
+  const stage=TM.stage===1;
+  if(!stage){
+    const subs=['CLASSIC RUN. CO-OP READY',SAVE.stats.rlBest?'BEST LEVEL '+SAVE.stats.rlBest+'/'+RT_LEVELS:'15 LEVELS. PERMADEATH',SAVE.stats.fastBest?'BEST FLOOR '+SAVE.stats.fastBest:'QUICK ARENAS'];
+    [TB_SP,TB_RL,TB_FP].forEach((b,k)=>{
+      const sel=TM.sel===k&&!popup;tFrame(b,sel?10:5,sel?1:0);
+      drawText(TMODES[k],b.x+Math.round((b.w-textW(TMODES[k]))/2),b.y+5,sel?10:11);
+      drawText(subs[k],b.x+Math.round((b.w-textW(subs[k]))/2),b.y+15,5);
+      if(sel&&(frame>>4)%2){drawText('>',b.x-9,b.y+9,9);drawText('<',b.x+b.w+4,b.y+9,9);}});
+    const bl='SHARDS '+SAVE.bank+'   BEST FLR '+pad2(SAVE.bestFloor)+'   LORE '+SAVE.lore.length+'/50';drawText(bl,Math.round(128-textW(bl)/2),167,6);
+  }else{
+    drawText('MODE: '+TMODES[TM.mode],20,57,10);
+    const coopOk=TM.mode===0&&!!window.cinderLan;
+    [[TPL_1,'SOLO',!TM.coop],[TPL_2,'CO-OP',TM.coop]].forEach(([b,l,on],k)=>{const hov=inBox(b)&&!popup&&(k===0||coopOk);tFrame(b,on?10:(hov?9:5),on?1:0);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+4,on?10:(k===1&&!coopOk?5:11));});
+    if(TM.coop){drawText('LAN: PARTNER PICKS',20,84,12);drawText('THEIR OWN FLAME',20,92,12);}
+    else if(!coopOk)drawText(TM.mode!==0?'CO-OP: NORMAL ONLY':(oldApp()?'CO-OP: UPDATE APP':'CO-OP: DESKTOP ONLY'),20,84,5);
+    const sy=TM.coop?100:92;
+    drawText('FUEL '+(100+cur.fuelMod)+'  SPD '+cur.spdMod.toFixed(2),20,sy,6);
+    drawText('DMG '+cur.dmgMod.toFixed(2)+' TAKE '+(cur.hurtMul||1).toFixed(2),20,sy+8,6);
+    if(cur.ab)cur.ab.forEach((a,k)=>drawText((k+1)+' '+a.n.slice(0,15),20,sy+19+k*8,k===2?10:11));
+    else drawText('NO ABILITIES',20,sy+19,5);
+    drawText('START: FLR '+pad2(selectedCheckpoint),TB_START.x,TB_START.y+(TM.coop?8:2),SAVE.checkpoints.length>1?11:6);
+    {const b=TB_BACK;tFrame(b,inBox(b)&&!popup?10:5,0);drawText('BACK',b.x+Math.round((b.w-textW('BACK'))/2),b.y+4,11);}
+    {const b=TB_GO,l=TM.coop?'HOST/JOIN':'START',hov=inBox(b)&&!popup;tFrame(b,hov?10:9,1);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+4,10);}
+    drawText('SEED: '+RUN_SEED+(seedLocked?' LOCKED':''),20,164,13);drawText(TOUCH?'':'[R] NEW SEED',20,172,5);
+    {const mn=SAVE.mut.filter(id=>MUTS.some(m=>m.id===id)).length;if(mn)drawText('MUTATORS: '+mn+' (+'+(mn*25)+'% SHARDS)',20,180,10);}
+  }
   // flame (right)
   for(const p of parts){ctx.fillStyle=PAL[p.c];ctx.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s);}
+  if(stage){
   tBigFlame(cur,138,70,48,af,owned);
   CATS.forEach((cn,i)=>{const b=TFTAB(i),sel=i===TFCAT,hov=inBox(b)&&!popup;tFrame(b,sel?10:(hov?9:5),sel?1:0);const l=['FL','SP','LQ','GS'][i];drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+2,sel?10:6);});
   drawText(CATN[CATS[TFCAT]],138,59,10);
@@ -4098,11 +4134,14 @@ function renderTitle(){
   const st=owned?(cur.id===SAVE.selected?'SELECTED':'UNLOCKED'):'LOCKED - '+cur.cost+' SHARDS';drawText(st,Math.round(186-textW(st)/2),156,owned?10:8);
   drawText('SHARDS: '+SAVE.bank,Math.round(186-textW('SHARDS: '+SAVE.bank)/2),170,12);
   const bl='BEST '+pad2(SAVE.bestFloor)+'  LORE '+SAVE.lore.length+'/50';drawText(bl,Math.round(186-textW(bl)/2),179,6);
+  }
   // small icons (bottom-left)
-  const icons=[['builder',TBTN,'BUILDER [B]'],['lab',TLAB,'MAP LAB'],['more',THUB,'MORE [H]']];
-  let tip=null;for(const [k,b,l] of icons){const hov=inBox(b)&&!popup;tIcon(k,b,hov);if(hov)tip=l;}
-  if(tip)drawText(tip,76,187,10);
-  drawText('W/S MENU  A/D FLAME  </>: FLOOR',14,203,5);
+  if(!stage){
+    const icons=[['builder',TBTN,'BUILDER [B]'],['lab',TLAB,'MAP LAB'],['more',THUB,'MORE [H]']];
+    let tip=null;for(const [k,b,l] of icons){const hov=inBox(b)&&!popup;tIcon(k,b,hov);if(hov)tip=l;}
+    if(tip)drawText(tip,76,187,10);
+    drawText('W/S + ENTER: PICK A MODE',14,203,5);
+  }else drawText('A/D FLAME  ENTER GO  ESC BACK',14,205,5);
   // popups
   if(popup==='notes'){
     tFrame({x:12,y:48,w:232,h:158},10,0);rect(13,49,230,1,8);
@@ -5375,6 +5414,7 @@ function finishRun(win,abandon){
   saveGame();
 }
 function goTitle(){
+  TM.stage=0;TM.coop=false;
   clearInputEdge();paused=false;shrineMenu=null;loreOpen=false;bigMap=false;
   leaveRunSeed();
   if(CUSTOM)labRestore();
