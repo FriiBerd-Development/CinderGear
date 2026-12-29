@@ -167,3 +167,11 @@ jobs:
             gh release create testing index.html builds/* --prerelease --target "$GITHUB_SHA" \
               --title "Testing (newest dev-testing build $short)" --notes-file notes.md
           fi
+
+      - name: Delete old testing builds (keep the newest 5)
+        shell: bash
+        run: |
+          # only the numbered testing-<n> pre-releases are ever removed; "testing" (the newest build) and stable releases are never touched
+          gh release list --limit 200 --json tagName,isPrerelease --jq '.[]|select(.isPrerelease)|.tagName' \
+            | grep -E '^testing-[0-9]+$' | sort -t- -k2 -n -r | tail -n +6 \
+            | while read -r tag; do echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag --yes || true; done

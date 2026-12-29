@@ -72,3 +72,19 @@ jobs:
 
       - name: Attach the Linux app
         run: gh release upload "$TAG" installer/CinderGear-linux-x64.AppImage installer/CinderGear-linux-x64.deb --clobber
+
+  cleanup:
+    needs: [attach, attach-linux]
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Delete old stable releases (keep the newest 3)
+        shell: bash
+        run: |
+          # stable releases only (windows-<n>); the newest ones stay because the installed app downloads the game from the latest one
+          gh release list --limit 200 --json tagName,isPrerelease --jq '.[]|select(.isPrerelease|not)|.tagName' \
+            | grep -E '^windows-[0-9]+$' | sort -t- -k2 -n -r | tail -n +4 \
+            | while read -r tag; do echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag --yes || true; done
