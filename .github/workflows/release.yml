@@ -6,21 +6,27 @@ name: Release
 on:
   release:
     types: [published]
+  # re-run the installers for a release that failed: Actions > Release > Run workflow, type its tag (for example windows-8)
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the existing stable release to attach the game and installers to
+        required: true
 
 permissions:
   contents: write
 
 jobs:
   attach:
-    if: ${{ !github.event.release.prerelease }}
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
     runs-on: windows-latest
     env:
-      TAG: ${{ github.event.release.tag_name }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event.release.tag_name || github.ref }}
 
       - name: Attach the game (players get this first)
         shell: bash
@@ -48,15 +54,15 @@ jobs:
         run: gh release upload "$TAG" installer/CinderGear-Setup.exe --clobber
 
   attach-linux:
-    if: ${{ !github.event.release.prerelease }}
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ github.event.release.tag_name }}
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.event.release.tag_name || github.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -72,3 +78,19 @@ jobs:
 
       - name: Attach the Linux app
         run: gh release upload "$TAG" installer/CinderGear-linux-x64.AppImage installer/CinderGear-linux-x64.deb --clobber
+
+  cleanup:
+    needs: [attach, attach-linux]
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Delete old stable releases (keep the newest 3)
+        shell: bash
+        run: |
+          # stable releases only (windows-<n>); the newest ones stay because the installed app downloads the game from the latest one
+          gh release list --limit 200 --json tagName,isPrerelease --jq '.[]|select(.isPrerelease|not)|.tagName' \
+            | grep -E '^windows-[0-9]+$' | sort -t- -k2 -n -r | tail -n +4 \
+            | while read -r tag; do echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag --yes || true; done
