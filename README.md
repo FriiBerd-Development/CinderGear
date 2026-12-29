@@ -4,7 +4,7 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 <p align="center">
   <a href="https://friiberd-development.github.io/CinderGear/">
-    <img src="https://badgen.net/badge/CinderGear/Play%20Now/orange" alt="Play Now">
+    <img src="https://badgen.net/badge/CinderGear/Website/orange" alt="Play Now">
   </a>
   <a href="https://github.com/friiberd-development/CinderGear/releases">
     <img src="https://badgen.net/github/release/friiberd-development/CinderGear" alt="Latest Release">
