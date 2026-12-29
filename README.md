@@ -18,7 +18,6 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 | Platform | Link | Notes |
 |---|---|---|
-| **Web** | [Play in Browser](https://friiberd-development.github.io/CinderGear/) | No install, no build step, no backend (single `index.html`) |
 | **Windows** | [CinderGear-Setup.exe](https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/CinderGear-Setup.exe) | Auto-updates · [Setup guide](#windows-app) |
 | **Linux** | [AppImage](https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/CinderGear-linux-x64.AppImage) · [.deb](https://github.com/FriiBerd-Development/CinderGear/releases/latest/download/CinderGear-linux-x64.deb) | Auto-updates · [Setup guide](#linux-app) |
 
