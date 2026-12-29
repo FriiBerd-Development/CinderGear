@@ -8,8 +8,8 @@
   "main": "main.js",
   "scripts": {
     "prebuild": "node -e \"require('fs').copyFileSync('../index.html','index.html')\"",
-    "build": "electron-builder --win dir --x64 && makensis installer.nsi",
-    "build:linux": "electron-builder --linux AppImage deb --x64",
+    "build": "electron-builder --win dir --x64 --publish never && makensis installer.nsi",
+    "build:linux": "electron-builder --linux AppImage deb --x64 --publish never",
     "prebuild:linux": "node -e \"require('fs').copyFileSync('../index.html','index.html')\""
   },
   "build": {
