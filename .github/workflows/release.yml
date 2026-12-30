@@ -17,6 +17,37 @@ permissions:
   contents: write
 
 jobs:
+  notes:
+    # Fills in the release title and description from the README patch notes, so you only have to hit Publish.
+    if: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - name: Build the release notes from README.md
+        run: |
+          python3 - <<'PY'
+          import re, sys
+          readme = open('README.md', encoding='utf-8').read()
+          m = re.search(r'^## Current Version:\s*(.+?)\s*\n(.*?)(?=^---\s*$|^## )', readme, re.S | re.M)
+          if not m:
+              print('No "Current Version" section in README.md, leaving the release as it is.')
+              sys.exit(0)
+          title, body = m.group(1).strip(), m.group(2).strip()
+          body = re.sub(r'^### Patch Notes\s*', '', body).strip()
+          open('title.txt', 'w', encoding='utf-8').write(title)
+          open('notes.md', 'w', encoding='utf-8').write(body + '\n')
+          PY
+      - name: Update the release
+        run: |
+          if [ -f notes.md ]; then
+            gh release edit "$TAG" --title "$(cat title.txt)" --notes-file notes.md
+          fi
+
   attach:
     if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
     runs-on: windows-latest
