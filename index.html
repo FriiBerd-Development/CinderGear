@@ -142,18 +142,23 @@ let R=Math.random;const ri=(a,b)=>a+Math.floor(R()*(b-a+1)); // R is swapped for
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const pad2=n=>(n<10?'0':'')+n;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const VER='V10';
+const VER='V11';
 // Shown once, the first time the game opens after an update. Player-facing only. Keep in step with the README patch notes.
-const PATCH={title:'V10 + MULTIPLAYER',lines:[
+const PATCH={title:'V11 + 36 FLAMES',lines:[
  'NEW',
- '- LAN CO-OP IN THE DESKTOP APP. PLAY AS A TEAM OF TWO ON THE SAME WI-FI. THE HOST PICKS A PASSWORD AND GETS A 12-DIGIT CODE, THE FRIEND ENTERS BOTH TO JOIN.',
- '- EACH PLAYER HAS THEIR OWN FUEL BAR. A DOWNED PLAYER IS REVIVED BY STANDING NEXT TO THEM FOR 2 SECONDS.',
- '- ENEMIES ARE TOUGHER IN CO-OP AND CHASE THE CLOSEST PLAYER.',
+ '- 28 NEW FLAMES, 36 IN TOTAL. EACH HAS ITS OWN STATS, LOOK AND SHOT STYLE.',
+ '- EVERY FLAME HAS 3 ABILITIES ON KEYS 1, 2 AND 3. CLICK THE BAR AT THE BOTTOM TO USE THEM WITH THE MOUSE.',
+ '- STATUS EFFECTS AND DAMAGE TYPES. ENEMIES REACT TO WHAT HITS THEM.',
+ '- DUO COMBOS IN LAN CO-OP FOR A BIG SHARED BONUS.',
+ '- ROGUELIKE MODE: 15 LEVELS, ONE LIFE.',
+ '- FAST PACED MODE: QUICK ARENAS.',
  '',
- 'NEW TITLE SCREEN',
- '- SINGLEPLAYER AND MULTIPLAYER MENU.',
- '- PICK YOUR FLAME FROM THE GRID. CLICK A LOCKED ONE TO BUY IT, WITH YOUR SHARD BALANCE SHOWN.',
- '- BUILDER, MAP LAB AND MORE ARE NOW SMALL ICONS.']};
+ 'NEW START SCREEN',
+ '- TITLE, THEN SINGLEPLAYER, ROGUELIKE OR FAST PACED, THEN CHARACTER SELECT.',
+ '',
+ 'CHANGES',
+ '- TOUCH CONTROLS AND THE BROWSER VERSION ARE GONE.',
+ '- PLAYER 2 IN LAN CO-OP CAN NOW AIM AND SHOOT WITH THE MOUSE.']};
 function fmtTime(s){s=Math.max(0,s||0);const m=Math.floor(s/60),r=s-m*60;return pad2(m)+':'+pad2(Math.floor(r))+'.'+Math.floor((r%1)*10);}
 // ---- run seed (deterministic floor generation) ----
 function randSeed(){return 1+Math.floor(Math.random()*999999);}

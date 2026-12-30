@@ -28,19 +28,26 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 ---
 
-## Current Version: CinderGear V10 + Multiplayer
+## Current Version: CinderGear V11 + 36 Flames
 
 ### Patch Notes
 
 **New**
-- **LAN Co-op (desktop app only):** Play as a team of two over the same Wi-Fi or local network. The host sets a password and gets a 12-digit code for their partner to join. See [LAN Co-op](#lan-co-op).
-- **Shared progression, personal fuel:** Players share floors, upgrades, and shards, each with their own fuel bar. Running out of fuel downs a player; standing next to them for 2 seconds revives them. The run ends only when both players are down.
-- **Co-op scaling:** Enemies are tougher and target whichever player is closest.
+- **28 new flames:** Fire, Special, Liquid and Gas flames, 36 in total. Each one has its own stats, look, shot style and glowing aura.
+- **Abilities:** Every flame has 3 abilities: Skill (key 1), Utility (key 2) and Ultimate (key 3). Click the bar at the bottom of the screen to use them with the mouse. Ultimates charge as you fight.
+- **Status effects and damage types:** Burn, freeze, shock, poison, stun and more. Enemies react to what hits them.
+- **Duo combos:** In LAN co-op, certain flame pairs trigger a big shared bonus on the same target.
+- **Roguelike mode:** 15 levels, one life, fast runs.
+- **Fast Paced mode:** Quick arenas with no waiting around.
 
-**Redesigned Title Screen**
-- Cleaner menu separating Singleplayer and Multiplayer.
-- Flame selector grid on the right — selecting a locked flame opens a popup with its price and your shard balance to unlock it on the spot.
-- Builder, Map Lab, and More moved to compact corner icons.
+**Redesigned Start Screen**
+- Title, then three modes: Singleplayer, Roguelike, Fast Paced.
+- A character select screen with stats and ability names, solo or co-op.
+
+**Changes**
+- Touch controls are removed. CinderGear is now a desktop game.
+- The browser version is gone. Download the app for Windows or Linux instead.
+- The second player in LAN co-op can now aim and shoot with the mouse.
 
 ---
 
