@@ -3,7 +3,7 @@
 A retro action-roguelite in a single HTML file. You are **Unit-09**, the last living spark in a frozen citadel. Descend 50 floors, burn through the Council's machines, and rekindle the world.
 
 <p align="center">
-  <a href="https://friiberd-development.github.io/CinderGear/">
+  <a href="https://cindergear.github.io/">
     <img src="https://badgen.net/badge/CinderGear/Website/orange" alt="Play Now">
   </a>
   <a href="https://github.com/friiberd-development/CinderGear/releases">
