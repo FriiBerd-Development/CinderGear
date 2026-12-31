@@ -41,8 +41,8 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 - **Fast Paced mode:** Quick arenas with no waiting around.
 
 **Redesigned Start Screen**
-- Title, then three modes: Singleplayer, Roguelike, Fast Paced.
-- A character select screen with stats and ability names, solo or co-op.
+- Title with two big buttons: Singleplayer and Multiplayer, plus a Quit button.
+- A character select screen with stats and ability names. Pick Normal, Rogue or Fast there (press Q to switch). Multiplayer is LAN co-op.
 
 **Changes**
 - A short Friiberd Games splash now plays when the game opens. Press any key to skip it.

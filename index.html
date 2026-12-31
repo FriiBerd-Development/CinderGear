@@ -167,7 +167,8 @@ const PATCH={title:'V11 + 36 FLAMES',lines:[
  '- FAST PACED MODE: QUICK ARENAS.',
  '',
  'NEW START SCREEN',
- '- TITLE, THEN SINGLEPLAYER, ROGUELIKE OR FAST PACED, THEN CHARACTER SELECT.',
+ '- TWO BIG BUTTONS: SINGLEPLAYER AND MULTIPLAYER, PLUS A QUIT BUTTON.',
+ '- PICK NORMAL, ROGUE OR FAST ON THE CHARACTER SELECT SCREEN.',
  '',
  'CHANGES',
  '- A SHORT FRIIBERD GAMES SPLASH PLAYS WHEN THE GAME OPENS. PRESS ANY KEY TO SKIP IT.',
@@ -2972,25 +2973,24 @@ function update(dt){
     }else{
       if(hit('KeyR')){seedLocked=false;RUN_SEED=randSeed();sfx('blip');}
       if(TM.stage!==1){
-        const bx=[TB_SP,TB_RL,TB_FP];
-        if(hit('KeyW','ArrowUp')){TM.sel=(TM.sel+2)%3;sfx('blip');}
-        if(hit('KeyS','ArrowDown')){TM.sel=(TM.sel+1)%3;sfx('blip');}
+        const bx=[TB_SP,TB_MP];
+        if(hit('KeyW','ArrowUp','KeyS','ArrowDown')){TM.sel=(TM.sel+1)%2;sfx('blip');}
         bx.forEach((b,k)=>{if(inBox(b)&&moved)TM.sel=k;});
         let act=hit('Enter','NumpadEnter')?TM.sel:-1;
         if(mouse.lHit)bx.forEach((b,k)=>{if(inBox(b))act=k;});
-        if(act>=0){TM.mode=act;TM.sel=act;TM.stage=1;TM.coop=false;sfx('unlock');clearInputEdge();}
+        if(act===0){TM.multi=false;TM.coop=false;TM.sel=0;TM.stage=1;sfx('unlock');clearInputEdge();}
+        else if(act===1){TM.multi=true;TM.coop=true;TM.mode=0;TM.sel=1;TM.stage=1;sfx('unlock');clearInputEdge();}
+        else if(mouse.lHit&&inBox(TQUIT)){sfx('blip');quitGame();}
       }else{
-        const coopOk=TM.mode===0&&!!window.cinderLan;
         if(hit('KeyA'))cycleFlame(-1);
         if(hit('KeyD'))cycleFlame(1);
         if(hit('ArrowLeft'))cycleCheckpoint(-1);
         if(hit('ArrowRight'))cycleCheckpoint(1);
         if(hit('Escape')){TM.stage=0;sfx('blip');clearInputEdge();}
-        if(hit('KeyP','Tab')){if(coopOk){TM.coop=!TM.coop;sfx('blip');}else sfx('deny');}
+        if(hit('KeyQ','Tab')&&!TM.multi){TM.mode=(TM.mode+1)%3;sfx('blip');}
         let go=hit('Enter','NumpadEnter');
         if(mouse.lHit){
-          if(inBox(TPL_1)){TM.coop=false;sfx('blip');}
-          else if(inBox(TPL_2)){if(coopOk){TM.coop=true;sfx('blip');}else{sfx('deny');toast(TM.mode!==0?'CO-OP IS FOR NORMAL MODE':oldApp()?'UPDATE THE DESKTOP APP FIRST':'CO-OP NEEDS THE DESKTOP APP');}}
+          if(!TM.multi&&TPM.some((b,k)=>inBox(b)&&(TM.mode=k,true)))sfx('blip');
           else if(inBox(TB_BACK)){TM.stage=0;sfx('blip');clearInputEdge();}
           else if(inBox(TB_GO))go=true;
           else if(inBox(TB_START))cycleCheckpoint(1);
@@ -2999,7 +2999,7 @@ function update(dt){
         }
         if(go&&TM.stage===1){
           if(!owned)askBuy();
-          else if(TM.coop){TM.pop='multi';TM.msel=0;sfx('blip');}
+          else if(TM.coop){if(window.cinderLan){TM.pop='multi';TM.msel=0;sfx('blip');}else{sfx('deny');toast(oldApp()?'UPDATE THE DESKTOP APP FIRST':'CO-OP NEEDS THE DESKTOP APP');}}
           else if(TM.mode===0)startRun(false);
           else{COOP=false;SAVE.selected=cur.id;saveGame();sfx('unlock');clearInputEdge();hubGo(TM.mode===1?'rogue':'fast');}
         }
@@ -4036,10 +4036,11 @@ const TFV=Array.from({length:16*14},()=>ri(0,2));
 const CURSOR_MENU=['k........','kk.......','kyk......','kyyk.....','kyyyk....','kyyyyk...','kyyyyyk..','kyyyyyyk.','kyyyoookk','kyokyk...','kk.kyyk..','k..kyyk..','....kk...'];
 const TBTN={x:14,y:182,w:16,h:16},TLAB={x:34,y:182,w:16,h:16},THUB={x:54,y:182,w:16,h:16};
 const inBox=(b)=>mouse.inBounds&&mouse.x>=b.x&&mouse.x<b.x+b.w&&mouse.y>=b.y&&mouse.y<b.y+b.h;
-let TM={sel:0,pop:null,psel:0,msel:0,stage:0,mode:0,coop:false};
-const TB_SP={x:64,y:70,w:128,h:25},TB_RL={x:64,y:100,w:128,h:25},TB_FP={x:64,y:130,w:128,h:25},TB_START={x:20,y:143,w:108,h:10};
-const TPL_1={x:20,y:68,w:50,h:13},TPL_2={x:74,y:68,w:50,h:13},TB_BACK={x:20,y:188,w:44,h:14},TB_GO={x:68,y:188,w:62,h:14};
-const TMODES=['SINGLEPLAYER','ROGUELIKE','FAST PACED'];
+let TM={sel:0,pop:null,psel:0,msel:0,stage:0,mode:0,coop:false,multi:false};
+const TB_SP={x:64,y:70,w:128,h:30},TB_MP={x:64,y:108,w:128,h:30},TQUIT={x:190,y:182,w:52,h:16},TB_START={x:20,y:143,w:108,h:10};
+const TPM=[{x:20,y:68,w:40,h:13},{x:62,y:68,w:36,h:13},{x:100,y:68,w:30,h:13}],TB_BACK={x:20,y:188,w:44,h:14},TB_GO={x:68,y:188,w:62,h:14};
+const TMODES=['NORMAL','ROGUE','FAST'];
+function quitGame(){try{window.close();}catch(e){}setTimeout(()=>toast('CLOSE THE WINDOW TO QUIT'),400);}
 const TFL_X=198,TFL_Y=68;
 let TFCAT=Math.max(0,CATS.indexOf((FLAMES.find(f=>f.id===SAVE.selected)||FLAMES[0]).cat));
 const TFITEMS=()=>FLAMES.filter(f=>f.cat===CATS[TFCAT]);
@@ -4074,25 +4075,23 @@ function renderTitle(){
   const cur=getPreviewFlame(),owned=SAVE.unlocked.includes(cur.id),popup=TM.pop;
   const stage=TM.stage===1;
   if(!stage){
-    const subs=['CLASSIC RUN. CO-OP READY',SAVE.stats.rlBest?'BEST LEVEL '+SAVE.stats.rlBest+'/'+RT_LEVELS:'15 LEVELS. PERMADEATH',SAVE.stats.fastBest?'BEST FLOOR '+SAVE.stats.fastBest:'QUICK ARENAS'];
-    [TB_SP,TB_RL,TB_FP].forEach((b,k)=>{
+    const subs=['NORMAL  ROGUE  FAST','LAN CO-OP DUO'],tits=['SINGLEPLAYER','MULTIPLAYER'];
+    [TB_SP,TB_MP].forEach((b,k)=>{
       const sel=TM.sel===k&&!popup;tFrame(b,sel?10:5,sel?1:0);
-      drawText(TMODES[k],b.x+Math.round((b.w-textW(TMODES[k]))/2),b.y+5,sel?10:11);
-      drawText(subs[k],b.x+Math.round((b.w-textW(subs[k]))/2),b.y+15,5);
-      if(sel&&(frame>>4)%2){drawText('>',b.x-9,b.y+9,9);drawText('<',b.x+b.w+4,b.y+9,9);}});
-    const bl='SHARDS '+SAVE.bank+'   BEST FLR '+pad2(SAVE.bestFloor)+'   LORE '+SAVE.lore.length+'/50';drawText(bl,Math.round(128-textW(bl)/2),167,6);
+      drawText(tits[k],b.x+Math.round((b.w-textW(tits[k]))/2),b.y+7,sel?10:11);
+      drawText(subs[k],b.x+Math.round((b.w-textW(subs[k]))/2),b.y+18,5);
+      if(sel&&(frame>>4)%2){drawText('>',b.x-9,b.y+12,9);drawText('<',b.x+b.w+4,b.y+12,9);}});
+    const bl='SHARDS '+SAVE.bank+'   BEST FLR '+pad2(SAVE.bestFloor)+'   LORE '+SAVE.lore.length+'/50';drawText(bl,Math.round(128-textW(bl)/2),160,6);
   }else{
-    drawText('MODE: '+TMODES[TM.mode],20,57,10);
-    const coopOk=TM.mode===0&&!!window.cinderLan;
-    [[TPL_1,'SOLO',!TM.coop],[TPL_2,'CO-OP',TM.coop]].forEach(([b,l,on],k)=>{const hov=inBox(b)&&!popup&&(k===0||coopOk);tFrame(b,on?10:(hov?9:5),on?1:0);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+4,on?10:(k===1&&!coopOk?5:11));});
-    if(TM.coop){drawText('LAN: PARTNER PICKS',20,84,12);drawText('THEIR OWN FLAME',20,92,12);}
-    else if(!coopOk)drawText(TM.mode!==0?'CO-OP: NORMAL ONLY':(oldApp()?'CO-OP: UPDATE APP':'CO-OP: DESKTOP ONLY'),20,84,5);
-    const sy=TM.coop?100:92;
+    drawText(TM.multi?'MULTIPLAYER':'SINGLEPLAYER',20,57,10);
+    if(TM.multi){drawText('LAN CO-OP',20,68,12);drawText('PARTNER PICKS',20,77,12);drawText('THEIR OWN FLAME',20,85,12);if(!window.cinderLan)drawText(oldApp()?'UPDATE THE APP':'DESKTOP APP ONLY',20,93,8);}
+    else TPM.forEach((b,k)=>{const on=TM.mode===k,hov=inBox(b)&&!popup;tFrame(b,on?10:(hov?9:5),on?1:0);drawText(TMODES[k],b.x+Math.round((b.w-textW(TMODES[k]))/2),b.y+4,on?10:11);});
+    const sy=TM.multi?102:92;
     drawText('FUEL '+(100+cur.fuelMod)+'  SPD '+cur.spdMod.toFixed(2),20,sy,6);
     drawText('DMG '+cur.dmgMod.toFixed(2)+' TAKE '+(cur.hurtMul||1).toFixed(2),20,sy+8,6);
     if(cur.ab)cur.ab.forEach((a,k)=>drawText((k+1)+' '+a.n.slice(0,15),20,sy+19+k*8,k===2?10:11));
     else drawText('NO ABILITIES',20,sy+19,5);
-    drawText('START: FLR '+pad2(selectedCheckpoint),TB_START.x,TB_START.y+(TM.coop?8:2),SAVE.checkpoints.length>1?11:6);
+    drawText('START: FLR '+pad2(selectedCheckpoint),TB_START.x,TB_START.y+(TM.multi?8:2),SAVE.checkpoints.length>1?11:6);
     {const b=TB_BACK;tFrame(b,inBox(b)&&!popup?10:5,0);drawText('BACK',b.x+Math.round((b.w-textW('BACK'))/2),b.y+4,11);}
     {const b=TB_GO,l=TM.coop?'HOST/JOIN':'START',hov=inBox(b)&&!popup;tFrame(b,hov?10:9,1);drawText(l,b.x+Math.round((b.w-textW(l))/2),b.y+4,10);}
     drawText('SEED: '+RUN_SEED+(seedLocked?' LOCKED':''),20,164,13);drawText('[R] NEW SEED',20,172,5);
@@ -4119,8 +4118,9 @@ function renderTitle(){
     const icons=[['builder',TBTN,'BUILDER [B]'],['lab',TLAB,'MAP LAB'],['more',THUB,'MORE [H]']];
     let tip=null;for(const [k,b,l] of icons){const hov=inBox(b)&&!popup;tIcon(k,b,hov);if(hov)tip=l;}
     if(tip)drawText(tip,76,187,10);
-    drawText('W/S + ENTER: PICK A MODE',14,203,5);
-  }else drawText('A/D FLAME  ENTER GO  ESC BACK',14,205,5);
+    {const b=TQUIT,hov=inBox(b)&&!popup;tFrame(b,hov?10:5,hov?1:0);drawText('QUIT',b.x+Math.round((b.w-textW('QUIT'))/2),b.y+5,hov?10:11);}
+    drawText('W/S + ENTER: PICK',14,203,5);
+  }else drawText(TM.multi?'A/D FLAME  ENTER GO  ESC BACK':'A/D FLAME  Q MODE  ESC BACK',14,205,5);
   // popups
   if(popup==='notes'){
     tFrame({x:12,y:48,w:232,h:158},10,0);rect(13,49,230,1,8);
@@ -5359,7 +5359,7 @@ function finishRun(win,abandon){
   saveGame();
 }
 function goTitle(){
-  TM.stage=0;TM.coop=false;
+  TM.stage=0;TM.coop=false;TM.multi=false;
   clearInputEdge();paused=false;shrineMenu=null;loreOpen=false;bigMap=false;
   leaveRunSeed();
   if(CUSTOM)labRestore();
