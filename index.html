@@ -5201,8 +5201,28 @@ function dbgBuild(){
     for(const it of pinned)dbgEl.pins.appendChild(dbgRow(it));
     dbgEl.pins.style.display='block';
   }else dbgEl.pins.style.display='none';
-  dbgTick();
+  dbgPlace();dbgTick();
 }
+// Keep the debug panels inside the black gaps beside the game when there is room (pins left, drawer right).
+function dbgPlace(){try{
+  const r=cv.getBoundingClientRect(),gl=r.left,gr=innerWidth-r.right,vh=innerHeight;
+  const p=dbgEl.pins;
+  if(p&&p.style.display!=='none'){
+    p.style.transform='none';p.style.maxWidth='none';p.style.width='auto';p.style.maxHeight='none';
+    const w=Math.min(p.offsetWidth,340),gap=gl-16;
+    let sc=1;if(gap>=100)sc=Math.max(.55,Math.min(1,gap/w));else sc=.75;
+    p.style.width=w+'px';p.style.transformOrigin='top left';p.style.transform='scale('+sc+')';
+    p.style.maxHeight=Math.max(120,(vh-60)/sc)+'px';p.style.overflowY='auto';
+  }
+  const d=dbgEl.drawer;
+  if(d&&dbgOpen){
+    const gap=gr-16;let w=400,sc=1;
+    if(gap>=260){w=Math.min(400,gap);}else{w=400;sc=gap>=100?Math.max(.6,gap/400):.8;}
+    d.style.width=w+'px';d.style.transformOrigin='bottom right';d.style.transform=sc<1?'scale('+sc+')':'none';
+    d.style.maxHeight=Math.max(160,(vh-48)/sc)+'px';
+  }
+}catch(e){}}
+addEventListener('resize',dbgPlace);setInterval(dbgPlace,500);
 function dbgTogglePin(id){
   const i=dbgPinned.indexOf(id);
   if(i>=0)dbgPinned.splice(i,1);else dbgPinned.push(id);
@@ -5214,7 +5234,7 @@ function dbgToggle(){
   dbgOpen=!dbgOpen;
   dbgEl.drawer.style.display=dbgOpen?'block':'none';
   if(!dbgOpen)dbgRelease();
-  dbgTick();
+  dbgPlace();dbgTick();
 }
 // Buttons / checkboxes never steal keyboard focus from the game canvas.
 function dbgNoFocus(e){const t=e.target;if(t&&(t.tagName==='BUTTON'||(t.tagName==='INPUT'&&t.type==='checkbox')))e.preventDefault();}
