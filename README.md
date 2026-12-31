@@ -45,6 +45,7 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 - A character select screen with stats and ability names, solo or co-op.
 
 **Changes**
+- A short Friiberd Games splash now plays when the game opens. Press any key to skip it.
 - Touch controls are removed. CinderGear is now a desktop game.
 - The browser version is gone. Download the app for Windows or Linux instead.
 - The second player in LAN co-op can now aim and shoot with the mouse.
