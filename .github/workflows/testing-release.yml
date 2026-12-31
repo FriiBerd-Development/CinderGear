@@ -145,14 +145,16 @@ jobs:
             echo "dev-testing is already at ${tip:0:7}, so the newest-build release stays as it is."
             exit 0
           fi
+          source .github/scripts/retry.sh
+          title="Testing (newest dev-testing build $short)"
           if gh release view testing >/dev/null 2>&1; then
             git tag -f testing "$GITHUB_SHA"
-            git push -f origin refs/tags/testing
-            gh release upload testing index.html builds/* --clobber
-            gh release edit testing --prerelease --title "Testing (newest dev-testing build $short)" --notes-file notes.md
+            retry git push -f origin refs/tags/testing
+            upload_assets testing index.html builds/*
+            retry gh release edit testing --prerelease --title "$title" --notes-file notes.md
           else
-            gh release create testing index.html builds/* --prerelease --target "$GITHUB_SHA" \
-              --title "Testing (newest dev-testing build $short)" --notes-file notes.md
+            retry gh release create testing --prerelease --target "$GITHUB_SHA" --title "$title" --notes-file notes.md
+            upload_assets testing index.html builds/*
           fi
 
       - name: Remove numbered testing builds (only the rolling "testing" release is kept)

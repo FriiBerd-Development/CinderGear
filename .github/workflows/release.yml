@@ -45,7 +45,8 @@ jobs:
       - name: Update the release
         run: |
           if [ -f notes.md ]; then
-            gh release edit "$TAG" --title "$(cat title.txt)" --notes-file notes.md
+            source .github/scripts/retry.sh
+            retry gh release edit "$TAG" --title "$(cat title.txt)" --notes-file notes.md
           fi
 
   attach:
@@ -61,7 +62,9 @@ jobs:
 
       - name: Attach the game (players get this first)
         shell: bash
-        run: gh release upload "$TAG" index.html --clobber
+        run: |
+          source .github/scripts/retry.sh
+          upload_assets "$TAG" index.html
 
       - uses: actions/setup-node@v4
         with:
@@ -82,7 +85,9 @@ jobs:
 
       - name: Attach the installer
         shell: bash
-        run: gh release upload "$TAG" installer/CinderGear-Setup.exe --clobber
+        run: |
+          source .github/scripts/retry.sh
+          upload_assets "$TAG" installer/CinderGear-Setup.exe
 
   attach-linux:
     if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
@@ -108,7 +113,9 @@ jobs:
           cp dist/*.deb CinderGear-linux-x64.deb
 
       - name: Attach the Linux app
-        run: gh release upload "$TAG" installer/CinderGear-linux-x64.AppImage installer/CinderGear-linux-x64.deb --clobber
+        run: |
+          source .github/scripts/retry.sh
+          upload_assets "$TAG" installer/CinderGear-linux-x64.AppImage installer/CinderGear-linux-x64.deb
 
   cleanup:
     needs: [attach, attach-linux]
