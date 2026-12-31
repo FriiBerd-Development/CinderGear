@@ -18,10 +18,10 @@ jobs:
       - name: Delete old stable releases (keep the newest one)
         run: |
           gh release list --limit 200 --json tagName,isPrerelease --jq '.[]|select(.isPrerelease|not)|.tagName' \
-            | grep -E '^windows-[0-9]+$' | sort -t- -k2 -n -r | tail -n +2 \
+            | { grep -E '^windows-[0-9]+$' || true; } | sort -t- -k2 -n -r | tail -n +2 \
             | while read -r tag; do echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag --yes || true; done
       - name: Delete numbered testing builds (keep only "testing")
         run: |
           gh release list --limit 200 --json tagName,isPrerelease --jq '.[]|select(.isPrerelease)|.tagName' \
-            | grep -E '^testing-[0-9]+$' \
+            | { grep -E '^testing-[0-9]+$' || true; } \
             | while read -r tag; do echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag --yes || true; done
