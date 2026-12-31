@@ -1,0 +1,27 @@
+name: Clean up releases
+
+# One click: Actions > Clean up releases > Run workflow.
+# Keeps only the newest stable release and the rolling "testing" pre-release; deletes everything else (and the old tags).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Delete old stable releases (keep the newest one)
+        run: |
+          gh release list --limit 200 --json tagName,isPrerelease --jq '.[]|select(.isPrerelease|not)|.tagName' \
+            | grep -E '^windows-[0-9]+$' | sort -t- -k2 -n -r | tail -n +2 \
+            | while read -r tag; do echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag --yes || true; done
+      - name: Delete numbered testing builds (keep only "testing")
+        run: |
+          gh release list --limit 200 --json tagName,isPrerelease --jq '.[]|select(.isPrerelease)|.tagName' \
+            | grep -E '^testing-[0-9]+$' \
+            | while read -r tag; do echo "Deleting $tag"; gh release delete "$tag" --cleanup-tag --yes || true; done
