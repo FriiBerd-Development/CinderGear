@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>CINDERGEAR V.11</title>
+<title>CINDERGEAR V.12</title>
 <style>
 html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;user-select:none;-webkit-user-select:none}
 body{display:flex;align-items:center;justify-content:center}
@@ -158,25 +158,20 @@ let R=Math.random;const ri=(a,b)=>a+Math.floor(R()*(b-a+1)); // R is swapped for
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 const pad2=n=>(n<10?'0':'')+n;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const VER='V11';
+const VER='V12';
 // Shown once, the first time the game opens after an update. Player-facing only. Keep in step with the README patch notes.
-const PATCH={title:'V11 + 36 FLAMES',lines:[
+const PATCH={title:'V12 + BOSS PRACTICE',lines:[
  'NEW',
- '- 28 NEW FLAMES, 36 IN TOTAL. EACH HAS ITS OWN STATS, LOOK AND SHOT STYLE.',
- '- EVERY FLAME HAS 3 ABILITIES ON KEYS 1, 2 AND 3. CLICK THE BAR AT THE BOTTOM TO USE THEM WITH THE MOUSE.',
- '- STATUS EFFECTS AND DAMAGE TYPES. ENEMIES REACT TO WHAT HITS THEM.',
- '- DUO COMBOS IN LAN CO-OP FOR A BIG SHARED BONUS.',
- '- ROGUELIKE MODE: 15 LEVELS, ONE LIFE.',
- '- FAST PACED MODE: QUICK ARENAS.',
- '',
- 'NEW START SCREEN',
- '- TWO BIG BUTTONS: SINGLEPLAYER AND MULTIPLAYER, PLUS A QUIT BUTTON.',
- '- PICK NORMAL, ROGUE OR FAST ON THE CHARACTER SELECT SCREEN.',
+ '- BOSS PRACTICE: PICK ANY BOSS AND FIGHT IT WITH YOUR FLAME. NOTHING IS SAVED.',
+ '- FLAME CODEX: ALL 36 FLAMES WITH THEIR PERKS AND ABILITIES.',
+ '- DUO COMBO LOG: CO-OP COMBOS YOU FIND ARE REMEMBERED.',
+ '- 3 NEW MUTATORS: NO SHOP, TITAN BOSSES AND FRAGILE.',
  '',
  'CHANGES',
- '- A SHORT FRIIBERD GAMES SPLASH PLAYS WHEN THE GAME OPENS. PRESS ANY KEY TO SKIP IT.',
- '- TOUCH CONTROLS AND THE BROWSER VERSION ARE GONE.',
- '- PLAYER 2 IN LAN CO-OP CAN NOW AIM AND SHOOT WITH THE MOUSE.']};
+ '- THE PAUSE MENU NOW SHOWS YOUR BUILD, STATS AND MUTATORS.',
+ '- LOW FUEL WARNING: RED SCREEN EDGES AND A BEEP.',
+ '- SETTINGS: TURN HIT-STOP, DAMAGE NUMBERS AND THE LOW FUEL WARNING ON OR OFF.'
+]};
 function fmtTime(s){s=Math.max(0,s||0);const m=Math.floor(s/60),r=s-m*60;return pad2(m)+':'+pad2(Math.floor(r))+'.'+Math.floor((r%1)*10);}
 // ---- run seed (deterministic floor generation) ----
 function randSeed(){return 1+Math.floor(Math.random()*999999);}

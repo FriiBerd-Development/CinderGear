@@ -28,27 +28,20 @@ A retro action-roguelite in a single HTML file. You are **Unit-09**, the last li
 
 ---
 
-## Current Version: CinderGear V11 + 36 Flames
+## Current Version: CinderGear V12 + Boss Practice
 
 ### Patch Notes
 
 **New**
-- **28 new flames:** Fire, Special, Liquid and Gas flames, 36 in total. Each one has its own stats, look, shot style and glowing aura.
-- **Abilities:** Every flame has 3 abilities: Skill (key 1), Utility (key 2) and Ultimate (key 3). Click the bar at the bottom of the screen to use them with the mouse. Ultimates charge as you fight.
-- **Status effects and damage types:** Burn, freeze, shock, poison, stun and more. Enemies react to what hits them.
-- **Duo combos:** In LAN co-op, certain flame pairs trigger a big shared bonus on the same target.
-- **Roguelike mode:** 15 levels, one life, fast runs.
-- **Fast Paced mode:** Quick arenas with no waiting around.
-
-**Redesigned Start Screen**
-- Title with two big buttons: Singleplayer and Multiplayer, plus a Quit button.
-- A character select screen with stats and ability names. Pick Normal, Rogue or Fast there (press Q to switch). Multiplayer is LAN co-op.
+- **Boss Practice:** Pick any of the 10 bosses and fight it with the flame of your choice. Nothing is saved, so it's free practice.
+- **Flame Codex:** All 36 flames with their perks and abilities. Locked ones stay a mystery until you unlock them.
+- **Duo Combo log:** Co-op combos you find are remembered, with a pop-up when you discover one.
+- **3 new mutators:** No Shop, Titan Bosses (double boss health) and Fragile (pickups heal half).
 
 **Changes**
-- A short Friiberd Games splash now plays when the game opens. Press any key to skip it.
-- Touch controls are removed. CinderGear is now a desktop game.
-- The browser version is gone. Download the app for Windows or Linux instead.
-- The second player in LAN co-op can now aim and shoot with the mouse.
+- The pause menu now shows your flame, fuel, kills, gems, mutators and every upgrade you own. Hover an upgrade to see what it does.
+- Low fuel warning: red screen edges and a beep when you're nearly out. It respects Reduce motion.
+- New settings to turn hit-stop, damage numbers and the low fuel warning on or off.
 
 ---
 
